@@ -17,7 +17,7 @@ function Level1:new()
     return self
 end
 
-function Level1:loadPart1(world)
+function Level1:loadPart1(world, player)
     self.tileset = TileSheet:new("assets/levels/level1.png")
 	
 	NAN = {0, 0}
@@ -185,6 +185,8 @@ function Level1:loadPart1(world)
     table.insert(self.upLayers, TileLayer:new(world, self.tileset, wallMap, wallHitboxes))
     table.insert(self.upLayers, TileLayer:new(world, self.tileset, glassMap, glassHitboxes))
     table.insert(self.upLayers, TileLayer:new(world, self.tileset, doorMap))
+	
+	player.collider:setPosition(48, 48)
 end
 
 function Level1:update(dt)

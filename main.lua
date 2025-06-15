@@ -20,16 +20,15 @@ function love.load()
     world:setQueryDebugDrawing(settings.SHOW_HITBOX or false)
 	world:addCollisionClass("Player")
 
-    camera = Camera(48, 48)
-	camera:setFollowLerp(0.1)
+    camera = Camera()
     camera.scale = settings.ZOOM
+
+    player = Player:new(world)
 
     cursor = Cursor:new()
 
     level = Level1:new()
-    level:loadPart1(world)
-
-    player = Player:new(world, 48, 48)
+    level:loadPart1(world, player)
 end
 
 function love.update(dt)

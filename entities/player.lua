@@ -6,11 +6,11 @@ options.load()
 local Player = {}
 Player.__index = Player
 
-function Player:new(world, x, y)
+function Player:new(world)
     local self = setmetatable({}, Player)
     self.image = love.graphics.newImage("assets/entities/player.png")
-    self.x = x or 0
-    self.y = y or 0
+    self.x = 0
+    self.y = 0
     self.rotation = 0
 
     self.width = self.image:getWidth()
