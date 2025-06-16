@@ -16,7 +16,7 @@ local level
 local world
 
 function love.load()
-	love.filesystem.setIdentity("OnceMore")
+	love.filesystem.setIdentity("Once More")
     love.graphics.setDefaultFilter("nearest", "nearest")
     love.mouse.setVisible(false)
 	
