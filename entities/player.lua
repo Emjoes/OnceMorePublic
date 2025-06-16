@@ -8,6 +8,7 @@ Player.__index = Player
 
 function Player:new(world)
     local self = setmetatable({}, Player)
+	
     self.image = love.graphics.newImage("assets/entities/player.png")
     self.x = 0
     self.y = 0

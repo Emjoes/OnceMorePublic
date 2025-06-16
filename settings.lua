@@ -4,8 +4,11 @@ settings.SHOW_HITBOX = false
 
 settings.ZOOM = 6
 
-settings.PLAYER_WALK_SPEED = 60
-settings.PLAYER_RUN_SPEED = 100
+settings.PLAYER_WALK_SPEED = 80
+settings.PLAYER_RUN_SPEED = 120
 settings.PLAYER_HITBOX_RADIUS = 5
+
+settings.BULLET_SPEED = 500
+settings.BULLET_DELAY = 0.15
 
 return settings

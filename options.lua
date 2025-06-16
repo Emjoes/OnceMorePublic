@@ -3,19 +3,21 @@ local options = {}
 
 local defaultSettings = {
     controls = {
-        up = "w",
-        down = "s",
-        left = "a",
+        up    = "w",
+        down  = "s",
+        left  = "a",
         right = "d",
-        run = "lshift"
+        run   = "lshift",
     },
+    video = {
+        shake = 1
+    }
 }
 
 local optionsFile = "options.json"
 
 local function deepMerge(base, overrides)
     local result = {}
-
     for k, v in pairs(base) do
         if type(v) == "table" then
             result[k] = deepMerge(v, (overrides and overrides[k]) or {})
@@ -23,7 +25,6 @@ local function deepMerge(base, overrides)
             result[k] = (overrides and overrides[k]) ~= nil and overrides[k] or v
         end
     end
-
     if overrides then
         for k, v in pairs(overrides) do
             if result[k] == nil then
@@ -31,8 +32,19 @@ local function deepMerge(base, overrides)
             end
         end
     end
-
     return result
+end
+
+local function filterFunctions(t)
+    local out = {}
+    for k, v in pairs(t) do
+        if type(v) == "table" then
+            out[k] = filterFunctions(v)
+        elseif type(v) ~= "function" then
+            out[k] = v
+        end
+    end
+    return out
 end
 
 function options.load()
@@ -53,16 +65,14 @@ function options.load()
 end
 
 function options.save()
-    local toSave = {}
-    for k, v in pairs(defaultSettings) do
-        toSave[k] = options[k]
-    end
+    local toSave = filterFunctions(options)
     local contents = json.encode(toSave, { indent = true })
     love.filesystem.write(optionsFile, contents)
 end
 
 function options.reset()
-    for k, v in pairs(defaultSettings) do
+    local merged = deepMerge(defaultSettings, {})
+    for k, v in pairs(merged) do
         options[k] = v
     end
     options.save()
