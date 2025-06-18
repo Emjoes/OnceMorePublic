@@ -4,7 +4,7 @@ local Camera = require "libraries.stalker_x"
 local Cursor = require "hud.cursor"
 local Player = require "entities.Player"
 local BulletManager = require "classes.bulletmanager"
-local Level1 = require "levels.level1"
+local LevelManager = require "classes.levelmanager"
 local settings = require "settings"
 local options = require "options"
 
@@ -23,7 +23,7 @@ function love.load()
 	options.load()
 
     world = wf.newWorld(0, 0, true)
-    world:setQueryDebugDrawing(settings.SHOW_HITBOX or false)
+    world:setQueryDebugDrawing(settings.SHOW_HITBOX == 1)
 	world:addCollisionClass("Player")
 	world:addCollisionClass("Enemy")
 	world:addCollisionClass('Bullet_Player', { ignores = { 'Player', 'Bullet_Player' } })
@@ -35,19 +35,21 @@ function love.load()
 	camera:setFollowStyle('LOCKON')
     camera.scale = settings.ZOOM
 
-    player = Player:new(world)
+    player = Player:new(world, "assets/entities/player.png")
+
 	bm = BulletManager:new(world)
 	
     cursor = Cursor:new()
-    level = Level1:new()
-    level:loadPart1(world, player)
+	
+    level = LevelManager:new()
+    level:loadLevel1Part1(world, player)
 end
 
 function love.update(dt)
+    level:update(camera, player, bm, dt)
+	
     world:update(dt)
-    level:update(dt)
-    player:update(camera, dt)
-	bm:update(dt)
+	
 	camera:update(dt)
     camera:follow(player.x, player.y)
 end
@@ -55,12 +57,9 @@ end
 function love.draw()
     love.graphics.clear(97 / 255, 79 / 255, 143 / 255, 1)
 
-    level:drawDown(camera)
-    player:draw(camera)
-	bm:draw(camera)
-    level:drawUp(camera)
+    level:draw(camera, player, bm)
 
-    if settings.SHOW_HITBOX then
+    if settings.SHOW_HITBOX == 1 then
 		camera:attach()
         world:draw(0.4)
 		camera:detach()

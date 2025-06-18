@@ -1,23 +1,29 @@
 local TileSheet = require "classes.TileSheet"
 local TileLayer = require "classes.TileLayer"
+local Enemy = require "entities.Enemy"
 
-local Level1 = {}
-Level1.__index = Level1
+local LevelManager = {}
+LevelManager.__index = LevelManager
 
 local function tk(coord)
     return string.format("%d_%d", coord[1], coord[2])
 end
 
-function Level1:new()
-    local self = setmetatable({}, Level1)
+function LevelManager:new()
+    local self = setmetatable({}, LevelManager)
 	
 	self.downLayers = {}
 	self.upLayers = {}
+	self.enemies = {}
+	
+	self.enemyImages = {
+		"assets/entities/enemy.png"
+	}
 	
     return self
 end
 
-function Level1:loadPart1(world, player)
+function LevelManager:loadLevel1Part1(world, player)
     self.tileset = TileSheet:new("assets/levels/level1.png")
 	
 	NAN = {0, 0}
@@ -186,14 +192,71 @@ function Level1:loadPart1(world, player)
     table.insert(self.upLayers, TileLayer:new(world, self.tileset, glassMap, glassHitboxes))
     table.insert(self.upLayers, TileLayer:new(world, self.tileset, doorMap))
 	
-	player.collider:setPosition(48, 48)
+	self:setPlayer(player, 2, 2)
+	
+	self:setEnemy(world, self.enemyImages[1], 6, 8, {
+		{"walk", 2, 8},
+		{"walk", 2, 9},
+		{"stay", 0.5},
+		{"turn", 0},
+		{"stay", 5},
+		{"walk", 2, 10},
+		{"walk", 5, 10},
+		{"walk", 5, 15},
+		{"walk", 6, 15},
+		{"walk", 6, 11.5},
+		{"stay", 0.5},
+		{"turn", 180},
+		{"stay", 5},
+		{"walk", 6, 8},
+	})
+	self:setEnemy(world, self.enemyImages[1], 2.5, 12, {
+		{"walk", 2.5, 18},
+		{"walk", 6, 18},
+		{"stay", 1},
+		{"turn", 90},
+		{"stay", 1},
+		{"turn", 270},
+		{"stay", 2},
+		{"walk", 2.5, 18},
+		{"walk", 2.5, 12},
+		{"stay", 1},
+		{"turn", 0},
+		{"stay", 1},
+		{"turn", 180},
+		{"stay", 2},
+	})
 end
 
-function Level1:update(dt)
-
+function LevelManager:setPlayer(player, r, c)
+	player.collider:setPosition(c * self.tileset.tileWidth, r * self.tileset.tileHeight)
 end
 
-function Level1:drawDown(camera)
+function LevelManager:setEnemy(world, image, r, c, behavior)
+	local enemy = Enemy:new(world, image, r, c, behavior)
+	enemy.collider:setPosition(c * self.tileset.tileWidth, r * self.tileset.tileHeight)
+	table.insert(self.enemies, enemy)
+end
+
+function LevelManager:update(camera, player, bm, dt)
+	for i = #self.enemies, 1, -1 do
+        local enemy = self.enemies[i]
+        if enemy.collider:isDestroyed() then
+            table.remove(self.enemies, i)
+        else
+            enemy:update(dt)
+        end
+    end
+
+    if #self.enemies == 0 then
+        -- Возможность перейти на следующий уровень или этап
+    end
+	
+    player:update(camera, dt)
+	bm:update(dt)
+end
+
+function LevelManager:drawDown(camera)
 	camera:attach()
 	
     for _, layer in ipairs(self.downLayers) do
@@ -203,7 +266,7 @@ function Level1:drawDown(camera)
 	camera:detach()
 end
 
-function Level1:drawUp(camera)
+function LevelManager:drawUp(camera)
 	camera:attach()
 	
     for _, layer in ipairs(self.upLayers) do
@@ -213,4 +276,18 @@ function Level1:drawUp(camera)
 	camera:detach()
 end
 
-return Level1
+function LevelManager:drawEnemies(camera)
+    for _, enemy in ipairs(self.enemies) do
+        enemy:draw(camera)
+	end
+end
+
+function LevelManager:draw(camera, player, bm)
+    self:drawDown(camera)
+    player:draw(camera)
+	self:drawEnemies(camera)
+	bm:draw(camera)
+    self:drawUp(camera)
+end
+
+return LevelManager

@@ -66,6 +66,9 @@ function BulletManager:shoot(fromX, fromY, toX, toY, owner)
 
     collider:setPreSolve(function(collider_1, collider_2, contact)
         collider_1:destroy()
+		if collider_2.collision_class == "Enemy" then
+			collider_2:destroy()
+		end
     end)
 
     table.insert(self.bullets, collider)

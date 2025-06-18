@@ -6,10 +6,10 @@ options.load()
 local Player = {}
 Player.__index = Player
 
-function Player:new(world)
+function Player:new(world, image)
     local self = setmetatable({}, Player)
 	
-    self.image = love.graphics.newImage("assets/entities/player.png")
+    self.image = love.graphics.newImage(image)
     self.x = 0
     self.y = 0
     self.rotation = 0
@@ -20,6 +20,8 @@ function Player:new(world)
     self.collider = world:newCircleCollider(self.x, self.y, settings.PLAYER_HITBOX_RADIUS)
     self.collider:setCollisionClass("Player")
     self.collider:setFixedRotation(true)
+    self.collider:setType("dynamic")
+    self.collider:setGravityScale(0)
 
     return self
 end
