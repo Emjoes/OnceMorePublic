@@ -1,5 +1,6 @@
 local TileSheet = require "classes.TileSheet"
 local TileLayer = require "classes.TileLayer"
+local SimpleAnimation = require "classes.SimpleAnimation"
 local Enemy = require "entities.Enemy"
 
 local LevelManager = {}
@@ -19,6 +20,8 @@ function LevelManager:new()
 	self.enemyImages = {
 		"assets/entities/enemy.png"
 	}
+	
+	self.exitArrow = SimpleAnimation:new("assets/hud/arrow_down.png", 0.075)
 	
     return self
 end
@@ -226,6 +229,8 @@ function LevelManager:loadLevel1Part1(world, player)
 		{"turn", 180},
 		{"stay", 2},
 	})
+	
+	self.exitPos = {12.25, 10.5}
 end
 
 function LevelManager:setPlayer(player, r, c)
@@ -249,7 +254,7 @@ function LevelManager:update(camera, player, bm, dt)
     end
 
     if #self.enemies == 0 then
-        -- Возможность перейти на следующий уровень или этап
+        self.exitArrow:update(dt)
     end
 	
     player:update(camera, dt)
@@ -282,12 +287,23 @@ function LevelManager:drawEnemies(camera)
 	end
 end
 
+function LevelManager:drawExit(camera)
+    if #self.enemies == 0 then
+		camera:attach()
+		
+        self.exitArrow:draw(self.exitPos[1], self.exitPos[2])
+		
+		camera:detach()
+	end
+end
+
 function LevelManager:draw(camera, player, bm)
     self:drawDown(camera)
     player:draw(camera)
 	self:drawEnemies(camera)
 	bm:draw(camera)
     self:drawUp(camera)
+	self:drawExit(camera)
 end
 
 return LevelManager

@@ -1,0 +1,42 @@
+local TileSheet = require "classes.tilesheet"
+
+local SimpleAnimation = {}
+SimpleAnimation.__index = SimpleAnimation
+
+function SimpleAnimation:new(imagePath, frameDuration, tileWidth, tileHeight)
+    local self = setmetatable({}, SimpleAnimation)
+
+    self.sheet = TileSheet:new(imagePath, tileWidth, tileHeight)
+    self.tileWidth = tileWidth or 16
+    self.tileHeight = tileHeight or 16
+    self.frameDuration = frameDuration or 0.2
+
+    self.frames = {}
+    for r = 1, #self.sheet.tiles do
+        for c = 1, #self.sheet.tiles[r] do
+            table.insert(self.frames, self.sheet.tiles[r][c])
+        end
+    end
+
+    self.currentFrame = 1
+    self.timer = 0
+
+    return self
+end
+
+function SimpleAnimation:update(dt)
+    self.timer = self.timer + dt
+    if self.timer >= self.frameDuration then
+        self.timer = self.timer - self.frameDuration
+        self.currentFrame = self.currentFrame % #self.frames + 1
+    end
+end
+
+function SimpleAnimation:draw(row, col, rotation, scaleX, scaleY)
+    local x = (col - 1) * self.tileWidth
+    local y = (row - 1) * self.tileHeight
+    local quad = self.frames[self.currentFrame]
+    love.graphics.draw(self.sheet.image, quad, x, y, rotation or 0, scaleX or 1, scaleY or 1)
+end
+
+return SimpleAnimation
