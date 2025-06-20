@@ -1,4 +1,6 @@
 local TileSheet = require "classes.tilesheet"
+local Weapon = require "classes.weapon"
+local SimpleAnimation = require "classes.simpleanimation"
 local settings = require "settings"
 local options = require "options"
 
@@ -7,27 +9,41 @@ options.load()
 local Player = {}
 Player.__index = Player
 
-function Player:new(world, image)
+function Player:new(world)
     local self = setmetatable({}, Player)
-
-    self.sprite = TileSheet:new(image, 32, 32)
-    self.frame = 1
-    self.totalFrames = #self.sprite.tiles[1]
-    self.distanceTraveled = 0
-    self.frameDistance = 5
+	
+    self.width = 64
+    self.height = 64
+	
+	self.scale = 0.75
+	
+	self.frameDurationWalk = 0.07
+	self.frameDurationRun = 0.04
+	
+	self.name = "Player"
+	self.imagesPath = "assets/entities/"
+    
+	self.legsAnimation = SimpleAnimation:new(self.imagesPath .. "player_legs.png", self.frameDurationWalk, self.width, self.height)
+    self.bodySheet = TileSheet:new(self.imagesPath .. "player.png", self.width, self.height)
+	
+	self.bodyPoses = {
+		unarmed = {1, 1},
+		pistol = {1, 2}
+	}
+	self.bodyPos = self.bodyPoses.unarmed
 
     self.x = 0
     self.y = 0
     self.rotation = 0
-
-    self.width = 32
-    self.height = 32
+    self.legsRotation = 0
 
     self.collider = world:newCircleCollider(self.x, self.y, settings.PLAYER_HITBOX_RADIUS)
-    self.collider:setCollisionClass("Player")
+    self.collider:setCollisionClass(self.name)
     self.collider:setFixedRotation(true)
     self.collider:setType("dynamic")
     self.collider:setGravityScale(0)
+
+    self.weapon = nil
 
     return self
 end
@@ -41,48 +57,118 @@ function Player:update(camera, dt)
     if love.keyboard.isDown(options.controls.right) then moveX = moveX + 1 end
 
     local length = math.sqrt(moveX * moveX + moveY * moveY)
-    if length > 0 then
+    local isMoving = length > 0
+
+    if isMoving then
+		if love.keyboard.isDown(options.controls.run) then
+			self.legsAnimation.frameDuration = self.frameDurationRun
+		else
+			self.legsAnimation.frameDuration = self.frameDurationWalk
+		end
         moveX = moveX / length
         moveY = moveY / length
+        self.legsRotation = math.atan2(moveY, moveX) + math.pi / 2
+        self.legsAnimation:update(dt)
+    else
+        self.legsAnimation.currentFrame = 1
+        self.legsAnimation.timer = 0
     end
 
     local speed = love.keyboard.isDown(options.controls.run) and settings.PLAYER_RUN_SPEED or settings.PLAYER_WALK_SPEED
     local vx, vy = moveX * speed, moveY * speed
     self.collider:setLinearVelocity(vx, vy)
 
-    local px, py = self.collider:getPosition()
-    local dx = px - self.x
-    local dy = py - self.y
-    self.distanceTraveled = self.distanceTraveled + math.sqrt(dx * dx + dy * dy)
-    self.x, self.y = px, py
-
-    if length > 0 then
-        if self.distanceTraveled >= self.frameDistance then
-            self.frame = self.frame % self.totalFrames + 1
-            self.distanceTraveled = 0
-        end
-    else
-        self.frame = 1
-    end
+    self.x, self.y = self.collider:getPosition()
 
     local mx, my = love.mouse.getPosition()
     local worldX, worldY = camera:toWorldCoords(mx, my)
     self.rotation = math.atan2(worldY - self.y, worldX - self.x) + math.pi / 2
+	
+	if self.weapon then
+		self.weapon:update(dt)
+	end
 end
 
 function Player:draw(camera)
     camera:attach()
 
     love.graphics.draw(
-        self.sprite.image,
-        self.sprite.tiles[1][self.frame],
+        self.legsAnimation.sheet.image,
+        self.legsAnimation.frames[self.legsAnimation.currentFrame],
+        self.x, self.y,
+        self.legsRotation,
+        self.scale, self.scale,
+        self.width / 2, self.height / 2
+    )
+
+    love.graphics.draw(
+        self.bodySheet.image,
+        self.bodySheet.tiles[self.bodyPos[1]][self.bodyPos[2]],
         self.x, self.y,
         self.rotation,
-        0.75, 0.75,
+        self.scale, self.scale,
         self.width / 2, self.height / 2
     )
 
     camera:detach()
+end
+
+function Player:setWeapon(weapon)
+	self.weapon = weapon
+	if weapon == nil then
+		self.bodyPos = self.bodyPoses["unarmed"]
+	else
+		self.bodyPos = self.bodyPoses[weapon.name]
+	end
+end
+
+function Player:tryShoot(camera, bm)
+	if self.weapon then
+		self.weapon:tryShoot(camera, bm, self)
+	end
+end
+
+function Player:drawAmmo(wm)
+	if self.weapon then
+		local i = 1
+		for k, v in pairs(wm.weaponPresets) do
+			if k == self.weapon.name then
+				break
+			end
+			i = i + 1
+		end
+		
+		local framesPerRow = #wm.weaponSheet.tiles[1]
+		local frameIndex = i
+
+		local row = math.floor((frameIndex - 1) / framesPerRow) + 1
+		local col = (frameIndex - 1) % framesPerRow + 1
+		
+		local screenW, screenH = love.graphics.getDimensions()
+		
+		local iconX = settings.WEAPON_ICON_PADDING[1]
+		local iconY = screenH - settings.WEAPON_ICON_PADDING[2]
+		local text = string.format("%d/%d", self.weapon.ammo, self.weapon.maxAmmo)
+
+		local font = love.graphics.getFont()
+		local textW = font:getWidth(text)
+		local textH = font:getHeight()
+
+		love.graphics.print(
+			text,
+			iconX,
+			iconY - textH
+		)
+		
+		love.graphics.draw(
+			wm.weaponSheet.image, 
+			wm.weaponSheet.tiles[row][col], 
+			settings.WEAPON_ICON_PADDING[1], iconY - textH - settings.WEAPON_ICON_PADDING[2],
+			0,
+			self.scale * settings.ZOOM, self.scale * settings.ZOOM,
+			0, self.height
+		)
+	end
 end
 
 return Player

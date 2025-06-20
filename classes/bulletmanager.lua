@@ -6,7 +6,6 @@ BulletManager.__index = BulletManager
 function BulletManager:new(world)
     local self = setmetatable({}, BulletManager)
 
-    self.cooldown = 0
     self.world = world
     self.bullets = {}
 
@@ -14,7 +13,6 @@ function BulletManager:new(world)
 end
 
 function BulletManager:update(dt)
-    self.cooldown = math.max(0, self.cooldown - dt)
 
     for i = #self.bullets, 1, -1 do
         if self.bullets[i]:isDestroyed() then
@@ -49,13 +47,9 @@ function BulletManager:draw(camera)
     camera:detach()
 end
 
-
-function BulletManager:shoot(fromX, fromY, toX, toY, owner)
-    if self.cooldown > 0 then return end
-
-    local dx, dy = toX - fromX, toY - fromY
-    local dist = math.sqrt(dx * dx + dy * dy)
-    dx, dy = dx / dist, dy / dist
+function BulletManager:shoot(fromX, fromY, angle, owner)
+    local dx = math.cos(angle - math.pi / 2)
+    local dy = math.sin(angle - math.pi / 2)
 
     local speed = settings.BULLET_SPEED
     local collider = self.world:newCircleCollider(fromX, fromY, 1)
@@ -66,14 +60,13 @@ function BulletManager:shoot(fromX, fromY, toX, toY, owner)
 
     collider:setPreSolve(function(collider_1, collider_2, contact)
         collider_1:destroy()
-		if collider_2.collision_class == "Enemy" then
-			collider_2:destroy()
-		end
+        if collider_2.collision_class == "Enemy" then
+            collider_2:destroy()
+        end
     end)
 
     table.insert(self.bullets, collider)
-
-    self.cooldown = settings.BULLET_DELAY
 end
+
 
 return BulletManager

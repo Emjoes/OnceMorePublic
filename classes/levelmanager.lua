@@ -297,13 +297,4 @@ function LevelManager:drawExit(camera)
 	end
 end
 
-function LevelManager:draw(camera, player, bm)
-    self:drawDown(camera)
-    player:draw(camera)
-	self:drawEnemies(camera)
-	bm:draw(camera)
-    self:drawUp(camera)
-	self:drawExit(camera)
-end
-
 return LevelManager

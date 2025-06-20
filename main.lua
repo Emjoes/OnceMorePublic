@@ -5,6 +5,7 @@ local Cursor = require "hud.cursor"
 local Player = require "entities.Player"
 local BulletManager = require "classes.bulletmanager"
 local LevelManager = require "classes.levelmanager"
+local WeaponManager = require "classes.weaponmanager"
 local settings = require "settings"
 local options = require "options"
 
@@ -19,6 +20,7 @@ function love.load()
 	love.filesystem.setIdentity("Once More")
     love.graphics.setDefaultFilter("nearest", "nearest")
     love.mouse.setVisible(false)
+	love.graphics.setFont(love.graphics.newFont("fonts/PressStart2P-Regular.ttf", 32))
 	
 	options.load()
 
@@ -26,16 +28,19 @@ function love.load()
     world:setQueryDebugDrawing(settings.SHOW_HITBOX == 1)
 	world:addCollisionClass("Player")
 	world:addCollisionClass("Enemy")
-	world:addCollisionClass('Bullet_Player', { ignores = { 'Player', 'Bullet_Player' } })
-	world:addCollisionClass('Bullet_Enemy', { ignores = { 'Enemy', 'Bullet_Enemy' } })
+	world:addCollisionClass("Bullet_Player", { ignores = { "Player", "Bullet_Player" } })
+	world:addCollisionClass("Bullet_Enemy", { ignores = { "Enemy", "Bullet_Enemy" } })
 
     camera = Camera()
     camera:setFollowLerp(0.2)
     camera:setFollowLead(0)
-	camera:setFollowStyle('LOCKON')
+	camera:setFollowStyle("LOCKON")
     camera.scale = settings.ZOOM
+	
+	wm = WeaponManager:new()
 
-    player = Player:new(world, "assets/entities/player.png")
+    player = Player:new(world)
+	player:setWeapon(wm:createWeapon("pistol"))
 
 	bm = BulletManager:new(world)
 	
@@ -46,6 +51,12 @@ function love.load()
 end
 
 function love.update(dt)
+	if love.mouse.isDown(1) then
+		if player.weapon and player.weapon.isAutomatic then
+			player:tryShoot(camera, bm)
+		end
+    end
+	
     level:update(camera, player, bm, dt)
 	
     world:update(dt)
@@ -57,13 +68,24 @@ end
 function love.draw()
     love.graphics.clear(97 / 255, 79 / 255, 143 / 255, 1)
 
-    level:draw(camera, player, bm)
+    level:drawDown(camera)
+	
+    player:draw(camera)
+	level:drawEnemies(camera)
+	
+	bm:draw(camera)
+	
+    level:drawUp(camera)
+	
+	level:drawExit(camera)
 
     if settings.SHOW_HITBOX == 1 then
 		camera:attach()
         world:draw(0.4)
 		camera:detach()
     end
+	
+	player:drawAmmo(wm)
 	
     cursor:draw()
 end
@@ -76,10 +98,8 @@ end
 
 function love.mousepressed(x, y, button)
     if button == 1 then
-        local mx, my = camera:getMousePosition()
-		if options.video.shake == 1 then
-			camera:shake(3, 0.15, 144)
+		if player.weapon and player.weapon.isAutomatic == false then
+			player:tryShoot(camera, bm)
 		end
-        bm:shoot(player.x, player.y, mx, my, "Player")
     end
 end
