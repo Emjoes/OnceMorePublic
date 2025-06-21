@@ -3,6 +3,7 @@ local Weapon = require "classes.weapon"
 local SimpleAnimation = require "classes.simpleanimation"
 local settings = require "settings"
 local options = require "options"
+local hf = require "classes.helpfunctions"
 
 options.load()
 
@@ -48,7 +49,7 @@ function Player:new(world)
     return self
 end
 
-function Player:update(camera, dt)
+function Player:update(camera, world, dt)
     local moveX, moveY = 0, 0
 
     if love.keyboard.isDown(options.controls.up) then moveY = moveY - 1 end
@@ -86,6 +87,12 @@ function Player:update(camera, dt)
 	
 	if self.weapon then
 		self.weapon:update(dt)
+		
+		if not self.weapon:checkWall(self, world) then
+			self.bodyPos = self.bodyPoses[self.weapon.name]
+		else
+			self.bodyPos = self.bodyPoses["unarmed"]
+		end
 	end
 end
 
@@ -122,9 +129,9 @@ function Player:setWeapon(weapon)
 	end
 end
 
-function Player:tryShoot(camera, bm)
+function Player:tryShoot(camera, bm, world)
 	if self.weapon then
-		self.weapon:tryShoot(camera, bm, self)
+		self.weapon:tryShoot(camera, bm, world, self)
 	end
 end
 
@@ -145,28 +152,30 @@ function Player:drawAmmo(wm)
 		local col = (frameIndex - 1) % framesPerRow + 1
 		
 		local screenW, screenH = love.graphics.getDimensions()
-		
-		local iconX = settings.WEAPON_ICON_PADDING[1]
-		local iconY = screenH - settings.WEAPON_ICON_PADDING[2]
-		local text = string.format("%d/%d", self.weapon.ammo, self.weapon.maxAmmo)
 
+		local text = string.format("%d/%d", self.weapon.ammo, self.weapon.maxAmmo)
 		local font = love.graphics.getFont()
 		local textW = font:getWidth(text)
 		local textH = font:getHeight()
-
-		love.graphics.print(
-			text,
-			iconX,
-			iconY - textH
-		)
+		
+		local bounds = hf.getQuadBounds(wm.weaponSheet.imageData, wm.weaponSheet.tiles[row][col])
+		
+		local scale = self.scale * settings.ZOOM / 1.5
 		
 		love.graphics.draw(
 			wm.weaponSheet.image, 
 			wm.weaponSheet.tiles[row][col], 
-			settings.WEAPON_ICON_PADDING[1], iconY - textH - settings.WEAPON_ICON_PADDING[2],
+			settings.WEAPON_ICON_PADDING[1], screenH - settings.WEAPON_ICON_PADDING[2],
 			0,
-			self.scale * settings.ZOOM, self.scale * settings.ZOOM,
+			scale, scale,
 			0, self.height
+		)
+
+		hf.drawOutlineText(
+			text,
+			settings.WEAPON_ICON_PADDING[1] * 2 + bounds.width * scale, 
+			screenH - settings.WEAPON_ICON_PADDING[2] - textH / 2 - bounds.height * scale / 2,
+			3
 		)
 	end
 end

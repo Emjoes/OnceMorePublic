@@ -191,8 +191,8 @@ function LevelManager:loadLevel1Part1(world, player)
     }
 
     table.insert(self.downLayers, TileLayer:new(world, self.tileset, floorMap))
-    table.insert(self.upLayers, TileLayer:new(world, self.tileset, wallMap, wallHitboxes))
-    table.insert(self.upLayers, TileLayer:new(world, self.tileset, glassMap, glassHitboxes))
+    table.insert(self.upLayers, TileLayer:new(world, self.tileset, wallMap, wallHitboxes, "Wall"))
+    table.insert(self.upLayers, TileLayer:new(world, self.tileset, glassMap, glassHitboxes, "Glass"))
     table.insert(self.upLayers, TileLayer:new(world, self.tileset, doorMap))
 	
 	self:setPlayer(player, 2, 2)
@@ -243,7 +243,7 @@ function LevelManager:setEnemy(world, image, r, c, behavior)
 	table.insert(self.enemies, enemy)
 end
 
-function LevelManager:update(camera, player, bm, dt)
+function LevelManager:update(camera, player, bm, world, dt)
 	for i = #self.enemies, 1, -1 do
         local enemy = self.enemies[i]
         if enemy.collider:isDestroyed() then
@@ -257,7 +257,7 @@ function LevelManager:update(camera, player, bm, dt)
         self.exitArrow:update(dt)
     end
 	
-    player:update(camera, dt)
+    player:update(camera, world, dt)
 	bm:update(dt)
 end
 

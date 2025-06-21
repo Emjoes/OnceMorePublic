@@ -1,6 +1,5 @@
 local wf = require "libraries.windfield"
 local Camera = require "libraries.stalker_x"
-
 local Cursor = require "hud.cursor"
 local Player = require "entities.Player"
 local BulletManager = require "classes.bulletmanager"
@@ -28,6 +27,8 @@ function love.load()
     world:setQueryDebugDrawing(settings.SHOW_HITBOX == 1)
 	world:addCollisionClass("Player")
 	world:addCollisionClass("Enemy")
+	world:addCollisionClass("Wall")
+	world:addCollisionClass("Glass")
 	world:addCollisionClass("Bullet_Player", { ignores = { "Player", "Bullet_Player" } })
 	world:addCollisionClass("Bullet_Enemy", { ignores = { "Enemy", "Bullet_Enemy" } })
 
@@ -53,11 +54,11 @@ end
 function love.update(dt)
 	if love.mouse.isDown(1) then
 		if player.weapon and player.weapon.isAutomatic then
-			player:tryShoot(camera, bm)
+			player:tryShoot(camera, bm, world)
 		end
     end
 	
-    level:update(camera, player, bm, dt)
+    level:update(camera, player, bm, world, dt)
 	
     world:update(dt)
 	
@@ -99,7 +100,7 @@ end
 function love.mousepressed(x, y, button)
     if button == 1 then
 		if player.weapon and player.weapon.isAutomatic == false then
-			player:tryShoot(camera, bm)
+			player:tryShoot(camera, bm, world)
 		end
     end
 end

@@ -2,7 +2,7 @@ local settings = require "settings"
 local TileLayer = {}
 TileLayer.__index = TileLayer
 
-function TileLayer:new(world, tileSheet, mapData, hitboxDefs)
+function TileLayer:new(world, tileSheet, mapData, hitboxDefs, colClass)
     local self = setmetatable({}, TileLayer)
     self.tileSheet = tileSheet
     self.mapData = mapData
@@ -33,6 +33,9 @@ function TileLayer:new(world, tileSheet, mapData, hitboxDefs)
                         end
                         collider:setType("static")
 						collider:setFriction(0.0)
+						if colClass then
+							collider:setCollisionClass(colClass)
+						end
                         table.insert(self.colliders, collider)
                     end
                 end

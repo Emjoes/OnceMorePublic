@@ -27,33 +27,62 @@ function Weapon:update(dt)
     end
 end
 
-function Weapon:canShoot()
-    return self.cooldown == 0 and self.ammo > 0
+function Weapon:canShoot(owner, world)
+	if self.cooldown > 0 or self.ammo <= 0 then
+		return false
+	end
+
+	return not self:checkWall(owner, world)
 end
 
-function Weapon:tryShoot(camera, bm, owner)
-    if self:canShoot() then
-        self.cooldown = self.fireDelay
-        self.ammo = self.ammo - 1
+function Weapon:checkWall(owner, world)
+	local cosR = math.cos(owner.rotation)
+	local sinR = math.sin(owner.rotation)
+	local offsetX = self.offsetX * cosR - self.offsetY * sinR
+	local offsetY = self.offsetX * sinR + self.offsetY * cosR
 
-        local cosR = math.cos(owner.rotation)
-        local sinR = math.sin(owner.rotation)
-        local offsetX = self.offsetX * cosR - self.offsetY * sinR
-        local offsetY = self.offsetX * sinR + self.offsetY * cosR
+	local startX = owner.x
+	local startY = owner.y
+	local endX = startX + offsetX
+	local endY = startY + offsetY
 
-        local startX = owner.x + offsetX
-        local startY = owner.y + offsetY
+	local hit = false
 
-        if options.video.shake == 1 and owner.name == "Player" then
-            camera:shake(3, 0.15, 144)
-        end
+	world:rayCast(startX, startY, endX, endY, function(fixture)
+		local collider = fixture:getUserData()
+		if collider and (collider.collision_class == "Wall" or collider.collision_class == "Glass") then
+			hit = true
+			return 0
+		end
+		return 1
+	end)
 
-        if self.ammo == 0 then
-            owner:setWeapon(nil)
-        end
+	return hit
+end
 
-        bm:shoot(startX, startY, owner.rotation, owner.name)
-    end
+function Weapon:tryShoot(camera, bm, world, owner)
+	if not self:canShoot(owner, world) then return end
+	
+	self.cooldown = self.fireDelay
+	self.ammo = self.ammo - 1
+
+	local cosR = math.cos(owner.rotation)
+	local sinR = math.sin(owner.rotation)
+	local offsetX = self.offsetX * cosR - self.offsetY * sinR
+	local offsetY = self.offsetX * sinR + self.offsetY * cosR
+
+	local startX = owner.x + offsetX
+	local startY = owner.y + offsetY
+
+	if options.video.shake == 1 and owner.name == "Player" then
+		camera:shake(3, 0.15, 144)
+	end
+
+	if self.ammo == 0 then
+		owner:setWeapon(nil)
+	end
+
+	bm:shoot(startX, startY, owner.rotation, owner.name)
 end
 
 

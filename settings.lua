@@ -4,7 +4,7 @@ settings.SHOW_HITBOX = 0
 
 settings.ZOOM = 6
 
-settings.PLAYER_HITBOX_RADIUS = 4
+settings.PLAYER_HITBOX_RADIUS = 5
 settings.PLAYER_WALK_SPEED = 80
 settings.PLAYER_RUN_SPEED = 120
 
