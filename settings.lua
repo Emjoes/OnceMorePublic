@@ -1,18 +1,19 @@
-local settings = {}
+return {
+    SHOW_HITBOX = 0,
 
-settings.SHOW_HITBOX = 0
+    ZOOM = 6,
 
-settings.ZOOM = 6
+    PLAYER_HITBOX_RADIUS = 5,
+    PLAYER_WALK_SPEED = 80,
+    PLAYER_RUN_SPEED = 120,
 
-settings.PLAYER_HITBOX_RADIUS = 5
-settings.PLAYER_WALK_SPEED = 80
-settings.PLAYER_RUN_SPEED = 120
+    ENEMY_HITBOX_RADIUS = 5,
+    ENEMY_WALK_SPEED = 40,
 
-settings.ENEMY_HITBOX_RADIUS = 5
-settings.ENEMY_WALK_SPEED = 40
+    BULLET_SPEED = 500,
 
-settings.BULLET_SPEED = 500
+    WEAPON_ICON_PADDING = {24, 24},
 
-settings.WEAPON_ICON_PADDING = {24, 24}
-
-return settings
+    SCENE_LINES_HEIGHT = 100,
+    SCENE_LINES_DURATION = 1.0
+}
