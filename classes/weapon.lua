@@ -82,7 +82,7 @@ function Weapon:tryShoot(camera, bm, world, owner)
 		owner:setWeapon(nil)
 	end
 
-	bm:shoot(startX, startY, owner.rotation, owner.name)
+	bm:shoot(world, startX, startY, owner.rotation, owner.name)
 end
 
 

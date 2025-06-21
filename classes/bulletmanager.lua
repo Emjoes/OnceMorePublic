@@ -3,17 +3,15 @@ local settings = require "settings"
 local BulletManager = {}
 BulletManager.__index = BulletManager
 
-function BulletManager:new(world)
+function BulletManager:new()
     local self = setmetatable({}, BulletManager)
 
-    self.world = world
     self.bullets = {}
 
     return self
 end
 
 function BulletManager:update(dt)
-
     for i = #self.bullets, 1, -1 do
         if self.bullets[i]:isDestroyed() then
             table.remove(self.bullets, i)
@@ -47,12 +45,12 @@ function BulletManager:draw(camera)
     camera:detach()
 end
 
-function BulletManager:shoot(fromX, fromY, angle, owner)
+function BulletManager:shoot(world, fromX, fromY, angle, owner)
     local dx = math.cos(angle - math.pi / 2)
     local dy = math.sin(angle - math.pi / 2)
 
     local speed = settings.BULLET_SPEED
-    local collider = self.world:newCircleCollider(fromX, fromY, 1)
+    local collider = world:newCircleCollider(fromX, fromY, 1)
     collider:setCollisionClass("Bullet_" .. owner)
     collider:setLinearVelocity(dx * speed, dy * speed)
     collider:setType("dynamic")

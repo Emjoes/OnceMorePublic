@@ -173,7 +173,7 @@ function Player:drawAmmo(wm)
 
 		hf.drawOutlineText(
 			text,
-			settings.WEAPON_ICON_PADDING[1] * 2 + bounds.width * scale, 
+			settings.WEAPON_ICON_PADDING[1] + settings.WEAPON_TEXT_PADDING + bounds.width * scale, 
 			screenH - settings.WEAPON_ICON_PADDING[2] - textH / 2 - bounds.height * scale / 2,
 			3
 		)
