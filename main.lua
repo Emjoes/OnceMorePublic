@@ -23,21 +23,20 @@ function love.load()
 
     world = wf.newWorld(0, 0, true)
     world:setQueryDebugDrawing(settings.SHOW_HITBOX == 1)
-	world:addCollisionClass("Player")
-	world:addCollisionClass("Enemy")
 	world:addCollisionClass("Wall")
+	world:addCollisionClass("Anchor", { ignores = { "Wall" } })
+	world:addCollisionClass("Player", { ignores = { "Anchor" } })
+	world:addCollisionClass("Enemy", { ignores = { "Anchor", "Player" } })
+	world:addCollisionClass("Door", { ignores = { "Wall", "Anchor" } })
 	world:addCollisionClass("Glass")
-	world:addCollisionClass("Door")
-	world:addCollisionClass("Bullet_Player", { ignores = { "Player", "Bullet_Player" } })
-	world:addCollisionClass("Bullet_Enemy", { ignores = { "Enemy", "Bullet_Enemy" } })
+	world:addCollisionClass("Bullet_Player", { ignores = { "Player", "Bullet_Player", "Anchor" } })
+	world:addCollisionClass("Bullet_Enemy", { ignores = { "Enemy", "Bullet_Enemy", "Anchor" } })
 
 	mainEffect = moonshine(moonshine.effects.scanlines)
 						  .chain(moonshine.effects.vignette)
-						  .chain(moonshine.effects.crt)
-	mainEffect.scanlines.opacity = 0.2
+	mainEffect.scanlines.opacity = 0.05
 	mainEffect.vignette.radius = 1.35
 	mainEffect.vignette.softness = 0.3
-	mainEffect.crt.distortionFactor = {1.007, 1.009}
 
     camera = Camera()
     camera:setFollowLerp(0.2)
@@ -84,6 +83,8 @@ function love.draw()
 		
 		bm:draw(camera)
 		
+		level:drawDoors(camera)
+		
 		level:drawUp(camera)
 		
 		level:drawExit(camera)
@@ -93,11 +94,11 @@ function love.draw()
 			world:draw(0.4)
 			camera:detach()
 		end
-    end)
 		
-	player:drawAmmo(wm)
-	
-	cursor:draw()
+		player:drawAmmo(wm)
+		
+		cursor:draw()
+    end)
 end
 
 function love.keypressed(key)

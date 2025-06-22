@@ -50,7 +50,8 @@ function Weapon:checkWall(owner, world)
 
 	world:rayCast(startX, startY, endX, endY, function(fixture)
 		local collider = fixture:getUserData()
-		if collider and (collider.collision_class == "Wall" or collider.collision_class == "Glass") then
+		local classes = { Wall = true, Glass = true, Door = true }
+		if collider and classes[collider.collision_class] then
 			hit = true
 			return 0
 		end

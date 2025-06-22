@@ -13,8 +13,31 @@ end
 
 function BulletManager:update(dt)
     for i = #self.bullets, 1, -1 do
-        if self.bullets[i]:isDestroyed() then
+        local collider = self.bullets[i]
+
+        if collider:isDestroyed() then
             table.remove(self.bullets, i)
+        else
+            local x, y = collider:getPosition()
+            local dx, dy = x - love.graphics.getWidth() / 2, y - love.graphics.getHeight() / 2
+            local dist = math.sqrt(dx * dx + dy * dy)
+
+            if dist > 1000 then
+                collider:destroy()
+                table.remove(self.bullets, i)
+            else
+                if collider:enter("Enemy") then
+                    local data = collider:getEnterCollisionData("Enemy")
+					if not data.collider:isDestroyed() then
+						data.collider:destroy()
+					end
+                    collider:destroy()
+                    table.remove(self.bullets, i)
+                elseif collider:enter("Wall") or collider:enter("Glass") or collider:enter("Door") then
+                    collider:destroy()
+                    table.remove(self.bullets, i)
+                end
+            end
         end
     end
 end
@@ -54,15 +77,9 @@ function BulletManager:shoot(world, fromX, fromY, angle, owner)
     collider:setCollisionClass("Bullet_" .. owner)
     collider:setLinearVelocity(dx * speed, dy * speed)
     collider:setType("dynamic")
+    collider:setMass(0.2)
     collider:setGravityScale(0)
-
-    collider:setPreSolve(function(collider_1, collider_2, contact)
-        collider_1:destroy()
-        if collider_2.collision_class == "Enemy" then
-            collider_2:destroy()
-        end
-    end)
-
+	
     table.insert(self.bullets, collider)
 end
 

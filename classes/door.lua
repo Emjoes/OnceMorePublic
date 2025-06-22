@@ -1,0 +1,104 @@
+local hf = require "classes.helpfunctions"
+local settings = require "settings"
+
+local Door = {}
+Door.__index = Door
+
+function Door:new(world, ts, quad, row, col, tileSize)
+    local self = setmetatable({}, Door)
+	
+	self.limitAngle = math.rad(120)
+	
+    self.image = ts.image
+    self.quad = quad
+    self.tileSize = tileSize or 16
+
+    self.bounds = hf.getQuadBounds(ts.imageData, quad)
+
+    self.width = self.bounds.width
+    self.height = self.bounds.height
+	
+    self.orientation = (self.width > self.height) and "horizontal" or "vertical"
+	
+	if self.orientation == "vertical" then
+		self.row = row - 0.5
+		self.col = col
+    else
+		self.row = row
+		self.col = col + 0.5
+    end
+
+    self.x = self.col * self.tileSize + self.bounds.x + self.width / 2
+    self.y = self.row * self.tileSize + self.bounds.y + self.height / 2
+
+    self.orientation = (self.width > self.height) and "horizontal" or "vertical"
+
+    self.collider = world:newRectangleCollider(self.x, self.y, self.width, self.height)
+    self.collider:setCollisionClass("Door")
+    self.collider:setMass(10)
+    self.collider:setFriction(1)
+	self.collider:setAngularDamping(0)
+	self.collider:setRestitution(0.005)
+    self.collider:setType("dynamic")
+    self.collider:setFixedRotation(false)
+
+    local hingeX, hingeY
+    if self.orientation == "vertical" then
+        hingeX = self.x + self.width / 2
+        hingeY = self.y
+    else
+        hingeX = self.x
+        hingeY = self.y + self.height / 2
+    end
+
+    self.anchor = world:newCircleCollider(hingeX, hingeY, 1)
+    self.anchor:setType("kinematic")
+    self.anchor:setCollisionClass("Anchor")
+
+    self.joint = world:addJoint("RevoluteJoint", self.anchor, self.collider, hingeX, hingeY, false)
+	self.joint:setLimitsEnabled(true)
+	self.joint:setLimits(-self.limitAngle, self.limitAngle)
+
+    return self
+end
+
+function Door:update(dt)
+    local angle = self.collider:getAngle()
+    local aVel  = self.collider:getAngularVelocity()
+
+    local K  = 2000
+    local D  = 1000 
+
+    local torque = -angle * K - aVel * D
+    self.collider:applyTorque(torque)
+end
+
+
+function Door:draw(camera)
+    camera:attach()
+
+    local x, y = self.collider:getPosition()
+    local angle = self.collider:getAngle()
+
+    local offsetX = self.bounds.x - self.width / 2
+    local offsetY = self.bounds.y - self.height / 2
+
+    local cosA = math.cos(angle)
+    local sinA = math.sin(angle)
+
+    local rotatedOffsetX = offsetX * cosA - offsetY * sinA
+    local rotatedOffsetY = offsetX * sinA + offsetY * cosA
+
+    love.graphics.draw(
+        self.image,
+        self.quad,
+        x - rotatedOffsetX, y - rotatedOffsetY,
+        angle,
+        1, 1,
+        self.width, self.height
+    )
+
+    camera:detach()
+end
+
+return Door

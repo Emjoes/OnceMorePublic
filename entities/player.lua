@@ -22,16 +22,12 @@ function Player:new(world)
 	self.frameDurationRun = 0.04
 	
 	self.name = "Player"
-	self.imagesPath = "assets/entities/"
+	self.imagesPath = "assets/entities/player/"
     
 	self.legsAnimation = SimpleAnimation:new(self.imagesPath .. "player_legs.png", self.frameDurationWalk, self.width, self.height)
-    self.bodySheet = TileSheet:new(self.imagesPath .. "player.png", self.width, self.height)
+    self.bodySheet = TileSheet:new(self.imagesPath .. "player_bodies.png", self.width, self.height)
 	
-	self.bodyPoses = {
-		unarmed = {1, 1},
-		pistol = {1, 2}
-	}
-	self.bodyPos = self.bodyPoses.unarmed
+	self.bodyPos = settings.BODY_POSES.unarmed
 
     self.x = 0
     self.y = 0
@@ -42,6 +38,7 @@ function Player:new(world)
     self.collider:setCollisionClass(self.name)
     self.collider:setFixedRotation(true)
     self.collider:setType("dynamic")
+    self.collider:setMass(0.3)
     self.collider:setGravityScale(0)
 
     self.weapon = nil
@@ -89,9 +86,9 @@ function Player:update(camera, world, dt)
 		self.weapon:update(dt)
 		
 		if not self.weapon:checkWall(self, world) then
-			self.bodyPos = self.bodyPoses[self.weapon.name]
+			self.bodyPos = settings.BODY_POSES[self.weapon.name]
 		else
-			self.bodyPos = self.bodyPoses["unarmed"]
+			self.bodyPos = settings.BODY_POSES.unarmed
 		end
 	end
 end
@@ -123,9 +120,9 @@ end
 function Player:setWeapon(weapon)
 	self.weapon = weapon
 	if weapon == nil then
-		self.bodyPos = self.bodyPoses["unarmed"]
+		self.bodyPos = settings.BODY_POSES.unarmed
 	else
-		self.bodyPos = self.bodyPoses[weapon.name]
+		self.bodyPos = settings.BODY_POSES[weapon.name]
 	end
 end
 

@@ -2,6 +2,7 @@ local TileSheet = require "classes.TileSheet"
 local TileLayer = require "classes.TileLayer"
 local SimpleAnimation = require "classes.SimpleAnimation"
 local Enemy = require "entities.Enemy"
+local Door = require "classes.Door"
 
 local LevelManager = {}
 LevelManager.__index = LevelManager
@@ -16,10 +17,7 @@ function LevelManager:new()
 	self.downLayers = {}
 	self.upLayers = {}
 	self.enemies = {}
-	
-	self.enemyImages = {
-		"assets/entities/enemy.png"
-	}
+	self.doors = {}
 	
 	self.exitArrow = SimpleAnimation:new("assets/hud/arrow_down.png", 0.075)
 	
@@ -197,7 +195,7 @@ function LevelManager:loadLevel1Part1(world, player)
 	
 	self:setPlayer(player, 2, 2)
 	
-	self:setEnemy(world, self.enemyImages[1], 6, 8, {
+	self:setEnemy(world, 1, 6, 8, {
 		{"walk", 2, 8},
 		{"walk", 2, 9},
 		{"stay", 0.5},
@@ -213,7 +211,7 @@ function LevelManager:loadLevel1Part1(world, player)
 		{"stay", 5},
 		{"walk", 6, 8},
 	})
-	self:setEnemy(world, self.enemyImages[1], 2.5, 12, {
+	self:setEnemy(world, 1, 2.5, 12, {
 		{"walk", 2.5, 18},
 		{"walk", 6, 18},
 		{"stay", 1},
@@ -230,6 +228,14 @@ function LevelManager:loadLevel1Part1(world, player)
 		{"stay", 2},
 	})
 	
+	self:createDoor(world, D06, 2, 6)
+	self:createDoor(world, D06, 2, 10)
+	self:createDoor(world, D04, 6, 10)
+	self:createDoor(world, D06, 8, 6)
+	self:createDoor(world, D06, 5, 15)
+	self:createDoor(world, D06, 8, 15)
+	self:createDoor(world, D06, 13, 15)
+	
 	self.exitPos = {12.25, 10.5}
 end
 
@@ -241,6 +247,16 @@ function LevelManager:setEnemy(world, image, r, c, behavior)
 	local enemy = Enemy:new(world, image, r, c, behavior)
 	enemy.collider:setPosition(c * self.tileset.tileWidth, r * self.tileset.tileHeight)
 	table.insert(self.enemies, enemy)
+end
+
+function LevelManager:createDoor(world, pos, r, c)
+	local quad = self.tileset.tiles[pos[1]][pos[2]]
+    local imageData = self.tileset.imageData
+    local tileWidth = self.tileset.tileWidth
+    local tileHeight = self.tileset.tileHeight
+
+    local door = Door:new(world, self.tileset, quad, r, c)
+    table.insert(self.doors, door)
 end
 
 function LevelManager:update(camera, player, bm, world, dt)
@@ -256,6 +272,10 @@ function LevelManager:update(camera, player, bm, world, dt)
     if #self.enemies == 0 then
         self.exitArrow:update(dt)
     end
+	
+	for _, door in ipairs(self.doors) do
+		door:update(dt)
+	end
 	
     player:update(camera, world, dt)
 	bm:update(dt)
@@ -284,6 +304,12 @@ end
 function LevelManager:drawEnemies(camera)
     for _, enemy in ipairs(self.enemies) do
         enemy:draw(camera)
+	end
+end
+
+function LevelManager:drawDoors(camera)
+    for _, door in ipairs(self.doors) do
+        door:draw(camera)
 	end
 end
 

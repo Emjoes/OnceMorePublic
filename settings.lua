@@ -16,5 +16,10 @@ return {
 	WEAPON_TEXT_PADDING = 24,
 
     SCENE_LINES_HEIGHT = 100,
-    SCENE_LINES_DURATION = 1.0
+    SCENE_LINES_DURATION = 1.0,
+	
+	BODY_POSES = {
+		unarmed = {1, 1},
+		pistol = {1, 2}
+	},
 }
