@@ -32,7 +32,7 @@ function TileLayer:new(world, tileSheet, mapData, hitboxDefs, colClass)
                             collider = world:newRectangleCollider(shape.x, shape.y, shape.w, shape.h)
                         end
                         collider:setType("static")
-						collider:setFriction(0.0)
+						collider:setFriction(0)
 						if colClass then
 							collider:setCollisionClass(colClass)
 						end
@@ -62,5 +62,14 @@ function TileLayer:draw()
         end
     end
 end
+
+function TileLayer:destroy()
+    for _, collider in ipairs(self.colliders) do
+        if not collider:isDestroyed() then
+            collider:destroy()
+        end
+    end
+end
+
 
 return TileLayer

@@ -1,6 +1,9 @@
 local wf = require "libraries.windfield"
 local moonshine = require "libraries.moonshine"
+local Gamestate = require "libraries.hump.gamestate"
+local Timer = require "libraries.hump.timer"
 local Camera = require "libraries.stalker_x"
+
 local Cursor = require "hud.cursor"
 local Player = require "entities.Player"
 local BulletManager = require "classes.bulletmanager"
@@ -8,21 +11,27 @@ local LevelManager = require "classes.levelmanager"
 local WeaponManager = require "classes.weaponmanager"
 local settings = require "settings"
 
-local camera
-local cursor
-local bm
-local player
-local level
-local world
+local camera, cursor, bm, player, level, fonts, gamestates
 
 function love.load()
+	gamestates = {
+		scene_01_01 = require "gamestates.scenes.scene_01_01",
+		level_01_01 = require "gamestates.levels.level_01_01"
+	}
+
+	fonts = {
+		pixel32 = love.graphics.newFont("fonts/PressStart2P-Regular.ttf", 32),
+		pixel128 = love.graphics.newFont("fonts/PressStart2P-Regular.ttf", 128)
+	}
+
 	love.filesystem.setIdentity("Once More")
     love.graphics.setDefaultFilter("nearest", "nearest")
     love.mouse.setVisible(false)
-	love.graphics.setFont(love.graphics.newFont("fonts/PressStart2P-Regular.ttf", 32))
+	love.graphics.setFont(fonts.pixel32)
 
     world = wf.newWorld(0, 0, true)
     world:setQueryDebugDrawing(settings.SHOW_HITBOX == 1)
+	world:addCollisionClass("Exit")
 	world:addCollisionClass("Wall")
 	world:addCollisionClass("Anchor", { ignores = { "Wall" } })
 	world:addCollisionClass("Player", { ignores = { "Anchor" } })
@@ -32,11 +41,10 @@ function love.load()
 	world:addCollisionClass("Bullet_Player", { ignores = { "Player", "Bullet_Player", "Anchor" } })
 	world:addCollisionClass("Bullet_Enemy", { ignores = { "Enemy", "Bullet_Enemy", "Anchor" } })
 
-	mainEffect = moonshine(moonshine.effects.scanlines)
-						  .chain(moonshine.effects.vignette)
-	mainEffect.scanlines.opacity = 0.05
-	mainEffect.vignette.radius = 1.35
-	mainEffect.vignette.softness = 0.3
+	effect = moonshine(moonshine.effects.scanlines).chain(moonshine.effects.vignette)
+	effect.scanlines.opacity = 0.1
+	effect.vignette.radius = 1.35
+	effect.vignette.softness = 0.3
 
     camera = Camera()
     camera:setFollowLerp(0.2)
@@ -45,72 +53,38 @@ function love.load()
     camera.scale = settings.ZOOM
 	
 	wm = WeaponManager:new()
+	bm = BulletManager:new()
 
     player = Player:new(world)
-	player:setWeapon(wm:createWeapon("pistol"))
-
-	bm = BulletManager:new()
 	
     cursor = Cursor:new()
 	
-    level = LevelManager:new()
-    level:loadLevel1Part1(world, player)
+	params = {
+		camera = camera, 
+		player = player, 
+		bm = bm, 
+		world = world, 
+		cursor = cursor, 
+		effect = effect,
+		wm = wm,
+		gamestates = gamestates,
+		fonts = fonts
+	}
+	
+	Gamestate.registerEvents()
+	Gamestate.switch(require("gamestates.scenes.scene_01_01"), params)
 end
 
 function love.update(dt)
-	if love.mouse.isDown(1) then
-		if player.weapon and player.weapon.isAutomatic then
-			player:tryShoot(camera, bm, world)
-		end
-    end
-	
-    level:update(camera, player, bm, world, dt)
-	
-    world:update(dt)
-	
-	camera:update(dt)
-    camera:follow(player.x, player.y)
+	Timer.update(dt)
 end
 
 function love.draw()
-	mainEffect(function()
-		love.graphics.clear(97 / 255, 79 / 255, 143 / 255, 1)
 
-		level:drawDown(camera)
-		
-		player:draw(camera)
-		level:drawEnemies(camera)
-		
-		bm:draw(camera)
-		
-		level:drawDoors(camera)
-		
-		level:drawUp(camera)
-		
-		level:drawExit(camera)
-
-		if settings.SHOW_HITBOX == 1 then
-			camera:attach()
-			world:draw(0.4)
-			camera:detach()
-		end
-		
-		player:drawAmmo(wm)
-		
-		cursor:draw()
-    end)
 end
 
 function love.keypressed(key)
     if key == "escape" then
         love.event.quit()
-    end
-end
-
-function love.mousepressed(x, y, button)
-    if button == 1 then
-		if player.weapon and player.weapon.isAutomatic == false then
-			player:tryShoot(camera, bm, world)
-		end
     end
 end

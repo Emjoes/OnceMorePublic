@@ -38,6 +38,7 @@ function Door:new(world, ts, quad, row, col, tileSize)
     self.collider:setMass(10)
     self.collider:setFriction(1)
 	self.collider:setAngularDamping(0)
+	self.collider:setAngularVelocity(0)
 	self.collider:setRestitution(0.005)
     self.collider:setType("dynamic")
     self.collider:setFixedRotation(false)
@@ -65,14 +66,13 @@ end
 function Door:update(dt)
     local angle = self.collider:getAngle()
     local aVel  = self.collider:getAngularVelocity()
-
-    local K  = 2000
-    local D  = 1000 
-
-    local torque = -angle * K - aVel * D
-    self.collider:applyTorque(torque)
+	
+	local K = 2000
+	local D = 1000
+	local torque = -angle * K - aVel * D
+	
+	self.collider:applyTorque(torque)
 end
-
 
 function Door:draw(camera)
     camera:attach()
