@@ -3,6 +3,7 @@ local TileLayer = require "classes.TileLayer"
 local SimpleAnimation = require "classes.SimpleAnimation"
 local Enemy = require "entities.Enemy"
 local Door = require "classes.Door"
+local Gamestate = require "libraries.hump.gamestate"
 local settings = require "settings"
 
 local LevelManager = {}
@@ -117,6 +118,10 @@ function LevelManager:drawExit(camera)
 	end
 end
 
+function LevelManager:switchToNextScene()
+	Gamestate.switch(self.nextState:new(), self.params) 
+end
+
 function LevelManager:defaultEnter(old_state, params)
 	self.params = params
 	self:load()
@@ -140,6 +145,9 @@ function LevelManager:defaultUpdate(dt, params)
 
     if #self.enemies == 0 then
         self.exitArrow:update(dt)
+		if self.params.player.collider:enter("Exit") then
+			return self:switchToNextScene()
+		end
     end
 	
 	for _, door in ipairs(self.doors) do

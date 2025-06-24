@@ -1,4 +1,9 @@
+local Gamestate = require "libraries.hump.gamestate"
+local Timer = require "libraries.hump.timer"
 local settings = require "settings"
+local options = require "options"
+
+options.load()
 
 local SCENE_LINES_DURATION = settings.SCENE_LINES_DURATION
 local SCENE_LINES_HEIGHT = settings.SCENE_LINES_HEIGHT
@@ -13,8 +18,10 @@ function SceneManager:new()
     self.attaching = false
     self.detaching = false
     self.timer = 0
-    self.height = 0
-
+    self.linesHeight = 0
+	
+	self.timers = {}
+	
     return self
 end
 
@@ -34,6 +41,18 @@ function SceneManager:detachLines()
     end
 end
 
+function SceneManager:addTimer(timer)
+	table.insert(self.timers, timer)
+end
+
+function SceneManager:cancelTimer(timer)
+	Timer.cancel(timer)
+end
+
+function SceneManager:switchToNextScene()
+	Gamestate.switch(self.nextState:new(), self.params) 
+end
+
 function SceneManager:defaultEnter(old_state, params)
 	self.params = params
 	self:load()
@@ -43,7 +62,7 @@ function SceneManager:defaultUpdate(dt)
     if self.attaching then
         self.timer = self.timer + dt
         local t = math.min(self.timer / SCENE_LINES_DURATION, 1)
-        self.height = SCENE_LINES_HEIGHT * t
+        self.linesHeight = SCENE_LINES_HEIGHT * t
 
         if t >= 1 then
             self.attaching = false
@@ -52,7 +71,7 @@ function SceneManager:defaultUpdate(dt)
     elseif self.detaching then
         self.timer = self.timer + dt
         local t = math.min(self.timer / SCENE_LINES_DURATION, 1)
-        self.height = SCENE_LINES_HEIGHT * (1 - t)
+        self.linesHeight = SCENE_LINES_HEIGHT * (1 - t)
 
         if t >= 1 then
             self.detaching = false
@@ -65,10 +84,10 @@ function SceneManager:defaultDraw()
 	self.params.effect(function()
 		love.graphics.clear(97 / 255, 79 / 255, 143 / 255, 1)
 		
-		if self.height > 0 then
+		if self.linesHeight > 0 then
 			love.graphics.setColor(0, 0, 0, 1)
-			love.graphics.rectangle("fill", 0, 0, love.graphics.getWidth(), self.height)
-			love.graphics.rectangle("fill", 0, love.graphics.getHeight() - self.height, love.graphics.getWidth(), self.height)
+			love.graphics.rectangle("fill", 0, 0, love.graphics.getWidth(), self.linesHeight)
+			love.graphics.rectangle("fill", 0, love.graphics.getHeight() - self.linesHeight, love.graphics.getWidth(), self.linesHeight)
 			love.graphics.setColor(1, 1, 1, 1)
 		end
 
@@ -78,6 +97,15 @@ function SceneManager:defaultDraw()
 			self.params.camera:detach()
 		end
     end)
+end
+
+function SceneManager:defaultKeypressed(key)
+	if key == options.controls.skip then
+		for _, timer in ipairs(self.timers) do
+			self:cancelTimer(timer)
+		end
+		return self:switchToNextScene()
+    end
 end
 
 function SceneManager:defaultLeave()

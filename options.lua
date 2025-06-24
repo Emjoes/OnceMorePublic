@@ -7,7 +7,8 @@ local defaultSettings = {
         down  = "s",
         left  = "a",
         right = "d",
-        run   = "lshift"
+        run   = "lshift",
+        skip  = "space"
     },
     video = {
         shake = 1

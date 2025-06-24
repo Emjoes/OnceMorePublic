@@ -1,5 +1,4 @@
 local level = require "classes.levelmanager"
-local Gamestate = require "libraries.hump.gamestate"
 
 function level:load()
 	self.nextState = self.params.gamestates.scene_01_01
@@ -227,10 +226,6 @@ end
 
 function level:update(dt)
 	self:defaultUpdate(dt)
-	
-    if #self.enemies == 0 and self.params.player.collider:enter("Exit") then
-		Gamestate.switch(self.nextState:new(), self.params)
-	end
 end
 
 function level:draw()

@@ -72,7 +72,7 @@ function love.load()
 	}
 	
 	Gamestate.registerEvents()
-	Gamestate.switch(require("gamestates.scenes.scene_01_01"), params)
+	Gamestate.switch(require("gamestates.scenes.scene_01_01"):new(), params)
 end
 
 function love.update(dt)

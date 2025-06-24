@@ -1,12 +1,9 @@
 local scene = require "classes.scenemanager"
-local Gamestate = require "libraries.hump.gamestate"
 local Timer = require "libraries.hump.timer"
 local settings = require "settings"
 
 function scene:load()
 	self.nextState = self.params.gamestates.level_01_01
-	
-	-- scene setup
 end
 
 function scene:enter(old_state, params)
@@ -14,13 +11,13 @@ function scene:enter(old_state, params)
 	
 	self:defaultEnter(old_state, params)
 	
-	Timer.after(4, function() 
+	self:addTimer(Timer.after(4, function() 
 		self:detachLines()
-	end)
+	end))
 	
-	Timer.after(5, function() 
-		Gamestate.switch(self.nextState:new(), self.params) 
-	end)
+	self:addTimer(Timer.after(5, function() 
+		self:switchToNextScene()
+	end))
 end
 
 function scene:update(dt)
@@ -31,10 +28,10 @@ function scene:draw()
 	self.params.effect(function()
 		love.graphics.clear(97 / 255, 79 / 255, 143 / 255, 1)
 		
-		if self.height > 0 then
+		if self.linesHeight > 0 then
 			love.graphics.setColor(0, 0, 0, 1)
-			love.graphics.rectangle("fill", 0, 0, love.graphics.getWidth(), self.height)
-			love.graphics.rectangle("fill", 0, love.graphics.getHeight() - self.height, love.graphics.getWidth(), self.height)
+			love.graphics.rectangle("fill", 0, 0, love.graphics.getWidth(), self.linesHeight)
+			love.graphics.rectangle("fill", 0, love.graphics.getHeight() - self.linesHeight, love.graphics.getWidth(), self.linesHeight)
 			love.graphics.setColor(1, 1, 1, 1)
 		end
 		
@@ -59,6 +56,10 @@ function scene:draw()
 			self.params.camera:detach()
 		end
     end)
+end
+
+function scene:keypressed(key)
+	self:defaultKeypressed(key)
 end
 
 function scene:leave()
