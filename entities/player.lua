@@ -10,7 +10,7 @@ options.load()
 local Player = {}
 Player.__index = Player
 
-function Player:new(world)
+function Player:new(world, x, y)
     local self = setmetatable({}, Player)
 	
     self.width = 64
@@ -129,6 +129,9 @@ end
 function Player:tryShoot(camera, bm, world)
 	if self.weapon then
 		self.weapon:tryShoot(camera, bm, world, self)
+		if self.weapon.ammo == 0 then
+			self:setWeapon(nil)
+		end
 	end
 end
 

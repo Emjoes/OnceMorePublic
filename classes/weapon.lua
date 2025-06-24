@@ -79,12 +79,7 @@ function Weapon:tryShoot(camera, bm, world, owner)
 		camera:shake(3, 0.15, 144)
 	end
 
-	if self.ammo == 0 then
-		owner:setWeapon(nil)
-	end
-
 	bm:shoot(world, startX, startY, owner.rotation, owner.name)
 end
-
 
 return Weapon

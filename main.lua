@@ -5,7 +5,6 @@ local Timer = require "libraries.hump.timer"
 local Camera = require "libraries.stalker_x"
 
 local Cursor = require "hud.cursor"
-local Player = require "entities.Player"
 local BulletManager = require "classes.bulletmanager"
 local LevelManager = require "classes.levelmanager"
 local WeaponManager = require "classes.weaponmanager"
@@ -16,12 +15,13 @@ local camera, cursor, bm, player, level, fonts, gamestates
 function love.load()
 	gamestates = {
 		scene_01_01 = require "gamestates.scenes.scene_01_01",
-		level_01_01 = require "gamestates.levels.level_01_01"
+		level_01_01 = require "gamestates.levels.level_01_01",
+		level_01_02 = require "gamestates.levels.level_01_02",
 	}
 
 	fonts = {
 		pixel32 = love.graphics.newFont("fonts/PressStart2P-Regular.ttf", 32),
-		pixel128 = love.graphics.newFont("fonts/PressStart2P-Regular.ttf", 128)
+		pixel128 = love.graphics.newFont("fonts/PressStart2P-Regular.ttf", 128),
 	}
 
 	love.filesystem.setIdentity("Once More")
@@ -31,15 +31,16 @@ function love.load()
 
     world = wf.newWorld(0, 0, true)
     world:setQueryDebugDrawing(settings.SHOW_HITBOX == 1)
+	
 	world:addCollisionClass("Exit")
-	world:addCollisionClass("Wall")
-	world:addCollisionClass("Anchor", { ignores = { "Wall" } })
-	world:addCollisionClass("Player", { ignores = { "Anchor" } })
-	world:addCollisionClass("Enemy", { ignores = { "Anchor", "Player" } })
-	world:addCollisionClass("Door", { ignores = { "Wall", "Anchor" } })
-	world:addCollisionClass("Glass")
-	world:addCollisionClass("Bullet_Player", { ignores = { "Player", "Bullet_Player", "Anchor" } })
-	world:addCollisionClass("Bullet_Enemy", { ignores = { "Enemy", "Bullet_Enemy", "Anchor" } })
+	world:addCollisionClass("Wall", { ignores = { "Exit" } })
+	world:addCollisionClass("Anchor", { ignores = { "Wall", "Exit" } })
+	world:addCollisionClass("Player", { ignores = { "Anchor", "Exit" } })
+	world:addCollisionClass("Enemy", { ignores = { "Anchor", "Player", "Exit" } })
+	world:addCollisionClass("Door", { ignores = { "Wall", "Anchor", "Door", "Exit" } })
+	world:addCollisionClass("Glass", { ignores = { "Exit" } })
+	world:addCollisionClass("Bullet_Player", { ignores = { "Player", "Bullet_Player", "Anchor", "Exit" } })
+	world:addCollisionClass("Bullet_Enemy", { ignores = { "Enemy", "Bullet_Enemy", "Anchor", "Exit" } })
 
 	effect = moonshine(moonshine.effects.scanlines).chain(moonshine.effects.vignette)
 	effect.scanlines.opacity = 0.1
@@ -54,14 +55,11 @@ function love.load()
 	
 	wm = WeaponManager:new()
 	bm = BulletManager:new()
-
-    player = Player:new(world)
 	
     cursor = Cursor:new()
 	
 	params = {
 		camera = camera, 
-		player = player, 
 		bm = bm, 
 		world = world, 
 		cursor = cursor, 
@@ -72,7 +70,7 @@ function love.load()
 	}
 	
 	Gamestate.registerEvents()
-	Gamestate.switch(require("gamestates.scenes.scene_01_01"):new(), params)
+	Gamestate.switch(gamestates.scene_01_01, params)
 end
 
 function love.update(dt)

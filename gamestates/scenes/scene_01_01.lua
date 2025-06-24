@@ -1,6 +1,8 @@
-local scene = require "classes.scenemanager"
+local SceneManager = require "classes.scenemanager"
 local Timer = require "libraries.hump.timer"
 local settings = require "settings"
+
+local scene = SceneManager:new()
 
 function scene:load()
 	self.nextState = self.params.gamestates.level_01_01
@@ -15,8 +17,8 @@ function scene:enter(old_state, params)
 		self:detachLines()
 	end))
 	
-	self:addTimer(Timer.after(5, function() 
-		self:switchToNextScene()
+	self:addTimer(Timer.after(5, function()
+		self:switchToNextState()
 	end))
 end
 

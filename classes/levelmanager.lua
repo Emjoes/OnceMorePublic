@@ -1,6 +1,7 @@
 local TileSheet = require "classes.TileSheet"
 local TileLayer = require "classes.TileLayer"
 local SimpleAnimation = require "classes.SimpleAnimation"
+local Player = require "entities.Player"
 local Enemy = require "entities.Enemy"
 local Door = require "classes.Door"
 local Gamestate = require "libraries.hump.gamestate"
@@ -12,14 +13,20 @@ LevelManager.__index = LevelManager
 function LevelManager:new()
     local self = setmetatable({}, LevelManager)
 	
+	self.exitArrow = SimpleAnimation:new("assets/hud/arrow_down.png", 0.075)
+	
+	self:reset()
+	
+    return self
+end
+
+function LevelManager:reset()
 	self.downLayers = {}
 	self.upLayers = {}
 	self.enemies = {}
 	self.doors = {}
 	
-	self.exitArrow = SimpleAnimation:new("assets/hud/arrow_down.png", 0.075)
-	
-    return self
+	self.exitArrow:reset()
 end
 
 function LevelManager:tk(coord)
@@ -34,13 +41,18 @@ function LevelManager:addToLayer(layer, map, hitboxes, class)
 	table.insert(layer, TileLayer:new(self.params.world, self.tileset, map, hitboxes, class))
 end
 
-function LevelManager:setPlayer(r, c)
-	self.params.player.collider:setPosition(c * self.tileset.tileWidth, r * self.tileset.tileHeight)
+function LevelManager:createPlayer(r, c)
+	self.player = Player:new(self.params.world)
+	self.player.collider:setPosition(c * self.tileset.tileWidth, r * self.tileset.tileHeight)
 	self.params.camera.x = c * self.tileset.tileWidth
 	self.params.camera.y = r * self.tileset.tileHeight
 end
 
-function LevelManager:setEnemy(image, r, c, behavior)
+function LevelManager:setLastWeaponToPlayer()
+	self.player:setWeapon(self.params.lastWeapon)
+end
+
+function LevelManager:createEnemy(image, r, c, behavior)
 	local enemy = Enemy:new(self.params.world, image, r, c, behavior)
 	enemy.collider:setPosition(c * self.tileset.tileWidth, r * self.tileset.tileHeight)
 	table.insert(self.enemies, enemy)
@@ -66,13 +78,13 @@ function LevelManager:setExitCollider(r, c, w, h)
 	self.exitCollider = collider
 end
 
-function LevelManager:createDoor(pos, r, c)
+function LevelManager:createDoor(pos, r, c, direction)
 	local quad = self.tileset.tiles[pos[1]][pos[2]]
     local imageData = self.tileset.imageData
     local tileWidth = self.tileset.tileWidth
     local tileHeight = self.tileset.tileHeight
 
-    local door = Door:new(self.params.world, self.tileset, quad, r, c)
+    local door = Door:new(self.params.world, self.tileset, quad, r, c, direction)
     table.insert(self.doors, door)
 end
 
@@ -118,8 +130,8 @@ function LevelManager:drawExit(camera)
 	end
 end
 
-function LevelManager:switchToNextScene()
-	Gamestate.switch(self.nextState:new(), self.params) 
+function LevelManager:switchToNextState()
+	Gamestate.switch(self.nextState, self.params) 
 end
 
 function LevelManager:defaultEnter(old_state, params)
@@ -129,8 +141,8 @@ end
 
 function LevelManager:defaultUpdate(dt, params)
 	if love.mouse.isDown(1) then
-		if self.params.player.weapon and self.params.player.weapon.isAutomatic then
-			self.params.player:tryShoot(self.params.camera, self.params.bm, self.params.world)
+		if self.player.weapon and self.player.weapon.isAutomatic then
+			self.player:tryShoot(self.params.camera, self.params.bm, self.params.world)
 		end
     end
 
@@ -145,8 +157,8 @@ function LevelManager:defaultUpdate(dt, params)
 
     if #self.enemies == 0 then
         self.exitArrow:update(dt)
-		if self.params.player.collider:enter("Exit") then
-			return self:switchToNextScene()
+		if self.player.collider:enter("Exit") then
+			return self:switchToNextState()
 		end
     end
 	
@@ -154,12 +166,12 @@ function LevelManager:defaultUpdate(dt, params)
 		door:update(dt)
 	end
 	
-    self.params.player:update(self.params.camera, self.params.world, dt)
+    self.player:update(self.params.camera, self.params.world, dt)
 	
 	self.params.bm:update(dt)
 	
 	self.params.camera:update(dt)
-    self.params.camera:follow(self.params.player.x, self.params.player.y)
+    self.params.camera:follow(self.player.x, self.player.y)
 	
     self.params.world:update(dt)
 end
@@ -170,7 +182,7 @@ function LevelManager:defaultDraw(params)
 		
 		self:drawDown(self.params.camera)
 	
-		self.params.player:draw(self.params.camera)
+		self.player:draw(self.params.camera)
 		
 		self:drawEnemies(self.params.camera)
 		
@@ -182,7 +194,7 @@ function LevelManager:defaultDraw(params)
 		
 		self:drawExit(self.params.camera)
 		
-		self.params.player:drawAmmo(self.params.wm)
+		self.player:drawAmmo(self.params.wm)
 		
 		self.params.cursor:draw()
 
@@ -196,8 +208,8 @@ end
 
 function LevelManager:defaultMousepressed(x, y, button)
     if button == 1 then
-		if self.params.player.weapon and self.params.player.weapon.isAutomatic == false then
-			self.params.player:tryShoot(self.params.camera, self.params.bm, self.params.world)
+		if self.player.weapon and self.player.weapon.isAutomatic == false then
+			self.player:tryShoot(self.params.camera, self.params.bm, self.params.world)
 		end
     end
 end
@@ -209,11 +221,13 @@ function LevelManager:defaultLeave()
     for _, layer in ipairs(self.upLayers) do
 		layer:destroy()
     end
+	
     for _, enemy in ipairs(self.enemies) do
         if enemy.collider and not enemy.collider:isDestroyed() then
             enemy.collider:destroy()
         end
     end
+	
 	for _, door in ipairs(self.doors) do
 		self.params.world:removeJoint(door.joint)
         if door.collider and not door.collider:isDestroyed() then
@@ -223,8 +237,13 @@ function LevelManager:defaultLeave()
             door.anchor:destroy()
         end
     end
+	
 	self.exitCollider:destroy()
-	self.params.player.collider:setPosition(10e6, 10e6)
+	
+	self.params.lastWeapon = self.player.weapon
+	self.player.collider:destroy()
+	
+	self:reset()
 end
 
 return LevelManager

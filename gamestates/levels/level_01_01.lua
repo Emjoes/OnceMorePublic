@@ -1,7 +1,9 @@
-local level = require "classes.levelmanager"
+local LevelManager = require "classes.levelmanager"
+
+local level = LevelManager:new()
 
 function level:load()
-	self.nextState = self.params.gamestates.scene_01_01
+	self.nextState = self.params.gamestates.level_01_02
 
 	NAN = {0, 0}
 	
@@ -165,15 +167,15 @@ function level:load()
     }
 	
     self:setTileSet("assets/levels/level_01.png")
+	
+	self:createPlayer(2, 2)
 
     self:addToLayer(self.downLayers, floorMap)
     self:addToLayer(self.upLayers, wallMap, wallHitboxes, "Wall")
     self:addToLayer(self.upLayers, glassMap, glassHitboxes, "Glass")
     self:addToLayer(self.upLayers, doorMap)
 	
-	self:setPlayer(2, 2)
-	
-	self:setEnemy(1, 6, 8, {
+	self:createEnemy(1, 6, 8, {
 		{"walk", 2, 8},
 		{"walk", 2, 9},
 		{"stay", 0.5},
@@ -189,7 +191,7 @@ function level:load()
 		{"stay", 5},
 		{"walk", 6, 8},
 	})
-	self:setEnemy(1, 2.5, 12, {
+	self:createEnemy(1, 2.5, 12, {
 		{"walk", 2.5, 18},
 		{"walk", 6, 18},
 		{"stay", 1},
@@ -217,7 +219,7 @@ function level:load()
 	self:setExitPos(12.25, 10.5)
 	self:setExitCollider(10.5, 8, 2, 1)
 	
-	self.params.player:setWeapon(self.params.wm:createWeapon("pistol"))
+	self.player:setWeapon(self.params.wm:createWeapon("pistol"))
 end
 
 function level:enter(old_state, params)

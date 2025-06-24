@@ -4,7 +4,7 @@ local settings = require "settings"
 local Door = {}
 Door.__index = Door
 
-function Door:new(world, ts, quad, row, col, tileSize)
+function Door:new(world, ts, quad, row, col, direction, tileSize)
     local self = setmetatable({}, Door)
 	
 	self.limitAngle = math.rad(120)
@@ -46,9 +46,9 @@ function Door:new(world, ts, quad, row, col, tileSize)
     local hingeX, hingeY
     if self.orientation == "vertical" then
         hingeX = self.x + self.width / 2
-        hingeY = self.y
+        hingeY = self.y + self.height * ((direction or -1) + 1) / 2
     else
-        hingeX = self.x
+        hingeX = self.x + self.width * ((direction or -1) + 1) / 2
         hingeY = self.y + self.height / 2
     end
 

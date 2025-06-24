@@ -17,11 +17,15 @@ function SimpleAnimation:new(imagePath, frameDuration, tileWidth, tileHeight)
             table.insert(self.frames, self.sheet.tiles[r][c])
         end
     end
-
-    self.currentFrame = 1
-    self.timer = 0
+	
+	self:reset()
 
     return self
+end
+
+function SimpleAnimation:reset()
+    self.currentFrame = 1
+    self.timer = 0
 end
 
 function SimpleAnimation:update(dt)

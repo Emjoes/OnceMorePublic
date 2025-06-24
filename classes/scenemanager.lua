@@ -14,15 +14,19 @@ SceneManager.__index = SceneManager
 function SceneManager:new()
     local self = setmetatable({}, SceneManager)
 
-    self.active = false
+    self:reset()
+	
+    return self
+end
+
+function SceneManager:reset()
+	self.active = false
     self.attaching = false
     self.detaching = false
     self.timer = 0
     self.linesHeight = 0
 	
 	self.timers = {}
-	
-    return self
 end
 
 function SceneManager:attachLines()
@@ -49,8 +53,8 @@ function SceneManager:cancelTimer(timer)
 	Timer.cancel(timer)
 end
 
-function SceneManager:switchToNextScene()
-	Gamestate.switch(self.nextState:new(), self.params) 
+function SceneManager:switchToNextState()
+	Gamestate.switch(self.nextState, self.params) 
 end
 
 function SceneManager:defaultEnter(old_state, params)
@@ -104,12 +108,12 @@ function SceneManager:defaultKeypressed(key)
 		for _, timer in ipairs(self.timers) do
 			self:cancelTimer(timer)
 		end
-		return self:switchToNextScene()
+		return self:switchToNextState()
     end
 end
 
 function SceneManager:defaultLeave()
-
+	self:reset()
 end
 
 return SceneManager
