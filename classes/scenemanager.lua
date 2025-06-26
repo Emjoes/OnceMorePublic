@@ -29,19 +29,21 @@ function SceneManager:reset()
 	self.timers = {}
 end
 
-function SceneManager:attachLines()
+function SceneManager:attachLines(duration)
     if not self.active and not self.attaching then
         self.attaching = true
         self.detaching = false
         self.timer = 0
+        self.transitionDuration = duration ~= nil and duration or SCENE_LINES_DURATION
     end
 end
 
-function SceneManager:detachLines()
+function SceneManager:detachLines(duration)
     if self.active and not self.detaching then
         self.detaching = true
         self.attaching = false
         self.timer = 0
+        self.transitionDuration = duration ~= nil and duration or SCENE_LINES_DURATION
     end
 end
 
@@ -57,6 +59,11 @@ function SceneManager:switchToNextState()
 	Gamestate.switch(self.nextState, self.params) 
 end
 
+function SceneManager:switchToPrevState()
+	Gamestate.pop()
+	Gamestate.current():enter(self, self.params)
+end
+
 function SceneManager:defaultEnter(old_state, params)
 	self.params = params
 	self:load()
@@ -64,22 +71,35 @@ end
 
 function SceneManager:defaultUpdate(dt)
     if self.attaching then
-        self.timer = self.timer + dt
-        local t = math.min(self.timer / SCENE_LINES_DURATION, 1)
-        self.linesHeight = SCENE_LINES_HEIGHT * t
-
-        if t >= 1 then
+        if self.transitionDuration == 0 then
+            self.linesHeight = SCENE_LINES_HEIGHT
             self.attaching = false
             self.active = true
-        end
-    elseif self.detaching then
-        self.timer = self.timer + dt
-        local t = math.min(self.timer / SCENE_LINES_DURATION, 1)
-        self.linesHeight = SCENE_LINES_HEIGHT * (1 - t)
+        else
+            self.timer = self.timer + dt
+            local t = math.min(self.timer / self.transitionDuration, 1)
+            self.linesHeight = SCENE_LINES_HEIGHT * t
 
-        if t >= 1 then
+            if t >= 1 then
+                self.attaching = false
+                self.active = true
+            end
+        end
+
+    elseif self.detaching then
+        if self.transitionDuration == 0 then
+            self.linesHeight = 0
             self.detaching = false
             self.active = false
+        else
+            self.timer = self.timer + dt
+            local t = math.min(self.timer / self.transitionDuration, 1)
+            self.linesHeight = SCENE_LINES_HEIGHT * (1 - t)
+
+            if t >= 1 then
+                self.detaching = false
+                self.active = false
+            end
         end
     end
 end
@@ -108,7 +128,10 @@ function SceneManager:defaultKeypressed(key)
 		for _, timer in ipairs(self.timers) do
 			self:cancelTimer(timer)
 		end
-		return self:switchToNextState()
+		if self.nextState then
+			return self:switchToNextState()
+		end
+		return self:switchToPrevState()
     end
 end
 

@@ -3,15 +3,16 @@ local options = {}
 
 local defaultSettings = {
     controls = {
-        up    = "w",
-        down  = "s",
-        left  = "a",
-        right = "d",
-        run   = "lshift",
-        skip  = "space"
+        up      = "w",
+        down    = "s",
+        left    = "a",
+        right   = "d",
+        run     = "lshift",
+		restart = "r",
+        skip    = "space"
     },
     video = {
-        shake = 1
+        shake   = 1
     }
 }
 

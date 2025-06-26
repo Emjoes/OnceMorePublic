@@ -47,74 +47,85 @@ function Player:new(world, x, y)
 end
 
 function Player:update(camera, world, dt)
-    local moveX, moveY = 0, 0
-
-    if love.keyboard.isDown(options.controls.up) then moveY = moveY - 1 end
-    if love.keyboard.isDown(options.controls.down) then moveY = moveY + 1 end
-    if love.keyboard.isDown(options.controls.left) then moveX = moveX - 1 end
-    if love.keyboard.isDown(options.controls.right) then moveX = moveX + 1 end
-
-    local length = math.sqrt(moveX * moveX + moveY * moveY)
-    local isMoving = length > 0
-
-    if isMoving then
-		if love.keyboard.isDown(options.controls.run) then
-			self.legsAnimation.frameDuration = self.frameDurationRun
-		else
-			self.legsAnimation.frameDuration = self.frameDurationWalk
+	if not self.collider:isDestroyed() then	
+		if self.collider:enter("Enemy") then
+			if options.video.shake == 1 then
+				camera:shake(6, 0.25, 144)
+			end
+			return self.collider:destroy()
 		end
-        moveX = moveX / length
-        moveY = moveY / length
-        self.legsRotation = math.atan2(moveY, moveX) + math.pi / 2
-        self.legsAnimation:update(dt)
-    else
-        self.legsAnimation.currentFrame = 1
-        self.legsAnimation.timer = 0
-    end
-
-    local speed = love.keyboard.isDown(options.controls.run) and settings.PLAYER_RUN_SPEED or settings.PLAYER_WALK_SPEED
-    local vx, vy = moveX * speed, moveY * speed
-    self.collider:setLinearVelocity(vx, vy)
-
-    self.x, self.y = self.collider:getPosition()
-
-    local mx, my = love.mouse.getPosition()
-    local worldX, worldY = camera:toWorldCoords(mx, my)
-    self.rotation = math.atan2(worldY - self.y, worldX - self.x) + math.pi / 2
 	
-	if self.weapon then
-		self.weapon:update(dt)
+		local moveX, moveY = 0, 0
 		
-		if not self.weapon:checkWall(self, world) then
-			self.bodyPos = settings.BODY_POSES[self.weapon.name]
+		if love.keyboard.isDown(options.controls.up) then moveY = moveY - 1 end
+		if love.keyboard.isDown(options.controls.down) then moveY = moveY + 1 end
+		if love.keyboard.isDown(options.controls.left) then moveX = moveX - 1 end
+		if love.keyboard.isDown(options.controls.right) then moveX = moveX + 1 end
+
+		local length = math.sqrt(moveX * moveX + moveY * moveY)
+		local isMoving = length > 0
+
+		if isMoving then
+			if love.keyboard.isDown(options.controls.run) then
+				self.legsAnimation.frameDuration = self.frameDurationRun
+			else
+				self.legsAnimation.frameDuration = self.frameDurationWalk
+			end
+			moveX = moveX / length
+			moveY = moveY / length
+			self.legsRotation = math.atan2(moveY, moveX) + math.pi / 2
+			self.legsAnimation:update(dt)
 		else
-			self.bodyPos = settings.BODY_POSES.unarmed
+			self.legsAnimation.currentFrame = 1
+			self.legsAnimation.timer = 0
+		end
+
+		local speed = love.keyboard.isDown(options.controls.run) and settings.PLAYER_RUN_SPEED or settings.PLAYER_WALK_SPEED
+		local vx, vy = moveX * speed, moveY * speed
+		self.collider:setLinearVelocity(vx, vy)
+
+		self.x, self.y = self.collider:getPosition()
+
+		local mx, my = love.mouse.getPosition()
+		local worldX, worldY = camera:toWorldCoords(mx, my)
+		self.rotation = math.atan2(worldY - self.y, worldX - self.x) + math.pi / 2
+		
+		if self.weapon then
+			self.weapon:update(dt)
+			
+			if not self.weapon:checkWall(self, world) then
+				self.bodyPos = settings.BODY_POSES[self.weapon.name]
+			else
+				self.bodyPos = settings.BODY_POSES.unarmed
+			end
 		end
 	end
 end
 
 function Player:draw(camera)
-    camera:attach()
+	if not self.collider:isDestroyed() then
+		camera:attach()
 
-    love.graphics.draw(
-        self.legsAnimation.sheet.image,
-        self.legsAnimation.frames[self.legsAnimation.currentFrame],
-        self.x, self.y,
-        self.legsRotation,
-        self.scale, self.scale,
-        self.width / 2, self.height / 2
-    )
+		love.graphics.draw(
+			self.legsAnimation.sheet.image,
+			self.legsAnimation.frames[self.legsAnimation.currentFrame],
+			self.x, self.y,
+			self.legsRotation,
+			self.scale, self.scale,
+			self.width / 2, self.height / 2
+		)
 
-    love.graphics.draw(
-        self.bodySheet.image,
-        self.bodySheet.tiles[self.bodyPos[1]][self.bodyPos[2]],
-        self.x, self.y,
-        self.rotation,
-        self.scale, self.scale,
-        self.width / 2, self.height / 2
-    )
+		love.graphics.draw(
+			self.bodySheet.image,
+			self.bodySheet.tiles[self.bodyPos[1]][self.bodyPos[2]],
+			self.x, self.y,
+			self.rotation,
+			self.scale, self.scale,
+			self.width / 2, self.height / 2
+		)
 
-    camera:detach()
+		camera:detach()
+	end
 end
 
 function Player:setWeapon(weapon)
@@ -178,6 +189,30 @@ function Player:drawAmmo(wm)
 			3
 		)
 	end
+end
+
+function Player:drawRestartText(fonts)
+	local restartKey = options.controls.restart
+	local text = string.upper(string.format("Press %s to restart", restartKey))
+	
+	local prevFont = love.graphics.getFont()
+	love.graphics.setFont(fonts.pixel32)
+	
+	local font = love.graphics.getFont()
+	local textW = font:getWidth(text)
+	local textH = font:getHeight()
+
+	local screenW, screenH = love.graphics.getDimensions()
+	local padding = 16
+
+	hf.drawOutlineText(
+		text,
+		screenW - textW - settings.WEAPON_ICON_PADDING[1],
+		screenH - textH - settings.WEAPON_ICON_PADDING[2],
+		3
+	)
+	
+	love.graphics.setFont(prevFont)
 end
 
 return Player

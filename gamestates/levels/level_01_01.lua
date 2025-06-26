@@ -58,21 +58,21 @@ function level:load()
 		[self:tk(W02)] = function(x, y) return { { x = x, y = y + 13, w = 16, h = 3 } } end,
 		[self:tk(W03)] = function(x, y) return { { x = x, y = y + 13, w = 3, h = 3 } } end,
 		[self:tk(W04)] = function(x, y) return { { x = x + 13, y = y, w = 3, h = 16 } } end,
-		[self:tk(W05)] = function(x, y) return { { x = x, y = y, w = 3, h = 16 }, { x = x + 3, y = y, w = 13, h = 3 } } end,
+		[self:tk(W05)] = function(x, y) return { { x = x, y = y, w = 3, h = 16 }, { x = x, y = y, w = 16, h = 3 } } end,
 		[self:tk(W06)] = function(x, y) return { { x = x, y = y, w = 16, h = 3 } } end,
-		[self:tk(W07)] = function(x, y) return { { x = x, y = y, w = 16, h = 3 }, { x = x + 13, y = y + 3, w = 3, h = 13 } } end,
+		[self:tk(W07)] = function(x, y) return { { x = x, y = y, w = 16, h = 3 }, { x = x + 13, y = y, w = 3, h = 16 } } end,
 		[self:tk(W08)] = function(x, y) return { { x = x, y = y, w = 3, h = 16 } } end,
-		[self:tk(W09)] = function(x, y) return { { x = x, y = y, w = 3, h = 16 }, { x = x + 3, y = y + 13, w = 13, h = 3 } } end,
-		[self:tk(W10)] = function(x, y) return { { x = x + 13, y = y, w = 3, h = 16 }, { x = x, y = y + 13, w = 13, h = 3 } } end,
+		[self:tk(W09)] = function(x, y) return { { x = x, y = y, w = 3, h = 16 }, { x = x, y = y + 13, w = 16, h = 3 } } end,
+		[self:tk(W10)] = function(x, y) return { { x = x + 13, y = y, w = 3, h = 16 }, { x = x, y = y + 13, w = 16, h = 3 } } end,
 		[self:tk(W11)] = function(x, y) return { { x = x + 13, y = y, w = 3, h = 3 } } end,
 		[self:tk(W12)] = function(x, y) return { { x = x, y = y, w = 3, h = 3 } } end,
-		[self:tk(W13)] = function(x, y) return { { x = x, y = y, w = 3, h = 16 }, { x = x + 13, y = y, w = 3, h = 16 }, { x = x + 3, y = y, w = 10, h = 3 } } end,
+		[self:tk(W13)] = function(x, y) return { { x = x, y = y, w = 3, h = 16 }, { x = x + 13, y = y, w = 3, h = 16 }, { x = x, y = y, w = 16, h = 3 } } end,
 		[self:tk(W14)] = function(x, y) return { { x = x, y = y, w = 3, h = 3 }, { x = x + 13, y = y, w = 3, h = 3 } } end,
-		[self:tk(W15)] = function(x, y) return { { x = x, y = y, w = 16, h = 3 }, { x = x, y = y + 13, w = 16, h = 3 }, { x = x, y = y + 3, w = 3, h = 10 } } end,
+		[self:tk(W15)] = function(x, y) return { { x = x, y = y, w = 16, h = 3 }, { x = x, y = y + 13, w = 16, h = 3 }, { x = x, y = y, w = 3, h = 16 } } end,
 		[self:tk(W16)] = function(x, y) return { { x = x, y = y, w = 3, h = 3 }, { x = x, y = y + 13, w = 3, h = 3 } } end,
-		[self:tk(W17)] = function(x, y) return { { x = x, y = y, w = 3, h = 16 }, { x = x + 13, y = y, w = 3, h = 16 }, { x = x + 3, y = y + 13, w = 10, h = 3 } } end,
+		[self:tk(W17)] = function(x, y) return { { x = x, y = y, w = 3, h = 16 }, { x = x + 13, y = y, w = 3, h = 16 }, { x = x, y = y + 13, w = 16, h = 3 } } end,
 		[self:tk(W18)] = function(x, y) return { { x = x, y = y + 13, w = 3, h = 3 }, { x = x + 13, y = y + 13, w = 3, h = 3 } } end,
-		[self:tk(W19)] = function(x, y) return { { x = x, y = y, w = 16, h = 3 }, { x = x, y = y + 13, w = 16, h = 3 }, { x = x + 13, y = y + 3, w = 3, h = 10 } } end,
+		[self:tk(W19)] = function(x, y) return { { x = x, y = y, w = 16, h = 3 }, { x = x, y = y + 13, w = 16, h = 3 }, { x = x + 13, y = y, w = 3, h = 16 } } end,
 		[self:tk(W20)] = function(x, y) return { { x = x + 13, y = y, w = 3, h = 3 }, { x = x + 13, y = y + 13, w = 3, h = 3 } } end,
 	}
 	
@@ -168,45 +168,12 @@ function level:load()
 	
     self:setTileSet("assets/levels/level_01.png")
 	
-	self:createPlayer(2, 2)
+	self:createPlayer(3, 3)
 
     self:addToLayer(self.downLayers, floorMap)
     self:addToLayer(self.upLayers, wallMap, wallHitboxes, "Wall")
     self:addToLayer(self.upLayers, glassMap, glassHitboxes, "Glass")
     self:addToLayer(self.upLayers, doorMap)
-	
-	self:createEnemy(1, 6, 8, {
-		{"walk", 2, 8},
-		{"walk", 2, 9},
-		{"stay", 0.5},
-		{"turn", 0},
-		{"stay", 5},
-		{"walk", 2, 10},
-		{"walk", 5, 10},
-		{"walk", 5, 15},
-		{"walk", 6, 15},
-		{"walk", 6, 11.5},
-		{"stay", 0.5},
-		{"turn", 180},
-		{"stay", 5},
-		{"walk", 6, 8},
-	})
-	self:createEnemy(1, 2.5, 12, {
-		{"walk", 2.5, 18},
-		{"walk", 6, 18},
-		{"stay", 1},
-		{"turn", 90},
-		{"stay", 1},
-		{"turn", 270},
-		{"stay", 2},
-		{"walk", 2.5, 18},
-		{"walk", 2.5, 12},
-		{"stay", 1},
-		{"turn", 0},
-		{"stay", 1},
-		{"turn", 180},
-		{"stay", 2},
-	})
 	
 	self:createDoor(D06, 2, 6)
 	self:createDoor(D06, 2, 10)
@@ -215,6 +182,46 @@ function level:load()
 	self:createDoor(D06, 5, 15)
 	self:createDoor(D06, 8, 15)
 	self:createDoor(D06, 13, 15)
+	
+	self:createEnemy(1, 8, 2, {
+		{"walk", 8, 7},
+		{"walk", 8, 2},
+	})
+	
+	self:createEnemy(1, 9, 2, {
+		{"walk", 9, 7},
+		{"walk", 9, 2},
+	})
+	
+	self:createEnemy(1, 10, 2, {
+		{"walk", 10, 7},
+		{"walk", 10, 2},
+	})
+	
+	self:createEnemy(1, 11, 2, {
+		{"walk", 11, 7},
+		{"walk", 11, 2},
+	})
+	
+	self:createEnemy(1, 12, 2, {
+		{"walk", 12, 7},
+		{"walk", 12, 2},
+	})
+	
+	self:createEnemy(1, 13, 2, {
+		{"walk", 13, 7},
+		{"walk", 13, 2},
+	})
+	
+	self:createEnemy(1, 14, 2, {
+		{"walk", 14, 7},
+		{"walk", 14, 2},
+	})
+	
+	self:createEnemy(1, 15, 2, {
+		{"walk", 15, 7},
+		{"walk", 15, 2},
+	})
 	
 	self:setExitPos(12.25, 10.5)
 	self:setExitCollider(10.5, 8, 2, 1)

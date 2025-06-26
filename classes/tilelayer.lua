@@ -71,5 +71,4 @@ function TileLayer:destroy()
     end
 end
 
-
 return TileLayer

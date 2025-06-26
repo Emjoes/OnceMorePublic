@@ -14,12 +14,14 @@ local camera, cursor, bm, player, level, fonts, gamestates
 
 function love.load()
 	gamestates = {
-		scene_01_01 = require "gamestates.scenes.scene_01_01",
+		scene_restart = require "gamestates.scenes.scene_restart",
+		scene_end = require "gamestates.scenes.scene_end",
 		level_01_01 = require "gamestates.levels.level_01_01",
 		level_01_02 = require "gamestates.levels.level_01_02",
 	}
 
 	fonts = {
+		pixel12 = love.graphics.newFont("fonts/PressStart2P-Regular.ttf", 12),
 		pixel32 = love.graphics.newFont("fonts/PressStart2P-Regular.ttf", 32),
 		pixel128 = love.graphics.newFont("fonts/PressStart2P-Regular.ttf", 128),
 	}
@@ -33,11 +35,11 @@ function love.load()
     world:setQueryDebugDrawing(settings.SHOW_HITBOX == 1)
 	
 	world:addCollisionClass("Exit")
-	world:addCollisionClass("Wall", { ignores = { "Exit" } })
+	world:addCollisionClass("Wall", { ignores = { "Wall", "Exit" } })
 	world:addCollisionClass("Anchor", { ignores = { "Wall", "Exit" } })
 	world:addCollisionClass("Player", { ignores = { "Anchor", "Exit" } })
-	world:addCollisionClass("Enemy", { ignores = { "Anchor", "Player", "Exit" } })
 	world:addCollisionClass("Door", { ignores = { "Wall", "Anchor", "Door", "Exit" } })
+	world:addCollisionClass("Enemy", { ignores = { "Anchor", "Player", "Enemy", "Door", "Exit" } })
 	world:addCollisionClass("Glass", { ignores = { "Exit" } })
 	world:addCollisionClass("Bullet_Player", { ignores = { "Player", "Bullet_Player", "Anchor", "Exit" } })
 	world:addCollisionClass("Bullet_Enemy", { ignores = { "Enemy", "Bullet_Enemy", "Anchor", "Exit" } })
@@ -52,6 +54,7 @@ function love.load()
     camera:setFollowLead(0)
 	camera:setFollowStyle("LOCKON")
     camera.scale = settings.ZOOM
+	camera.draw_deadzone = settings.SHOW_HITBOX == 1
 	
 	wm = WeaponManager:new()
 	bm = BulletManager:new()
@@ -70,15 +73,24 @@ function love.load()
 	}
 	
 	Gamestate.registerEvents()
-	Gamestate.switch(gamestates.scene_01_01, params)
+	Gamestate.switch(gamestates.level_01_01, params)
+	
+	originalDraw = love.draw
+
+	love.draw = function()
+        originalDraw()
+
+        local prevFont = love.graphics.getFont()
+        love.graphics.setFont(fonts.pixel12)
+        love.graphics.setColor(0, 1, 0)
+        love.graphics.print(love.timer.getFPS(), 10, 10)
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.setFont(prevFont)
+    end
 end
 
 function love.update(dt)
 	Timer.update(dt)
-end
-
-function love.draw()
-
 end
 
 function love.keypressed(key)

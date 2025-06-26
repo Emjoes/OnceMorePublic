@@ -5,21 +5,13 @@ local settings = require "settings"
 local scene = SceneManager:new()
 
 function scene:load()
-	self.nextState = self.params.gamestates.level_01_01
+	
 end
 
 function scene:enter(old_state, params)
-	self:attachLines()
+	self:attachLines(0)
 	
 	self:defaultEnter(old_state, params)
-	
-	self:addTimer(Timer.after(4, function() 
-		self:detachLines()
-	end))
-	
-	self:addTimer(Timer.after(5, function()
-		self:switchToNextState()
-	end))
 end
 
 function scene:update(dt)
@@ -37,7 +29,7 @@ function scene:draw()
 			love.graphics.setColor(1, 1, 1, 1)
 		end
 		
-		local message = "ONCE MORE"
+		local message = "THE END"
 		local font = self.params.fonts.pixel128
 		love.graphics.setFont(font)
 
@@ -58,10 +50,6 @@ function scene:draw()
 			self.params.camera:detach()
 		end
     end)
-end
-
-function scene:keypressed(key)
-	self:defaultKeypressed(key)
 end
 
 function scene:leave()

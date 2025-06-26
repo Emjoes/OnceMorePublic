@@ -10,7 +10,7 @@ function WeaponManager:new()
 	self.weaponSheet = TileSheet:new("assets/hud/weapon_icons.png", 64, 64)
 
     self.weaponPresets = {
-        pistol = {0.4, false, 12, -2, -22},
+        pistol = {0.4, false, 24, -2, -22},
     }
 
     return self
@@ -22,14 +22,7 @@ function WeaponManager:createWeapon(name)
         error("Unknown weapon: " .. tostring(name))
     end
 
-    return Weapon:new(
-        name,
-        preset[1],
-        preset[2],
-        preset[3],
-        preset[4],
-        preset[5]
-    )
+    return Weapon:new(name, preset[1], preset[2], preset[3], preset[4], preset[5])
 end
 
 return WeaponManager

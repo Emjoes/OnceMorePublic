@@ -5,7 +5,7 @@ local settings = require "settings"
 local Enemy = {}
 Enemy.__index = Enemy
 
-function Enemy:new(world, number, x, y, behavior, cycle, rotation, tileWidth, tileHeight)
+function Enemy:new(world, number, r, c, map, behavior, cycle, rotation, tileWidth, tileHeight)
     local self = setmetatable({}, Enemy)
 
     self.width = 64
@@ -22,13 +22,23 @@ function Enemy:new(world, number, x, y, behavior, cycle, rotation, tileWidth, ti
     self.bodySheet = TileSheet:new(self.imagesPath .. "enemy_bodies.png", self.width, self.height)
     
 	self.bodyPos = settings.BODY_POSES.unarmed
-
+	
+	self.map = map
+	
     self.tileWidth = tileWidth or 16
     self.tileHeight = tileHeight or 16
-    self.x = x * self.tileWidth or 0
-    self.y = y * self.tileHeight or 0
+    self.x = (c - 0.5) * self.tileWidth
+    self.y = (r - 0.5) * self.tileHeight
     self.rotation = rotation or 0
     self.legsRotation = 0
+	
+	self.hearRadius = settings.ENEMY_HEAR_RADIUS
+	self.visionRadius = settings.ENEMY_VISION_RADIUS
+	self.visionAngle = math.rad(settings.ENEMY_VISION_ANGLE)
+	self.triggerPos = nil
+	self.triggerType = nil
+	self.lastHeardBullet = nil
+	self.triggerReachedTime = nil
 
     self.collider = world:newCircleCollider(self.x, self.y, settings.ENEMY_HITBOX_RADIUS)
     self.collider:setCollisionClass("Enemy")
@@ -46,14 +56,488 @@ function Enemy:new(world, number, x, y, behavior, cycle, rotation, tileWidth, ti
     self.prevY = self.y
     self.distanceTraveled = 0
     self.frameDistance = 4
-
+	
     return self
+end
+
+function Enemy:computePathTo(target)
+    local sx, sy = math.ceil(self.x / self.tileWidth), math.ceil(self.y / self.tileHeight)
+    local tx, ty = math.ceil(target.x / self.tileWidth), math.ceil(target.y / self.tileHeight)
+    return self:pathfind({ sy, sx }, { ty, tx })
+end
+
+function Enemy:pathfind(start, goal)
+    local map = self.map
+
+    local directions = {
+        { dr = -1, dc = 0, dir = "up", opp = "down" },
+        { dr = 1, dc = 0, dir = "down", opp = "up" },
+        { dr = 0, dc = -1, dir = "left", opp = "right" },
+        { dr = 0, dc = 1, dir = "right", opp = "left" }
+    }
+
+    local function neighbors(row, col)
+        local n = {}
+        for _, d in ipairs(directions) do
+            local newRow, newCol = row + d.dr, col + d.dc
+            if map[row] and map[row][col] and map[newRow] and map[newRow][newCol] then
+                if map[row][col][d.dir] and map[newRow][newCol][d.opp] then
+                    table.insert(n, { newRow, newCol })
+                end
+            end
+        end
+        return n
+    end
+
+    local function hash(row, col)
+        return row .. "," .. col
+    end
+
+    local frontier = { start }
+    local cameFrom = {}
+    local visited = {}
+
+    cameFrom[hash(start[1], start[2])] = nil
+    visited[hash(start[1], start[2])] = true
+
+    while #frontier > 0 do
+        local current = table.remove(frontier, 1)
+        local row, col = current[1], current[2]
+
+        if row == goal[1] and col == goal[2] then break end
+
+        for _, next in ipairs(neighbors(row, col)) do
+            local nextRow, nextCol = next[1], next[2]
+            local key = hash(nextRow, nextCol)
+            if not visited[key] then
+                table.insert(frontier, { nextRow, nextCol })
+                cameFrom[key] = { row, col }
+                visited[key] = true
+            end
+        end
+    end
+
+    local path = {}
+    local current = goal
+    while current do
+        table.insert(path, 1, current)
+        current = cameFrom[hash(current[1], current[2])]
+    end
+
+    if #path == 0 or path[1][1] ~= start[1] or path[1][2] ~= start[2] then
+        return {}
+    end
+
+    local function cellCenter(row, col)
+        return (col - 0.5) * self.tileWidth, (row - 0.5) * self.tileHeight
+    end
+
+    local optimized = {}
+    table.insert(optimized, path[1])
+    local i = 1
+
+    self.debugRays = {}
+
+    while i <= #path do
+        local j = i + 1
+        local best = i + 1
+
+        local x1, y1 = cellCenter(path[i][1], path[i][2])
+
+        while j <= #path do
+            local x2, y2 = cellCenter(path[j][1], path[j][2])
+            local hasObstacle = false
+
+            table.insert(self.debugRays, { x1 = x1, y1 = y1, x2 = x2, y2 = y2, blocked = false })
+
+            self.collider.world:rayCast(x1, y1, x2, y2, function(fixture)
+				local collider = fixture:getUserData()
+				local classes = { Wall = true, Glass = true, Door = true }
+				if collider and classes[collider.collision_class] then
+                    hasObstacle = true
+                    return 0
+                end
+                return 1
+            end)
+
+            if hasObstacle then
+                self.debugRays[#self.debugRays].blocked = true
+                break
+            end
+
+            best = j
+            j = j + 1
+        end
+
+        table.insert(optimized, path[best])
+        i = best
+    end
+
+    return optimized
+end
+
+function Enemy:animateLegs(vx, vy)
+    self.legsRotation = math.atan2(vy, vx) + math.pi / 2
+	
+    local ddx = self.x - self.prevX
+    local ddy = self.y - self.prevY
+    self.distanceTraveled = self.distanceTraveled + math.sqrt(ddx * ddx + ddy * ddy)
+
+    if self.distanceTraveled >= self.frameDistance then
+        self.distanceTraveled = 0
+        self.legsAnimation.currentFrame = (self.legsAnimation.currentFrame % #self.legsAnimation.frames) + 1
+    end
+
+    self.prevX = self.x
+    self.prevY = self.y
+end
+
+function Enemy:makeWalk(current)
+    local targetRow, targetCol = current[2], current[3]
+    local targetX = (targetCol - 0.5) * self.tileWidth
+    local targetY = (targetRow - 0.5) * self.tileHeight
+
+    if not self.path then
+        local hasObstacle = false
+
+        self.collider.world:rayCast(self.x, self.y, targetX, targetY, function(fixture)
+			local collider = fixture:getUserData()
+			local classes = { Wall = true, Glass = true, Door = true }
+			if collider and classes[collider.collision_class] then
+                hasObstacle = true
+                return 0
+            end
+            return 1
+        end)
+
+        if hasObstacle then
+            self.path = self:computePathTo({ x = targetX, y = targetY })
+            self.pathStep = 2
+        else
+            self.path = false
+        end
+    end
+
+    if self.path == false then
+        local dx = targetX - self.x
+        local dy = targetY - self.y
+        local dist = math.sqrt(dx * dx + dy * dy)
+
+        if dist < 1 then
+            self.collider:setLinearVelocity(0, 0)
+			self.collider:setPosition(targetX, targetY)
+            self.step = self.step + 1
+            self.path = nil
+        else
+            local speed = current[4] or settings.ENEMY_WALK_SPEED
+            local vx = dx / dist * speed
+            local vy = dy / dist * speed
+            self.collider:setLinearVelocity(vx, vy)
+            self:animateLegs(vx, vy)
+            self.rotation = math.atan2(dy, dx) + math.pi / 2
+        end
+        return
+    end
+
+    if self.path and self.pathStep <= #self.path then
+        local tile = self.path[self.pathStep]
+        local stepX = (tile[2] - 0.5) * self.tileWidth
+        local stepY = (tile[1] - 0.5) * self.tileHeight
+        local dx = stepX - self.x
+        local dy = stepY - self.y
+        local dist = math.sqrt(dx * dx + dy * dy)
+
+        if dist < 1 then
+            self.collider:setLinearVelocity(0, 0)
+            self.pathStep = self.pathStep + 1
+        else
+            local speed = current[4] or settings.ENEMY_WALK_SPEED
+            local vx = dx / dist * speed
+            local vy = dy / dist * speed
+            self.collider:setLinearVelocity(vx, vy)
+            self:animateLegs(vx, vy)
+            self.rotation = math.atan2(dy, dx) + math.pi / 2
+        end
+    else
+        self.path = nil
+        self.pathStep = nil
+        self.step = self.step + 1
+    end
+end
+
+function Enemy:makeTurn(current, dt)
+    local targetDeg = current[2]
+    local time = current[3]
+
+    local targetRad = math.rad(targetDeg)
+    local diff = (targetRad - self.rotation + math.pi) % (2 * math.pi) - math.pi
+
+    if not time or time == 0 then
+        self.rotation = targetRad
+        self.step = self.step + 1
+    else
+        if not self.turnStartRotation then
+            self.turnStartRotation = self.rotation
+            self.turnTimeElapsed = 0
+        end
+
+        self.turnTimeElapsed = self.turnTimeElapsed + dt
+        local t = math.min(self.turnTimeElapsed / time, 1)
+        self.rotation = self.turnStartRotation + diff * t
+
+        if t >= 1 then
+            self.rotation = targetRad
+            self.turnStartRotation = nil
+            self.turnTimeElapsed = nil
+            self.step = self.step + 1
+        end
+    end
+end
+
+function Enemy:makeStay(current, dt)
+    self.timer = self.timer + dt
+    self.collider:setLinearVelocity(0, 0)
+    self.legsAnimation.currentFrame = 1
+    if self.timer >= current[2] then
+        self.timer = 0
+        self.step = self.step + 1
+    end
+end
+
+function Enemy:checkHearing()
+	local x, y = self.collider:getPosition()
+	local collisions = self.collider.world:queryCircleArea(x, y, self.hearRadius, { "Player", "Bullet_Player" })
+
+	for _, col in ipairs(collisions) do
+		local class = col.collision_class
+		local vx, vy = col:getLinearVelocity()
+		local tx, ty = col:getPosition()
+
+		local blocked = false
+		self.collider.world:rayCast(x, y, tx, ty, function(fixture)
+			local cdata = fixture:getUserData()
+			local cls = cdata and cdata.collision_class
+			if cls == "Wall" or cls == "Door" or cls == "Glass" then
+				blocked = true
+				return 0
+			end
+			return 1
+		end)
+
+		if not blocked then
+			if class == "Player" and (vx ~= 0 or vy ~= 0) then
+				self.triggerPos = { x = tx, y = ty }
+				self.triggerType = "Player"
+				self.lastHeardBullet = nil
+
+				local c, r = math.ceil(tx / self.tileWidth), math.ceil(ty / self.tileHeight)
+				if self.path and (self.path[#self.path][1] ~= r or self.path[#self.path][2] ~= c) then
+					self.path = nil
+					self.triggerReachedTime = nil
+					self.targetPos = nil
+				end
+
+				break
+
+			elseif class == "Bullet_Player" and (self.triggerType ~= "Player" or self.triggerReachedTime ~= nil) then
+				if self.lastHeardBullet ~= col then
+					self.triggerPos = { x = tx, y = ty }
+					self.triggerType = "Bullet_Player"
+					self.lastHeardBullet = col
+
+					local c, r = math.ceil(tx / self.tileWidth), math.ceil(ty / self.tileHeight)
+					if self.path and (self.path[#self.path][1] ~= r or self.path[#self.path][2] ~= c) then
+						self.path = nil
+						self.triggerReachedTime = nil
+						self.targetPos = nil
+					end
+				end
+			end
+		end
+	end
+end
+
+function Enemy:checkVision()
+	local x, y = self.collider:getPosition()
+	local viewAngle = self.rotation - math.pi / 2
+	local halfFov = self.visionAngle / 2
+
+	local results = self.collider.world:queryCircleArea(x, y, self.visionRadius, { "Player", "Bullet_Player" })
+
+	local closestPlayer = nil
+	local closestBullet = nil
+
+	for _, col in ipairs(results) do
+		local cx, cy = col:getPosition()
+		local dx, dy = cx - x, cy - y
+
+		local angleTo = math.atan2(dy, dx)
+		local diffAngle = math.abs((angleTo - viewAngle + math.pi) % (2 * math.pi) - math.pi)
+
+		if diffAngle <= halfFov then
+			local blocked = false
+			self.collider.world:rayCast(x, y, cx, cy, function(fixture)
+				local cls = fixture:getUserData() and fixture:getUserData().collision_class
+				if cls == "Wall" or cls == "Glass" or cls == "Door" then
+					blocked = true
+					return 0
+				end
+				return 1
+			end)
+
+			if not blocked then
+				if col.collision_class == "Player" then
+					closestPlayer = { x = cx, y = cy }
+					break
+				elseif col.collision_class == "Bullet_Player" and not closestPlayer then
+					closestBullet = { x = cx, y = cy, col = col }
+				end
+			end
+		end
+	end
+
+	if closestPlayer then
+		self.triggerPos = closestPlayer
+		self.triggerType = "Player"
+		self.lastHeardBullet = nil
+	elseif closestBullet then
+		self.triggerPos = { x = closestBullet.x, y = closestBullet.y }
+		self.triggerType = "Bullet_Player"
+		self.lastHeardBullet = closestBullet.col
+	end
+	
+	if self.triggerPos then
+		local c, r = math.ceil(self.triggerPos.x / self.tileWidth), math.ceil(self.triggerPos.y / self.tileHeight)
+		if self.path and (self.path[#self.path][1] ~= r or self.path[#self.path][2] ~= c) then
+			self.path = nil
+			self.triggerReachedTime = nil
+			self.targetPos = nil
+		end
+	end
+end
+
+function Enemy:drawVisionCone()
+	if not self.collider:isDestroyed() then
+		local x, y = self.collider:getPosition()
+		local angle = self.rotation - math.pi / 2
+
+		local radius = self.visionRadius
+		local fov = self.visionAngle
+		local segments = 32
+
+		love.graphics.setColor(1, 1, 1, 0.4)
+		love.graphics.arc("fill", x, y, radius, angle - fov / 2, angle + fov / 2, segments)
+		love.graphics.setColor(1, 1, 1, 1)
+	end
+end
+
+function Enemy:goToTrigger(dt)
+    if not self.path and self.triggerPos then
+        local tx, ty = self.triggerPos.x, self.triggerPos.y
+        local hasObstacle = false
+
+        self.collider.world:rayCast(self.x, self.y, tx, ty, function(fixture)
+            local class = fixture:getUserData() and fixture:getUserData().collision_class
+            if class == "Wall" or class == "Door" or class == "Glass" then
+                hasObstacle = true
+                return 0
+            end
+            return 1
+        end)
+
+        if hasObstacle then
+            self.finalTarget = { x = tx, y = ty }
+            self.path = self:computePathTo(self.finalTarget)
+            self.pathStep = 2
+        else
+            self.targetPos = { x = tx, y = ty }
+        end
+    end
+
+    if self.targetPos then
+        local tx, ty = self.targetPos.x, self.targetPos.y
+        local dx, dy = tx - self.x, ty - self.y
+        local dist = math.sqrt(dx * dx + dy * dy)
+
+        if dist > 1 then
+            local speed = settings.ENEMY_RUN_SPEED
+            local vx = dx / dist * speed
+            local vy = dy / dist * speed
+
+            self.collider:setLinearVelocity(vx, vy)
+            self.rotation = math.atan2(dy, dx) + math.pi / 2
+            self:animateLegs(vx, vy)
+
+            self.triggerReachedTime = nil
+        else
+            self.collider:setLinearVelocity(0, 0)
+            self.legsAnimation.currentFrame = 1
+
+            self.triggerReachedTime = (self.triggerReachedTime or 0) + dt
+
+            if self.triggerReachedTime >= settings.ENEMY_TRIGGER_TIME then
+                self.triggerPos = nil
+                self.triggerType = nil
+                self.triggerReachedTime = nil
+                self.step = 1
+                self.timer = 0
+                self.targetPos = nil
+            end
+        end
+
+    elseif self.path and self.pathStep and self.pathStep <= #self.path then
+        local tile = self.path[self.pathStep]
+        local tx = (tile[2] - 0.5) * self.tileWidth
+        local ty = (tile[1] - 0.5) * self.tileHeight
+        local dx = tx - self.x
+        local dy = ty - self.y
+        local dist = math.sqrt(dx * dx + dy * dy)
+
+        if dist < 1 then
+            self.pathStep = self.pathStep + 1
+        else
+            local speed = settings.ENEMY_RUN_SPEED
+            local vx = dx / dist * speed
+            local vy = dy / dist * speed
+
+            self.collider:setLinearVelocity(vx, vy)
+            self.rotation = math.atan2(dy, dx) + math.pi / 2
+            self:animateLegs(vx, vy)
+
+            self.triggerReachedTime = nil
+        end
+
+    elseif self.finalTarget then
+        self.targetPos = self.finalTarget
+        self.finalTarget = nil
+        self.path = nil
+        self.pathStep = nil
+
+    else
+        self.collider:setLinearVelocity(0, 0)
+        self.legsAnimation.currentFrame = 1
+        self.triggerPos = nil
+        self.triggerType = nil
+        self.triggerReachedTime = nil
+        self.step = 1
+        self.timer = 0
+        self.targetPos = nil
+        self.path = nil
+        self.pathStep = nil
+    end
 end
 
 function Enemy:update(dt)
     if self.collider:isDestroyed() then return end
 
     self.x, self.y = self.collider:getPosition()
+
+    self:checkHearing()
+    self:checkVision()
+	
+    if self.triggerPos then
+        return self:goToTrigger(dt)
+    end
 
     local current = self.behavior[self.step]
     if not current then
@@ -70,83 +554,11 @@ function Enemy:update(dt)
     local action = current[1]
 
     if action == "stay" then
-        self.timer = self.timer + dt
-        self.collider:setLinearVelocity(0, 0)
-        self.legsAnimation.currentFrame = 1
-        if self.timer >= current[2] then
-            self.timer = 0
-            self.step = self.step + 1
-        end
-
+        self:makeStay(current, dt)
     elseif action == "turn" then
-        local targetDeg = current[2]
-        local time = current[3]
-
-        local targetRad = math.rad(targetDeg)
-        local diff = (targetRad - self.rotation + math.pi) % (2 * math.pi) - math.pi
-
-        if not time or time == 0 then
-            self.rotation = targetRad
-            self.step = self.step + 1
-        else
-            if not self.turnStartRotation then
-                self.turnStartRotation = self.rotation
-                self.turnTimeElapsed = 0
-            end
-
-            self.turnTimeElapsed = self.turnTimeElapsed + dt
-            local t = math.min(self.turnTimeElapsed / time, 1)
-            self.rotation = self.turnStartRotation + diff * t
-
-            if t >= 1 then
-                self.rotation = targetRad
-                self.turnStartRotation = nil
-                self.turnTimeElapsed = nil
-                self.step = self.step + 1
-            end
-        end
-
+        self:makeTurn(current, dt)
     elseif action == "walk" then
-        local dx, dy
-        if not self.targetPos then
-            local row, col = current[2], current[3]
-            self.targetPos = {
-                x = col * self.tileWidth,
-                y = row * self.tileHeight
-            }
-            dx = self.targetPos.x - self.x
-            dy = self.targetPos.y - self.y
-            self.rotation = math.atan2(dy, dx) + math.pi / 2
-        end
-
-        dx = self.targetPos.x - self.x
-        dy = self.targetPos.y - self.y
-        local dist = math.sqrt(dx * dx + dy * dy)
-
-        if dist < 1 then
-            self.collider:setLinearVelocity(0, 0)
-            self.collider:setPosition(self.targetPos.x, self.targetPos.y)
-            self.targetPos = nil
-            self.step = self.step + 1
-        else
-            local speed = current[4] or settings.ENEMY_WALK_SPEED
-            local vx = (dx / dist) * speed
-            local vy = (dy / dist) * speed
-            self.collider:setLinearVelocity(vx, vy)
-
-            self.legsRotation = math.atan2(vy, vx) + math.pi / 2
-
-            local ddx = self.x - self.prevX
-            local ddy = self.y - self.prevY
-            self.distanceTraveled = self.distanceTraveled + math.sqrt(ddx * ddx + ddy * ddy)
-            if self.distanceTraveled >= self.frameDistance then
-                self.distanceTraveled = 0
-                self.legsAnimation.currentFrame = (self.legsAnimation.currentFrame % #self.legsAnimation.frames) + 1
-            end
-
-            self.prevX = self.x
-            self.prevY = self.y
-        end
+        self:makeWalk(current)
     end
 end
 
@@ -172,6 +584,15 @@ function Enemy:draw(camera)
         self.scale, self.scale,
         self.width / 2, self.height / 2
     )
+	
+	if settings.SHOW_PATHFIND == 1 and self.debugRays then
+		for _, ray in ipairs(self.debugRays) do
+			love.graphics.setColor(ray.blocked and {1, 0, 0, 0.6} or {0, 1, 0, 0.6})
+			love.graphics.setLineWidth(1)
+			love.graphics.line(ray.x1, ray.y1, ray.x2, ray.y2)
+		end
+		love.graphics.setColor(1, 1, 1)
+	end
 
     camera:detach()
 end

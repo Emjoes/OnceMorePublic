@@ -6,6 +6,9 @@ local Enemy = require "entities.Enemy"
 local Door = require "classes.Door"
 local Gamestate = require "libraries.hump.gamestate"
 local settings = require "settings"
+local options = require "options"
+
+options.load()
 
 local LevelManager = {}
 LevelManager.__index = LevelManager
@@ -29,6 +32,63 @@ function LevelManager:reset()
 	self.exitArrow:reset()
 end
 
+function LevelManager:switchToRestart()
+	self:leave()
+	Gamestate.push(self.params.gamestates.scene_restart, self.params)
+end
+
+function LevelManager:buildPathMap(wallMap, wallHitboxes)
+	local rows = #wallMap
+	local cols = #wallMap[1]
+	local tileSize = self.tileset.tileWidth
+
+	local function isBlocked(hitboxes, side)
+		for _, box in ipairs(hitboxes) do
+			if side == "left" and box.x == 0 and box.h == 16 then
+				return true
+			elseif side == "right" and box.x + box.w == 16 and box.h == 16 then
+				return true
+			elseif side == "top" and box.y == 0 and box.w == 16 then
+				return true
+			elseif side == "bottom" and box.y + box.h == 16 and box.w == 16 then
+				return true
+			end
+		end
+		return false
+	end
+
+	self.pathMap = self.pathMap or {}
+
+	for row = 1, rows do
+		self.pathMap[row] = self.pathMap[row] or {}
+		for col = 1, cols do
+			local tile = wallMap[row][col]
+			local key = self:tk(tile or {})
+
+			local hitboxes = wallHitboxes[key] and wallHitboxes[key](0, 0) or {}
+
+			local leftBlocked = isBlocked(hitboxes, "left")
+			local rightBlocked = isBlocked(hitboxes, "right")
+			local topBlocked = isBlocked(hitboxes, "top")
+			local bottomBlocked = isBlocked(hitboxes, "bottom")
+
+			local prev = self.pathMap[row][col] or {
+				up = true,
+				down = true,
+				left = true,
+				right = true,
+			}
+
+			self.pathMap[row][col] = {
+				up = prev.up and not topBlocked,
+				down = prev.down and not bottomBlocked,
+				left = prev.left and not leftBlocked,
+				right = prev.right and not rightBlocked,
+			}
+		end
+	end
+end
+
 function LevelManager:tk(coord)
     return string.format("%d_%d", coord[1], coord[2])
 end
@@ -38,6 +98,9 @@ function LevelManager:setTileSet(image)
 end
 
 function LevelManager:addToLayer(layer, map, hitboxes, class)
+	if hitboxes then
+		self:buildPathMap(map, hitboxes)
+	end
 	table.insert(layer, TileLayer:new(self.params.world, self.tileset, map, hitboxes, class))
 end
 
@@ -46,15 +109,18 @@ function LevelManager:createPlayer(r, c)
 	self.player.collider:setPosition(c * self.tileset.tileWidth, r * self.tileset.tileHeight)
 	self.params.camera.x = c * self.tileset.tileWidth
 	self.params.camera.y = r * self.tileset.tileHeight
+	self.params.camera.target_x = c * self.tileset.tileWidth
+	self.params.camera.target_y = r * self.tileset.tileHeight
 end
 
 function LevelManager:setLastWeaponToPlayer()
-	self.player:setWeapon(self.params.lastWeapon)
+	local weapon = self.params.wm:createWeapon(self.params.lastWeapon.name)
+	weapon.ammo = self.params.lastWeapon.ammo
+	self.player:setWeapon(weapon)
 end
 
 function LevelManager:createEnemy(image, r, c, behavior)
-	local enemy = Enemy:new(self.params.world, image, r, c, behavior)
-	enemy.collider:setPosition(c * self.tileset.tileWidth, r * self.tileset.tileHeight)
+	local enemy = Enemy:new(self.params.world, image, r, c, self.pathMap, behavior)
 	table.insert(self.enemies, enemy)
 end
 
@@ -140,8 +206,12 @@ function LevelManager:defaultEnter(old_state, params)
 end
 
 function LevelManager:defaultUpdate(dt, params)
+	if self.player.collider:isDestroyed() and love.keyboard.isDown(options.controls.restart) then
+		return self:switchToRestart()
+	end
+
 	if love.mouse.isDown(1) then
-		if self.player.weapon and self.player.weapon.isAutomatic then
+		if not self.player.collider:isDestroyed() and self.player.weapon and self.player.weapon.isAutomatic then
 			self.player:tryShoot(self.params.camera, self.params.bm, self.params.world)
 		end
     end
@@ -158,6 +228,8 @@ function LevelManager:defaultUpdate(dt, params)
     if #self.enemies == 0 then
         self.exitArrow:update(dt)
 		if self.player.collider:enter("Exit") then
+			print("Saving last weapon")
+			self.params.lastWeapon = self.player.weapon
 			return self:switchToNextState()
 		end
     end
@@ -196,19 +268,31 @@ function LevelManager:defaultDraw(params)
 		
 		self.player:drawAmmo(self.params.wm)
 		
-		self.params.cursor:draw()
+		if self.player.collider:isDestroyed() then
+			self.player:drawRestartText(self.params.fonts)
+		end
 
 		if settings.SHOW_HITBOX == 1 then
 			self.params.camera:attach()
+			
 			self.params.world:draw(0.4)
+			
+			for _, enemy in ipairs(self.enemies) do
+				enemy:drawVisionCone()
+			end
+			
 			self.params.camera:detach()
 		end
+		
+		self.params.camera:draw()
+		
+		self.params.cursor:draw()
     end)
 end
 
 function LevelManager:defaultMousepressed(x, y, button)
     if button == 1 then
-		if self.player.weapon and self.player.weapon.isAutomatic == false then
+		if not self.player.collider:isDestroyed() and self.player.weapon and self.player.weapon.isAutomatic == false then
 			self.player:tryShoot(self.params.camera, self.params.bm, self.params.world)
 		end
     end
@@ -240,8 +324,9 @@ function LevelManager:defaultLeave()
 	
 	self.exitCollider:destroy()
 	
-	self.params.lastWeapon = self.player.weapon
-	self.player.collider:destroy()
+	if not self.player.collider:isDestroyed() then
+		self.player.collider:destroy()
+	end
 	
 	self:reset()
 end
