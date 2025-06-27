@@ -94,7 +94,7 @@ function Player:update(camera, world, dt)
 			self.weapon:update(dt)
 			
 			if not self.weapon:checkWall(self, world) then
-				self.bodyPos = settings.BODY_POSES[self.weapon.name]
+				self.bodyPos = settings.BODY_POSES[self.weapon.name] or settings.BODY_POSES.pistol
 			else
 				self.bodyPos = settings.BODY_POSES.unarmed
 			end
@@ -114,7 +114,7 @@ function Player:draw(camera)
 			self.scale, self.scale,
 			self.width / 2, self.height / 2
 		)
-
+		
 		love.graphics.draw(
 			self.bodySheet.image,
 			self.bodySheet.tiles[self.bodyPos[1]][self.bodyPos[2]],
@@ -133,7 +133,7 @@ function Player:setWeapon(weapon)
 	if weapon == nil then
 		self.bodyPos = settings.BODY_POSES.unarmed
 	else
-		self.bodyPos = settings.BODY_POSES[weapon.name]
+		self.bodyPos = settings.BODY_POSES[weapon.name] or settings.BODY_POSES.pistol
 	end
 end
 
@@ -162,6 +162,11 @@ function Player:drawAmmo(wm)
 		local row = math.floor((frameIndex - 1) / framesPerRow) + 1
 		local col = (frameIndex - 1) % framesPerRow + 1
 		
+		if wm.weaponSheet.tiles[row] == nil or wm.weaponSheet.tiles[row][col] == nil then
+			row = 1
+			col = 1
+		end
+
 		local screenW, screenH = love.graphics.getDimensions()
 
 		local text = string.format("%d/%d", self.weapon.ammo, self.weapon.maxAmmo)

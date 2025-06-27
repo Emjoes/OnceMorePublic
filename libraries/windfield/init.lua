@@ -54,7 +54,7 @@ function World:new(wf, xg, yg, sleep)
     local settings = settings or {}
     self.wf = wf
 
-    self.draw_query_for_n_frames = 10
+    self.draw_query_for_n_frames = 1
     self.query_debug_drawing_enabled = false
     self.explicit_collision_events = false
     self.collision_classes = {}
@@ -72,66 +72,83 @@ function World:update(dt)
     self.box2d_world:update(dt)
 end
 
-function World:draw(alpha)
+function World:draw(alpha, camera, colliders, queries, joints)
+	if camera then camera:attach() end
+
     -- get the current color values to reapply
     local r, g, b, a = love.graphics.getColor()
+	local lw = love.graphics.getLineWidth()
     -- alpha value is optional
-    alpha = alpha or 255
+    alpha = alpha or 1
+	
+	love.graphics.setLineWidth(2 / camera.scale)
+	
     -- Colliders debug
-    love.graphics.setColor(222, 222, 222, alpha)
-    local bodies = self.box2d_world:getBodies()
-    for _, body in ipairs(bodies) do
-        local fixtures = body:getFixtures()
-        for _, fixture in ipairs(fixtures) do
-            if fixture:getShape():type() == 'PolygonShape' then
-                love.graphics.polygon('line', body:getWorldPoints(fixture:getShape():getPoints()))
-            elseif fixture:getShape():type() == 'EdgeShape' or fixture:getShape():type() == 'ChainShape' then
-                local points = {body:getWorldPoints(fixture:getShape():getPoints())}
-                for i = 1, #points, 2 do
-                    if i < #points-2 then love.graphics.line(points[i], points[i+1], points[i+2], points[i+3]) end
-                end
-            elseif fixture:getShape():type() == 'CircleShape' then
-                local body_x, body_y = body:getPosition()
-                local shape_x, shape_y = fixture:getShape():getPoint()
-                local r = fixture:getShape():getRadius()
-                love.graphics.circle('line', body_x + shape_x, body_y + shape_y, r, 360)
-            end
-        end
-    end
-    love.graphics.setColor(255, 255, 255, alpha)
+	if colliders then
+		love.graphics.setColor(1, 1, 1, alpha)
+		local bodies = self.box2d_world:getBodies()
+		for _, body in ipairs(bodies) do
+			local fixtures = body:getFixtures()
+			for _, fixture in ipairs(fixtures) do
+				if fixture:getShape():type() == 'PolygonShape' then
+					love.graphics.polygon('line', body:getWorldPoints(fixture:getShape():getPoints()))
+				elseif fixture:getShape():type() == 'EdgeShape' or fixture:getShape():type() == 'ChainShape' then
+					local points = {body:getWorldPoints(fixture:getShape():getPoints())}
+					for i = 1, #points, 2 do
+						if i < #points-2 then love.graphics.line(points[i], points[i+1], points[i+2], points[i+3]) end
+					end
+				elseif fixture:getShape():type() == 'CircleShape' then
+					local body_x, body_y = body:getPosition()
+					local shape_x, shape_y = fixture:getShape():getPoint()
+					local r = fixture:getShape():getRadius()
+					love.graphics.circle('line', body_x + shape_x, body_y + shape_y, r, 360)
+				end
+			end
+		end
+		love.graphics.setColor(r, g, b, a)
+	end
 
-    -- Joint debug
-    love.graphics.setColor(222, 128, 64, alpha)
-    local joints = self.box2d_world:getJoints()
-    for _, joint in ipairs(joints) do
-        local x1, y1, x2, y2 = joint:getAnchors()
-        if x1 and y1 then love.graphics.circle('line', x1, y1, 4) end
-        if x2 and y2 then love.graphics.circle('line', x2, y2, 4) end
-    end
-    love.graphics.setColor(255, 255, 255, alpha)
+	if joints then
+		-- Joint debug
+		love.graphics.setColor(1, 1, 1, alpha)
+		local joints = self.box2d_world:getJoints()
+		for _, joint in ipairs(joints) do
+			local x1, y1, x2, y2 = joint:getAnchors()
+			if x1 and y1 then love.graphics.circle('line', x1, y1, 4) end
+			if x2 and y2 then love.graphics.circle('line', x2, y2, 4) end
+		end
+		love.graphics.setColor(r, g, b, a)
+	end
 
-    -- Query debug
-    love.graphics.setColor(64, 64, 222, alpha)
-    for _, query_draw in ipairs(self.query_debug_draw) do
-        query_draw.frames = query_draw.frames - 1
-        if query_draw.type == 'circle' then
-            love.graphics.circle('line', query_draw.x, query_draw.y, query_draw.r)
-        elseif query_draw.type == 'rectangle' then
-            love.graphics.rectangle('line', query_draw.x, query_draw.y, query_draw.w, query_draw.h)
-        elseif query_draw.type == 'line' then
-            love.graphics.line(query_draw.x1, query_draw.y1, query_draw.x2, query_draw.y2)
-        elseif query_draw.type == 'polygon' then
-            local triangles = love.math.triangulate(query_draw.vertices)
-            for _, triangle in ipairs(triangles) do love.graphics.polygon('line', triangle) end
-
-        end
-    end
-    for i = #self.query_debug_draw, 1, -1 do
-        if self.query_debug_draw[i].frames <= 0 then
-            table.remove(self.query_debug_draw, i)
-        end
-    end
-    love.graphics.setColor(r, g, b, a)
+	if queries then
+		-- Query debug
+		love.graphics.setColor(1, 1, 1, alpha)
+		for _, query_draw in ipairs(self.query_debug_draw) do
+			if query_draw.draw ~= false then
+				query_draw.frames = query_draw.frames - 1
+				if query_draw.type == 'circle' then
+					love.graphics.circle('line', query_draw.x, query_draw.y, query_draw.r)
+				elseif query_draw.type == 'rectangle' then
+					love.graphics.rectangle('line', query_draw.x, query_draw.y, query_draw.w, query_draw.h)
+				elseif query_draw.type == 'line' then
+					love.graphics.line(query_draw.x1, query_draw.y1, query_draw.x2, query_draw.y2)
+				elseif query_draw.type == 'polygon' then
+					local triangles = love.math.triangulate(query_draw.vertices)
+					for _, triangle in ipairs(triangles) do love.graphics.polygon('line', triangle) end
+				end
+			end
+		end
+		for i = #self.query_debug_draw, 1, -1 do
+			if self.query_debug_draw[i].frames <= 0 then
+				table.remove(self.query_debug_draw, i)
+			end
+		end
+		love.graphics.setColor(r, g, b, a)
+	end
+	
+	love.graphics.setLineWidth(lw)
+	
+	if camera then camera:detach() end
 end
 
 function World:setQueryDebugDrawing(value)
@@ -561,9 +578,9 @@ function World:collisionClassInCollisionClassesList(collision_class, collision_c
     end
 end
 
-function World:queryCircleArea(x, y, radius, collision_class_names)
+function World:queryCircleArea(x, y, radius, collision_class_names, draw)
     if not collision_class_names then collision_class_names = {'All'} end
-    if self.query_debug_drawing_enabled then table.insert(self.query_debug_draw, {type = 'circle', x = x, y = y, r = radius, frames = self.draw_query_for_n_frames}) end
+    if self.query_debug_drawing_enabled then table.insert(self.query_debug_draw, {type = 'circle', x = x, y = y, r = radius, frames = self.draw_query_for_n_frames, draw = draw}) end
     
     local colliders = self:_queryBoundingBox(x-radius, y-radius, x+radius, y+radius) 
     local outs = {}
@@ -589,9 +606,9 @@ function World:queryCircleArea(x, y, radius, collision_class_names)
     return outs
 end
 
-function World:queryRectangleArea(x, y, w, h, collision_class_names)
+function World:queryRectangleArea(x, y, w, h, collision_class_names, draw)
     if not collision_class_names then collision_class_names = {'All'} end
-    if self.query_debug_drawing_enabled then table.insert(self.query_debug_draw, {type = 'rectangle', x = x, y = y, w = w, h = h, frames = self.draw_query_for_n_frames}) end
+    if self.query_debug_drawing_enabled then table.insert(self.query_debug_draw, {type = 'rectangle', x = x, y = y, w = w, h = h, frames = self.draw_query_for_n_frames, draw = draw}) end
 
     local colliders = self:_queryBoundingBox(x, y, x+w, y+h) 
     local outs = {}
@@ -615,9 +632,9 @@ function World:queryRectangleArea(x, y, w, h, collision_class_names)
     return outs
 end
 
-function World:queryPolygonArea(vertices, collision_class_names)
+function World:queryPolygonArea(vertices, collision_class_names, draw)
     if not collision_class_names then collision_class_names = {'All'} end
-    if self.query_debug_drawing_enabled then table.insert(self.query_debug_draw, {type = 'polygon', vertices = vertices, frames = self.draw_query_for_n_frames}) end
+    if self.query_debug_drawing_enabled then table.insert(self.query_debug_draw, {type = 'polygon', vertices = vertices, frames = self.draw_query_for_n_frames, draw = draw}) end
 
     local cx, cy = self.wf.Math.polygon.getCentroid(vertices)
     local d_max = 0
@@ -647,10 +664,10 @@ function World:queryPolygonArea(vertices, collision_class_names)
     return outs
 end
 
-function World:queryLine(x1, y1, x2, y2, collision_class_names)
+function World:queryLine(x1, y1, x2, y2, collision_class_names, draw)
     if not collision_class_names then collision_class_names = {'All'} end
     if self.query_debug_drawing_enabled then 
-        table.insert(self.query_debug_draw, {type = 'line', x1 = x1, y1 = y1, x2 = x2, y2 = y2, frames = self.draw_query_for_n_frames}) 
+        table.insert(self.query_debug_draw, {type = 'line', x1 = x1, y1 = y1, x2 = x2, y2 = y2, frames = self.draw_query_for_n_frames, draw = draw}) 
     end
 
     local colliders = {}

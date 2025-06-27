@@ -64,6 +64,10 @@ function SceneManager:switchToPrevState()
 	Gamestate.current():enter(self, self.params)
 end
 
+function SceneManager:debugdraw()
+	self.params.world:draw(0.4, self.params.camera, settings.SHOW_HITBOX == 1, settings.SHOW_AREAS == 1)
+end
+
 function SceneManager:defaultEnter(old_state, params)
 	self.params = params
 	self:load()
@@ -114,12 +118,8 @@ function SceneManager:defaultDraw()
 			love.graphics.rectangle("fill", 0, love.graphics.getHeight() - self.linesHeight, love.graphics.getWidth(), self.linesHeight)
 			love.graphics.setColor(1, 1, 1, 1)
 		end
-
-		if settings.SHOW_HITBOX == 1 then
-			self.params.camera:attach()
-			self.params.world:draw(0.4)
-			self.params.camera:detach()
-		end
+		
+		self:debugdraw()
     end)
 end
 

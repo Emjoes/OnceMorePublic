@@ -32,7 +32,7 @@ function love.load()
 	love.graphics.setFont(fonts.pixel32)
 
     world = wf.newWorld(0, 0, true)
-    world:setQueryDebugDrawing(settings.SHOW_HITBOX == 1)
+    world:setQueryDebugDrawing(true)
 	
 	world:addCollisionClass("Exit")
 	world:addCollisionClass("Wall", { ignores = { "Wall", "Exit" } })
@@ -54,7 +54,7 @@ function love.load()
     camera:setFollowLead(0)
 	camera:setFollowStyle("LOCKON")
     camera.scale = settings.ZOOM
-	camera.draw_deadzone = settings.SHOW_HITBOX == 1
+	camera.draw_deadzone = settings.SHOW_AREAS == 1
 	
 	wm = WeaponManager:new()
 	bm = BulletManager:new()
@@ -82,9 +82,17 @@ function love.load()
 
         local prevFont = love.graphics.getFont()
         love.graphics.setFont(fonts.pixel12)
-        love.graphics.setColor(0, 1, 0)
+		
+        love.graphics.setColor(1, 1, 1, 0.2)
+		
         love.graphics.print(love.timer.getFPS(), 10, 10)
+		
+		local buildText = "Build " .. settings.VERSION
+		local textWidth = fonts.pixel12:getWidth(buildText)
+		love.graphics.print(buildText, love.graphics.getWidth() - textWidth - 10, 10)
+		
         love.graphics.setColor(1, 1, 1)
+		
         love.graphics.setFont(prevFont)
     end
 end

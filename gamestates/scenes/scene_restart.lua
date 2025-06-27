@@ -48,11 +48,7 @@ function scene:draw()
 		
 		love.graphics.setFont(self.params.fonts.pixel32)
 
-		if settings.SHOW_HITBOX == 1 then
-			self.params.camera:attach()
-			self.params.world:draw(0.4)
-			self.params.camera:detach()
-		end
+		self:debugdraw()
     end)
 end
 

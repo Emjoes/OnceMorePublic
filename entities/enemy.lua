@@ -362,7 +362,7 @@ function Enemy:checkVision()
 	local viewAngle = self.rotation - math.pi / 2
 	local halfFov = self.visionAngle / 2
 
-	local results = self.collider.world:queryCircleArea(x, y, self.visionRadius, { "Player", "Bullet_Player" })
+	local results = self.collider.world:queryCircleArea(x, y, self.visionRadius, { "Player", "Bullet_Player" }, false)
 
 	local closestPlayer = nil
 	local closestBullet = nil
@@ -416,18 +416,27 @@ function Enemy:checkVision()
 	end
 end
 
-function Enemy:drawVisionCone()
+function Enemy:drawVisionCone(camera)
 	if not self.collider:isDestroyed() then
+		camera:attach()
+		
 		local x, y = self.collider:getPosition()
 		local angle = self.rotation - math.pi / 2
 
 		local radius = self.visionRadius
 		local fov = self.visionAngle
 		local segments = 32
+		
+		local lw = love.graphics.getLineWidth()
+		love.graphics.setLineWidth(2 / camera.scale)
 
 		love.graphics.setColor(1, 1, 1, 0.4)
-		love.graphics.arc("fill", x, y, radius, angle - fov / 2, angle + fov / 2, segments)
+		love.graphics.arc("line", x, y, radius, angle - fov / 2, angle + fov / 2, segments)
 		love.graphics.setColor(1, 1, 1, 1)
+		
+		love.graphics.setLineWidth(lw)
+		
+		camera:detach()
 	end
 end
 
@@ -584,16 +593,25 @@ function Enemy:draw(camera)
         self.scale, self.scale,
         self.width / 2, self.height / 2
     )
-	
-	if settings.SHOW_PATHFIND == 1 and self.debugRays then
-		for _, ray in ipairs(self.debugRays) do
-			love.graphics.setColor(ray.blocked and {1, 0, 0, 0.6} or {0, 1, 0, 0.6})
-			love.graphics.setLineWidth(1)
-			love.graphics.line(ray.x1, ray.y1, ray.x2, ray.y2)
-		end
-		love.graphics.setColor(1, 1, 1)
-	end
 
+    camera:detach()
+end
+
+function Enemy:drawPathfind(camera)
+    camera:attach()
+	
+	local lw = love.graphics.getLineWidth()
+	love.graphics.setLineWidth(2 / camera.scale)
+		
+	for _, ray in ipairs(self.debugRays) do
+		love.graphics.setColor(ray.blocked and {1, 0, 0, 0.4} or {0, 1, 0, 0.4})
+		love.graphics.line(ray.x1, ray.y1, ray.x2, ray.y2)
+	end
+	
+	love.graphics.setLineWidth(lw)
+	
+	love.graphics.setColor(1, 1, 1)
+	
     camera:detach()
 end
 
@@ -602,7 +620,7 @@ function Enemy:setWeapon(weapon)
 	if weapon == nil then
 		self.bodyPos = settings.BODY_POSES.unarmed
 	else
-		self.bodyPos = settings.BODY_POSES[weapon.name]
+		self.bodyPos = settings.BODY_POSES[weapon.name] or settings.BODY_POSES.pistol
 	end
 end
 

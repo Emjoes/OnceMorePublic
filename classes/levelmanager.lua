@@ -200,6 +200,18 @@ function LevelManager:switchToNextState()
 	Gamestate.switch(self.nextState, self.params) 
 end
 
+function LevelManager:debugdraw()
+	self.params.world:draw(0.4, self.params.camera, settings.SHOW_HITBOX == 1, settings.SHOW_AREAS == 1)
+	for _, enemy in ipairs(self.enemies) do
+		if settings.SHOW_AREAS == 1 then
+			enemy:drawVisionCone(self.params.camera)
+		end
+		if settings.SHOW_PATHFIND == 1 and enemy.debugRays then
+			enemy:drawPathfind(self.params.camera)
+		end
+	end
+end
+
 function LevelManager:defaultEnter(old_state, params)
 	self.params = params
 	self:load()
@@ -271,18 +283,8 @@ function LevelManager:defaultDraw(params)
 		if self.player.collider:isDestroyed() then
 			self.player:drawRestartText(self.params.fonts)
 		end
-
-		if settings.SHOW_HITBOX == 1 then
-			self.params.camera:attach()
-			
-			self.params.world:draw(0.4)
-			
-			for _, enemy in ipairs(self.enemies) do
-				enemy:drawVisionCone()
-			end
-			
-			self.params.camera:detach()
-		end
+		
+		self:debugdraw()
 		
 		self.params.camera:draw()
 		
