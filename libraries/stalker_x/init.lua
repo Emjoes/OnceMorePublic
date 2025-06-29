@@ -99,10 +99,14 @@ end
 
 function Camera:attach()
     love.graphics.push()
-    love.graphics.translate(self.w/2, self.h/2)
+    love.graphics.translate(self.w / 2, self.h / 2)
     love.graphics.scale(self.scale)
     love.graphics.rotate(self.rotation)
-    love.graphics.translate(-self.x, -self.y)
+
+    local scaledX = math.floor(self.x * self.scale + 0.5) / self.scale
+    local scaledY = math.floor(self.y * self.scale + 0.5) / self.scale
+
+    love.graphics.translate(-scaledX, -scaledY)
 end
 
 function Camera:detach()

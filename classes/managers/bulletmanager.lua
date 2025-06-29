@@ -1,4 +1,4 @@
-local settings = require "settings"
+local settings = require "config.settings"
 
 local BulletManager = {}
 BulletManager.__index = BulletManager

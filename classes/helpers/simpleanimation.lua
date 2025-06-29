@@ -1,4 +1,4 @@
-local TileSheet = require "classes.tilesheet"
+local TileSheet = require "classes.helpers.tilesheet"
 
 local SimpleAnimation = {}
 SimpleAnimation.__index = SimpleAnimation

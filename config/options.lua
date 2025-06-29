@@ -1,4 +1,5 @@
 local json = require "libraries.dkjson"
+
 local options = {}
 
 local defaultSettings = {

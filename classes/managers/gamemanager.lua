@@ -1,14 +1,16 @@
 local Gamestate = require "libraries.hump.gamestate"
 local Timer = require "libraries.hump.timer"
 
-local TileSheet = require "classes.TileSheet"
-local TileLayer = require "classes.TileLayer"
-local SimpleAnimation = require "classes.SimpleAnimation"
-local Player = require "entities.Player"
-local Enemy = require "entities.Enemy"
-local Door = require "classes.Door"
-local settings = require "settings"
-local options = require "options"
+local Player = require "classes.entities.player"
+local Enemy = require "classes.entities.enemy"
+local Door = require "classes.entities.door"
+
+local TileSheet = require "classes.helpers.tilesheet"
+local TileLayer = require "classes.helpers.tilelayer"
+local SimpleAnimation = require "classes.helpers.simpleanimation"
+
+local settings = require "config.settings"
+local options = require "config.options"
 
 options.load()
 
@@ -19,7 +21,7 @@ function GameManager:new(state)
     local self = setmetatable({}, GameManager)
 	
 	self.state = state
-	self.exitArrow = SimpleAnimation:new("assets/hud/arrow_down.png", 0.075)
+	self.exitArrow = SimpleAnimation:new("assets/gfx/imgs/hud/arrow_down.png", 0.075)
 	
 	self:reset()
 	

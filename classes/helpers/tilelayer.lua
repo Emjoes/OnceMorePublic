@@ -1,4 +1,5 @@
-local settings = require "settings"
+local settings = require "config.settings"
+
 local TileLayer = {}
 TileLayer.__index = TileLayer
 

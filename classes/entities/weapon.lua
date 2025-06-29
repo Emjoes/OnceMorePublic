@@ -1,7 +1,6 @@
-local am = require "classes.audiomanager"
-local options = require "options"
+local am = require "classes.managers.audiomanager"
 
-options.load()
+local options = require "config.options"
 
 local Weapon = {}
 Weapon.__index = Weapon
@@ -80,7 +79,7 @@ function Weapon:tryShoot(camera, bm, world, owner)
 		camera:shake(3, 0.15, options.video.fps)
 	end
 	
-	am:play("audio/sound/weapons/" .. self.name .. ".wav")
+	am:play("assets/sfx/sounds/weapons/" .. self.name .. ".wav")
 
 	bm:shoot(world, startX, startY, owner.rotation, owner.name)
 end

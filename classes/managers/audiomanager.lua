@@ -1,6 +1,4 @@
-local options = require "options"
-
-options.load()
+local options = require "config.options"
 
 local AudioManager = {}
 AudioManager.__index = AudioManager

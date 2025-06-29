@@ -1,5 +1,6 @@
-local Weapon = require "classes.weapon"
-local TileSheet = require "classes.tilesheet"
+local Weapon = require "classes.entities.weapon"
+
+local TileSheet = require "classes.helpers.tilesheet"
 
 local WeaponManager = {}
 WeaponManager.__index = WeaponManager
@@ -7,7 +8,7 @@ WeaponManager.__index = WeaponManager
 function WeaponManager:new()
     local self = setmetatable({}, WeaponManager)
 
-	self.weaponSheet = TileSheet:new("assets/hud/weapon_icons.png", 64, 64)
+	self.weaponSheet = TileSheet:new("assets/gfx/imgs/hud/weapon_icons.png", 64, 64)
 
     self.weaponPresets = {
         pistol = {0.4, false, 24, -2, -22},

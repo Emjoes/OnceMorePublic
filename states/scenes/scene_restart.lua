@@ -1,6 +1,8 @@
-local GameManager = require "classes.gamemanager"
 local Timer = require "libraries.hump.timer"
-local settings = require "settings"
+
+local GameManager = require "classes.managers.gamemanager"
+
+local settings = require "config.settings"
 
 local scene = GameManager:new("scene")
 

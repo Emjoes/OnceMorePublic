@@ -1,57 +1,57 @@
-local GameManager = require "classes.gamemanager"
+local GameManager = require "classes.managers.gamemanager"
 
 local level = GameManager:new("level")
 
 function level:load()
-	self.nextState = self.params.gamestates.scene_end
+	self.nextState = self.params.gamestates.level_01_02
 	
 	self:createLayout()
 	
-	self:createPlayer(12, 10)
-	self:setLastWeaponToPlayer()
+	self:createPlayer(3, 3)
+	self.player:setWeapon(self.params.wm:createWeapon("pistol"))
 	
-	self:createEnemy(1, 8, 2, {
-		{"walk", 8, 7},
-		{"walk", 8, 2},
+	self:createEnemy(1, 8, 12, {
+		{"walk", 8, 20},
+		{"walk", 8, 12},
+	})
+
+	self:createEnemy(1, 9, 12, {
+		{"walk", 9, 20},
+		{"walk", 9, 12},
+	})
+
+	self:createEnemy(1, 10, 12, {
+		{"walk", 10, 20},
+		{"walk", 10, 12},
+	})
+
+	self:createEnemy(1, 11, 12, {
+		{"walk", 11, 20},
+		{"walk", 11, 12},
+	})
+
+	self:createEnemy(1, 12, 12, {
+		{"walk", 12, 20},
+		{"walk", 12, 12},
+	})
+
+	self:createEnemy(1, 13, 12, {
+		{"walk", 13, 20},
+		{"walk", 13, 12},
+	})
+
+	self:createEnemy(1, 14, 12, {
+		{"walk", 14, 20},
+		{"walk", 14, 12},
+	})
+
+	self:createEnemy(1, 15, 12, {
+		{"walk", 15, 20},
+		{"walk", 15, 12},
 	})
 	
-	self:createEnemy(1, 9, 2, {
-		{"walk", 9, 7},
-		{"walk", 9, 2},
-	})
-	
-	self:createEnemy(1, 10, 2, {
-		{"walk", 10, 7},
-		{"walk", 10, 2},
-	})
-	
-	self:createEnemy(1, 11, 2, {
-		{"walk", 11, 7},
-		{"walk", 11, 2},
-	})
-	
-	self:createEnemy(1, 12, 2, {
-		{"walk", 12, 7},
-		{"walk", 12, 2},
-	})
-	
-	self:createEnemy(1, 13, 2, {
-		{"walk", 13, 7},
-		{"walk", 13, 2},
-	})
-	
-	self:createEnemy(1, 14, 2, {
-		{"walk", 14, 7},
-		{"walk", 14, 2},
-	})
-	
-	self:createEnemy(1, 15, 2, {
-		{"walk", 15, 7},
-		{"walk", 15, 2},
-	})
-	
-	self:setExitPos(-1, 9.5)
-	self:setExitCollider(-2.5, 7, 2, 1)
+	self:setExitPos(12.25, 10.5)
+	self:setExitCollider(10.5, 8, 2, 1)
 end
 
 function level:enter(old_state, params)
@@ -75,7 +75,7 @@ function level:leave()
 end
 
 function level:createLayout()
-    self:setTileSet("assets/levels/level_01.png")
+    self:setTileSet("assets/gfx/imgs/levels/level_01.png")
 
     NAN = {0, 0}
 
@@ -89,20 +89,20 @@ function level:createLayout()
 
     local floorMap = {
         {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F07, F07, F07, F07, F07, F07, F07, F07, F07, NAN},
-        {NAN, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F07, F07, F07, F07, F07, F07, F07, F07, F07, NAN},
-        {NAN, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F07, F07, F07, F07, F07, F07, F07, F07, F07, NAN},
-        {NAN, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F07, F07, F07, F07, F07, F07, F07, F07, F07, NAN},
-        {NAN, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F07, F07, F07, F07, F07, F07, F07, F07, F07, NAN},
-        {NAN, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F07, F07, F07, F07, F07, F07, F07, F07, F07, NAN},
-        {NAN, F07, F07, F07, F07, F07, F07, F01, F01, F01, F01, F06, F06, F06, F06, F06, F06, F07, F07, F07, NAN},
-        {NAN, F07, F07, F07, F07, F07, F07, F01, F01, F01, F01, F06, F06, F06, F06, F06, F06, F07, F07, F07, NAN},
-        {NAN, F07, F07, F07, F07, F07, F07, F01, F01, F01, F01, F06, F06, F06, F06, F06, F06, F07, F07, F07, NAN},
-        {NAN, F07, F07, F07, F07, F07, F07, F01, F01, F01, F01, F06, F06, F06, F06, F06, F06, F07, F07, F07, NAN},
-        {NAN, F07, F07, F07, F07, F07, F07, F05, F05, F01, F01, F01, F01, F01, F01, F01, F01, F07, F07, F07, NAN},
-        {NAN, F07, F07, F07, F07, F07, F07, F03, F03, F02, F02, F01, F01, F01, F01, F01, F01, F07, F07, F07, NAN},
-        {NAN, F07, F07, F07, F07, F07, F07, F04, F04, F04, F04, F01, F01, F01, F01, F01, F01, F07, F07, F07, NAN},
-        {NAN, F07, F07, F07, F07, F07, F07, F04, F04, F04, F04, F01, F01, F01, F01, F01, F01, F07, F07, F07, NAN},
+        {NAN, F07, F07, F07, F07, F07, F07, F07, F07, F07, F07, F01, F01, F01, F01, F01, F01, F01, F01, F01, NAN},
+        {NAN, F07, F07, F07, F07, F07, F07, F07, F07, F07, F07, F01, F01, F01, F01, F01, F01, F01, F01, F01, NAN},
+        {NAN, F07, F07, F07, F07, F07, F07, F07, F07, F07, F07, F01, F01, F01, F01, F01, F01, F01, F01, F01, NAN},
+        {NAN, F07, F07, F07, F07, F07, F07, F07, F07, F07, F07, F01, F01, F01, F01, F01, F01, F01, F01, F01, NAN},
+        {NAN, F07, F07, F07, F07, F07, F07, F07, F07, F07, F07, F01, F01, F01, F01, F01, F01, F01, F01, F01, NAN},
+        {NAN, F07, F07, F07, F07, F07, F07, F07, F07, F07, F07, F01, F01, F01, F01, F01, F01, F01, F01, F01, NAN},
+        {NAN, F06, F06, F06, F06, F06, F06, F01, F01, F01, F01, F07, F07, F07, F07, F07, F07, F07, F07, F07, NAN},
+        {NAN, F06, F06, F06, F06, F06, F06, F01, F01, F01, F01, F07, F07, F07, F07, F07, F07, F07, F07, F07, NAN},
+        {NAN, F06, F06, F06, F06, F06, F06, F01, F01, F01, F01, F07, F07, F07, F07, F07, F07, F07, F07, F07, NAN},
+        {NAN, F06, F06, F06, F06, F06, F06, F01, F01, F01, F01, F07, F07, F07, F07, F07, F07, F07, F07, F07, NAN},
+        {NAN, F06, F06, F06, F06, F06, F06, F01, F01, F05, F05, F07, F07, F07, F07, F07, F07, F07, F07, F07, NAN},
+        {NAN, F06, F06, F06, F06, F06, F06, F02, F02, F03, F03, F07, F07, F07, F07, F07, F07, F07, F07, F07, NAN},
+        {NAN, F06, F06, F06, F06, F06, F06, F04, F04, F04, F04, F07, F07, F07, F07, F07, F07, F07, F07, F07, NAN},
+        {NAN, F06, F06, F06, F06, F06, F06, F04, F04, F04, F04, F07, F07, F07, F07, F07, F07, F07, F07, F07, NAN},
         {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
     }
 
@@ -129,20 +129,20 @@ function level:createLayout()
 
     local wallMap = {
         {W01, W02, W02, NAN, NAN, W02, W02, W02, NAN, NAN, W02, W02, NAN, NAN, W02, W02, W02, NAN, NAN, W02, W03},
-        {W04, W05, W06, NAN, NAN, W06, W07, W05, NAN, NAN, W07, W05, NAN, NAN, W06, W06, W06, NAN, NAN, W07, W08},
-        {W04, W08, NAN, NAN, NAN, NAN, W04, W08, NAN, NAN, W04, W08, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W04, W08},
+        {W04, W05, W06, NAN, NAN, W06, W06, W06, NAN, NAN, W07, W05, NAN, NAN, W06, W06, W06, NAN, NAN, W07, W08},
+        {W04, W08, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W04, W08, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W04, W08},
         {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
         {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {W04, W08, NAN, NAN, NAN, NAN, W04, W08, NAN, NAN, W04, W08, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W04, W08},
-        {W04, W09, W02, W02, W02, W02, W10, W08, NAN, NAN, W04, W09, W02, W02, W02, W02, W02, W03, NAN, W04, W08},
-        {W04, W05, W06, W06, W06, W06, W07, W08, NAN, NAN, W04, W05, W06, W06, W06, W06, W07, W08, NAN, W04, W08},
         {W04, W08, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W04, W08, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W04, W08},
-        {W04, W08, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W04, W08, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W04, W08},
-        {NAN, NAN, NAN, NAN, NAN, NAN, W04, W09, W02, W03, W04, W09, W02, W02, W02, W02, W10, W08, NAN, NAN, NAN},
-        {NAN, NAN, NAN, NAN, NAN, NAN, W04, W05, W07, W08, W04, W05, W06, W06, W06, W06, W07, W08, NAN, NAN, NAN},
+        {W04, W09, W02, W02, W02, W02, W02, W02, W02, W02, W10, W09, W02, W02, W02, W02, W02, NAN, NAN, W10, W08},
+        {W04, W05, W06, W06, W06, W06, W07, W05, W06, W06, W07, W05, W06, W06, W06, W06, W06, NAN, NAN, W07, W08},
+        {W04, W08, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W04, W08},
+        {W04, W08, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W04, W08},
+        {NAN, NAN, NAN, NAN, NAN, NAN, W04, W08, W01, W02, W10, W08, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
+        {NAN, NAN, NAN, NAN, NAN, NAN, W04, W08, W04, W05, W07, W08, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
         {W04, W08, NAN, NAN, NAN, NAN, W04, W08, W04, W08, W04, W08, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W04, W08},
         {W04, W08, NAN, NAN, NAN, NAN, W04, W08, W11, W12, W04, W08, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W04, W08},
-        {W04, W09, W02, NAN, NAN, W02, W10, W09, NAN, NAN, W10, W09, W02, W02, W02, W02, W10, W09, W02, W10, W08},
+        {W04, W09, W02, NAN, NAN, W02, W10, W09, NAN, NAN, W10, W09, W02, W02, W02, W02, W02, W02, W02, W10, W08},
         {W11, W06, W06, NAN, NAN, W06, W06, W06, NAN, NAN, W06, W06, W06, W06, W06, W06, W06, W06, W06, W06, W12},
     }
 
@@ -160,8 +160,8 @@ function level:createLayout()
     G12 = {5, 11}
 
     local glassMap = {
-        {NAN, NAN, G05, G11, G11, G07, NAN, NAN, NAN, NAN, NAN, G05, G11, G11, G07, NAN, G05, G11, G11, G07, NAN},
-        {NAN, NAN, G06, G12, G12, G08, NAN, NAN, NAN, NAN, NAN, G06, G12, G12, G08, NAN, G06, G12, G12, G08, NAN},
+        {NAN, NAN, G05, G11, G11, G07, NAN, G05, G11, G11, G07, G05, G11, G11, G07, NAN, G05, G11, G11, G07, NAN},
+        {NAN, NAN, G06, G12, G12, G08, NAN, G06, G12, G12, G08, G06, G12, G12, G08, NAN, G06, G12, G12, G08, NAN},
         {G01, G02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, G01, G02},
         {G09, G10, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, G09, G10},
         {G09, G10, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, G09, G10},
@@ -192,21 +192,21 @@ function level:createLayout()
     D14 = {2, 9}
 
     local doorMap = {
-        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, D05, NAN, NAN, D07, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, D06, NAN, NAN, D08, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, NAN, NAN, NAN, NAN, NAN, D01, D02, NAN, NAN, D01, D02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, D01, D02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, D03, D04, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, D05, NAN, NAN, D07, NAN},
+        {NAN, NAN, NAN, NAN, NAN, NAN, D01, D02, NAN, NAN, D01, D02, NAN, NAN, NAN, NAN, D06, NAN, NAN, D08, NAN},
         {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
         {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
         {NAN, NAN, NAN, NAN, NAN, NAN, D03, D04, NAN, NAN, D03, D04, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
         {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, NAN, NAN, NAN, NAN, NAN, D01, D02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, D01, D02, NAN, NAN, NAN},
         {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
         {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, NAN, NAN, NAN, NAN, NAN, D03, D04, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, D03, D04, NAN, NAN, NAN},
-        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, D01, D02, NAN, NAN, NAN},
         {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, D03, D04, NAN, NAN, NAN},
         {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
     }
 	
@@ -247,16 +247,12 @@ function level:createLayout()
 	
 	self:createDoor(D13, 4, 11, -1)
 	self:createDoor(D13, 5, 11, 1)
-	self:createDoor(D13, 4, 7, -1)
-	self:createDoor(D13, 5, 7, 1)
+	self:createDoor(D13, 9, 11, -1)
+	self:createDoor(D13, 10, 11, 1)
 	self:createDoor(D13, 9, 7, -1)
 	self:createDoor(D13, 10, 7, 1)
-	self:createDoor(D13, 9, 17, -1)
-	self:createDoor(D13, 10, 17, 1)
-	self:createDoor(D13, 13, 17, -1)
-	self:createDoor(D13, 14, 17, 1)
-	self:createDoor(D11, 1, 8, -1)
-	self:createDoor(D11, 1, 9, 1)
+	self:createDoor(D11, 7, 17, -1)
+	self:createDoor(D11, 7, 18, 1)
 end
 
 return level

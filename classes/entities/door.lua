@@ -1,5 +1,6 @@
-local hf = require "classes.helpfunctions"
-local settings = require "settings"
+local hf = require "classes.helpers.helpfunctions"
+
+local settings = require "config.settings"
 
 local Door = {}
 Door.__index = Door

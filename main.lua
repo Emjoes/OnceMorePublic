@@ -4,26 +4,32 @@ local Gamestate = require "libraries.hump.gamestate"
 local Timer = require "libraries.hump.timer"
 local Camera = require "libraries.stalker_x"
 
-local Cursor = require "hud.cursor"
-local BulletManager = require "classes.bulletmanager"
-local WeaponManager = require "classes.weaponmanager"
-local am = require "classes.audiomanager"
-local settings = require "settings"
+local Cursor = require "classes.entities.cursor"
+
+local BulletManager = require "classes.managers.bulletmanager"
+local WeaponManager = require "classes.managers.weaponmanager"
+local am = require "classes.managers.audiomanager"
+
+local settings = require "config.settings"
+local options = require "config.options"
 
 local camera, cursor, bm, player, level, fonts, gamestates
 
+options.load()
+options.reset()
+
 function love.load()
 	gamestates = {
-		scene_restart = require "gamestates.scenes.scene_restart",
-		scene_end = require "gamestates.scenes.scene_end",
-		level_01_01 = require "gamestates.levels.level_01_01",
-		level_01_02 = require "gamestates.levels.level_01_02",
+		scene_restart = require "states.scenes.scene_restart",
+		scene_end = require "states.scenes.scene_end",
+		level_01_01 = require "states.levels.level_01_01",
+		level_01_02 = require "states.levels.level_01_02",
 	}
 
 	fonts = {
-		pixel12 = love.graphics.newFont("fonts/PressStart2P-Regular.ttf", 12),
-		pixel32 = love.graphics.newFont("fonts/PressStart2P-Regular.ttf", 32),
-		pixel128 = love.graphics.newFont("fonts/PressStart2P-Regular.ttf", 128),
+		pixel12 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 12),
+		pixel32 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 32),
+		pixel128 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 128),
 	}
 
 	love.filesystem.setIdentity("Once More")
@@ -72,7 +78,7 @@ function love.load()
 		fonts = fonts
 	}
 	
-	am:play("audio/music/levels/level_01.wav", true)
+	am:play("assets/sfx/musics/levels/level_01.wav", true)
 
 	Gamestate.registerEvents()
 	Gamestate.switch(gamestates.level_01_01, params)
@@ -103,9 +109,9 @@ function love.load()
 		
 		love.graphics.setCanvas()
 		
-		love.graphics.setBlendMode('alpha', 'premultiplied')
+		love.graphics.setBlendMode("alpha", "premultiplied")
 		love.graphics.draw(canvas)
-		love.graphics.setBlendMode('alpha')
+		love.graphics.setBlendMode("alpha")
     end
 end
 

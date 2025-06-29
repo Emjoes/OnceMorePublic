@@ -1,12 +1,13 @@
-local TileSheet = require "classes.tilesheet"
-local Weapon = require "classes.weapon"
-local SimpleAnimation = require "classes.simpleanimation"
-local am = require "classes.audiomanager"
-local hf = require "classes.helpfunctions"
-local settings = require "settings"
-local options = require "options"
+local Weapon = require "classes.entities.weapon"
 
-options.load()
+local TileSheet = require "classes.helpers.tilesheet"
+local SimpleAnimation = require "classes.helpers.simpleanimation"
+local hf = require "classes.helpers.helpfunctions"
+
+local am = require "classes.managers.audiomanager"
+
+local settings = require "config.settings"
+local options = require "config.options"
 
 local Player = {}
 Player.__index = Player
@@ -23,10 +24,10 @@ function Player:new(world, x, y)
 	self.frameDurationRun = 0.04
 	
 	self.name = "Player"
-	self.imagesPath = "assets/entities/player/"
+	self.imagesPath = "assets/gfx/imgs/entities/players/"
     
-	self.legsAnimation = SimpleAnimation:new(self.imagesPath .. "player_legs.png", self.frameDurationWalk, self.width, self.height)
-    self.bodySheet = TileSheet:new(self.imagesPath .. "player_bodies.png", self.width, self.height)
+	self.legsAnimation = SimpleAnimation:new(self.imagesPath .. "player_01_legs.png", self.frameDurationWalk, self.width, self.height)
+    self.bodySheet = TileSheet:new(self.imagesPath .. "player_01_bodies.png", self.width, self.height)
 	
 	self.bodyPos = settings.BODY_POSES.unarmed
 
@@ -53,7 +54,7 @@ function Player:update(camera, world, dt)
 			if options.video.shake == 1 then
 				camera:shake(6, 0.25, options.video.fps)
 			end
-			am:play("audio/sound/weapons/unarmed.wav")
+			am:play("assets/sfx/sounds/weapons/unarmed.wav")
 			return self.collider:destroy()
 		end
 	

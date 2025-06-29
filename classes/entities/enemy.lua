@@ -1,6 +1,7 @@
-local TileSheet = require "classes.tilesheet"
-local SimpleAnimation = require "classes.simpleanimation"
-local settings = require "settings"
+local TileSheet = require "classes.helpers.tilesheet"
+local SimpleAnimation = require "classes.helpers.simpleanimation"
+
+local settings = require "config.settings"
 
 local Enemy = {}
 Enemy.__index = Enemy
@@ -16,11 +17,11 @@ function Enemy:new(world, number, r, c, map, behavior, cycle, rotation, tileWidt
 	self.frameDurationWalk = 0.07
 	
 	self.name = "Enemy"
-	self.imagesPath = "assets/entities/enemies/enemy" .. number .. "/"
+	self.imagesPath = "assets/gfx/imgs/entities/enemies/"
 
-    self.legsAnimation = SimpleAnimation:new(self.imagesPath .. "enemy_legs.png", self.frameDurationWalk, self.width, self.height)
-    self.bodySheet = TileSheet:new(self.imagesPath .. "enemy_bodies.png", self.width, self.height)
-    
+	self.legsAnimation = SimpleAnimation:new(self.imagesPath .. "enemy_" .. string.format("%02d", number) .. "_legs.png", self.frameDurationWalk, self.width, self.height)
+	self.bodySheet = TileSheet:new(self.imagesPath .. "enemy_" .. string.format("%02d", number) .. "_bodies.png", self.width, self.height)
+
 	self.bodyPos = settings.BODY_POSES.unarmed
 	
 	self.map = map
