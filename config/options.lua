@@ -8,7 +8,6 @@ local defaultSettings = {
         down    = "s",
         left    = "a",
         right   = "d",
-        run     = "lshift",
 		restart = "r",
         skip    = "space"
     },

@@ -14,17 +14,26 @@ function WeaponManager:new()
         pistol = {0.4, false, 24, -2, -22},
         minigun = {0.025, true, 999, -2, -22},
     }
+	
+	self.weaponShifts = {
+		player_01 = {
+			pistol = {-2, -22},
+			minigun = {-2, -22},
+		},
+		enemy_01 = {
+			pistol = {3, -23},
+			minigun = {3, -23}
+		}
+	}
 
     return self
 end
 
-function WeaponManager:createWeapon(name)
+function WeaponManager:createWeapon(name, owner)
     local preset = self.weaponPresets[name]
-    if not preset then
-        error("Unknown weapon: " .. tostring(name))
-    end
+	local shift = self.weaponShifts[owner][name]
 
-    return Weapon:new(name, preset[1], preset[2], preset[3], preset[4], preset[5])
+    return Weapon:new(name, preset[1], preset[2], preset[3], shift[1], shift[2])
 end
 
 return WeaponManager

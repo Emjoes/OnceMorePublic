@@ -26,8 +26,22 @@ function BulletManager:update(dt)
                 collider:destroy()
                 table.remove(self.bullets, i)
             else
-                if collider:enter("Enemy") then
+                if collider:enter("Enemy") and collider.collision_class == "Bullet_Player" then
                     local data = collider:getEnterCollisionData("Enemy")
+					if not data.collider:isDestroyed() then
+						data.collider:destroy()
+					end
+                    collider:destroy()
+                    table.remove(self.bullets, i)
+				elseif collider:enter("Player") and collider.collision_class == "Bullet_Enemy" then
+                    local data = collider:getEnterCollisionData("Player")
+					if not data.collider:isDestroyed() then
+						data.collider:destroy()
+					end
+                    collider:destroy()
+                    table.remove(self.bullets, i)
+				elseif collider:enter("Bullet_Enemy") and collider.collision_class == "Bullet_Player" then	
+                    local data = collider:getEnterCollisionData("Bullet_Enemy")
 					if not data.collider:isDestroyed() then
 						data.collider:destroy()
 					end

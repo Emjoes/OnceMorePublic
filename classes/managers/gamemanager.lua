@@ -67,7 +67,7 @@ function GameManager:defaultUpdate(dt, params)
 			if enemy.collider:isDestroyed() then
 				table.remove(self.enemies, i)
 			else
-				enemy:update(dt)
+				enemy:update(dt, self.player, self.params)
 			end
 		end
 
@@ -286,7 +286,7 @@ end
 
 function GameManager:setLastWeaponToPlayer()
 	if self.params.lastWeapon then
-		local weapon = self.params.wm:createWeapon(self.params.lastWeapon.name)
+		local weapon = self.params.wm:createWeapon(self.params.lastWeapon.name, "player_01")
 		weapon.ammo = self.params.lastWeapon.ammo
 		self.player:setWeapon(weapon)
 	end
@@ -295,6 +295,7 @@ end
 function GameManager:createEnemy(image, r, c, behavior)
 	local enemy = Enemy:new(self.params.world, image, r, c, self.pathMap, behavior)
 	table.insert(self.enemies, enemy)
+	return enemy
 end
 
 function GameManager:setExitPos(r, c)
@@ -387,7 +388,7 @@ end
 function GameManager:debugdraw()
 	self.params.world:draw(0.4, self.params.camera, settings.SHOW_HITBOX == 1, settings.SHOW_AREAS == 1)
 	for _, enemy in ipairs(self.enemies) do
-		if settings.SHOW_AREAS == 1 then
+		if settings.SHOW_AREAS == 1 and not self.player.collider:isDestroyed() then
 			enemy:drawVisionCone(self.params.camera)
 		end
 		if settings.SHOW_PATHFIND == 1 and enemy.debugRays then

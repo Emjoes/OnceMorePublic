@@ -24,7 +24,7 @@ SOFTWARE.
 
 local path = ... .. '.' 
 local wf = {} 
-wf.Math = require(path .. 'mlib.mlib') 
+wf.Math = require(path .. 'mlib') 
 
 World = {}
 World.__index = World 

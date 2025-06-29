@@ -4,6 +4,7 @@ local TileSheet = require "classes.helpers.tilesheet"
 local SimpleAnimation = require "classes.helpers.simpleanimation"
 local hf = require "classes.helpers.helpfunctions"
 
+local WeaponManager = require "classes.managers.weaponmanager"
 local am = require "classes.managers.audiomanager"
 
 local settings = require "config.settings"
@@ -15,13 +16,14 @@ Player.__index = Player
 function Player:new(world, x, y)
     local self = setmetatable({}, Player)
 	
+	self.wm = WeaponManager:new()
+	
     self.width = 64
     self.height = 64
 	
 	self.scale = 0.75
 	
-	self.frameDurationWalk = 0.07
-	self.frameDurationRun = 0.04
+	self.frameDurationWalk = 0.04
 	
 	self.name = "Player"
 	self.imagesPath = "assets/gfx/imgs/entities/players/"
@@ -69,11 +71,7 @@ function Player:update(camera, world, dt)
 		local isMoving = length > 0
 
 		if isMoving then
-			if love.keyboard.isDown(options.controls.run) then
-				self.legsAnimation.frameDuration = self.frameDurationRun
-			else
-				self.legsAnimation.frameDuration = self.frameDurationWalk
-			end
+			self.legsAnimation.frameDuration = self.frameDurationWalk
 			moveX = moveX / length
 			moveY = moveY / length
 			self.legsRotation = math.atan2(moveY, moveX) + math.pi / 2
@@ -83,7 +81,7 @@ function Player:update(camera, world, dt)
 			self.legsAnimation.timer = 0
 		end
 
-		local speed = love.keyboard.isDown(options.controls.run) and settings.PLAYER_RUN_SPEED or settings.PLAYER_WALK_SPEED
+		local speed = settings.PLAYER_WALK_SPEED
 		local vx, vy = moveX * speed, moveY * speed
 		self.collider:setLinearVelocity(vx, vy)
 
@@ -145,6 +143,14 @@ function Player:setWeapon(weapon)
 		self.bodyPos = settings.BODY_POSES.unarmed
 	else
 		self.bodyPos = settings.BODY_POSES[weapon.name] or settings.BODY_POSES.pistol
+	end
+end
+
+function Player:setNewWeapon(name)
+	if name == nil then
+		self:setWeapon(nil)
+	else
+		self:setWeapon(self.wm:createWeapon(name, "player_01"))
 	end
 end
 

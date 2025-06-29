@@ -8,46 +8,32 @@ function level:load()
 	self:createLayout()
 	
 	self:createPlayer(3, 3)
-	self.player:setWeapon(self.params.wm:createWeapon("pistol"))
+	self.player:setNewWeapon("pistol")
 	
-	self:createEnemy(1, 8, 12, {
-		{"walk", 8, 20},
-		{"walk", 8, 12},
-	})
+	self:createEnemy(1, 3, 19, {
+		{"walk", 6, 19},
+		{"walk", 6, 13},
+		{"walk", 3, 13},
+		{"walk", 3, 19},
+	}):setNewWeapon("pistol")
 
-	self:createEnemy(1, 9, 12, {
-		{"walk", 9, 20},
-		{"walk", 9, 12},
-	})
-
-	self:createEnemy(1, 10, 12, {
-		{"walk", 10, 20},
-		{"walk", 10, 12},
-	})
-
-	self:createEnemy(1, 11, 12, {
-		{"walk", 11, 20},
-		{"walk", 11, 12},
-	})
-
-	self:createEnemy(1, 12, 12, {
-		{"walk", 12, 20},
-		{"walk", 12, 12},
-	})
-
-	self:createEnemy(1, 13, 12, {
-		{"walk", 13, 20},
-		{"walk", 13, 12},
-	})
-
-	self:createEnemy(1, 14, 12, {
-		{"walk", 14, 20},
-		{"walk", 14, 12},
-	})
-
-	self:createEnemy(1, 15, 12, {
-		{"walk", 15, 20},
-		{"walk", 15, 12},
+	self:createEnemy(1, 14, 13, {
+		{"walk", 14, 19},
+		{"walk", 9, 19},
+		{"walk", 9, 13},
+		{"walk", 14, 13},
+	}):setNewWeapon("pistol")
+	
+	self:createEnemy(1, 14, 3, {
+		{"walk", 14, 6},
+		{"walk", 9, 6},
+		{"walk", 9, 3},
+		{"walk", 14, 3},
+	}):setNewWeapon("pistol")
+	
+	self:createEnemy(1, 14.5, 8.5, {
+		{"walk", 14.5, 8.5},
+		{"turn", 0},
 	})
 	
 	self:setExitPos(12.25, 10.5)

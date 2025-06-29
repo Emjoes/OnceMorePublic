@@ -1,6 +1,8 @@
 local TileSheet = require "classes.helpers.tilesheet"
 local SimpleAnimation = require "classes.helpers.simpleanimation"
 
+local WeaponManager = require "classes.managers.weaponmanager"
+
 local settings = require "config.settings"
 
 local Enemy = {}
@@ -8,7 +10,9 @@ Enemy.__index = Enemy
 
 function Enemy:new(world, number, r, c, map, behavior, cycle, rotation, tileWidth, tileHeight)
     local self = setmetatable({}, Enemy)
-
+	
+	self.wm = WeaponManager:new()
+	
     self.width = 64
     self.height = 64
 	
@@ -18,6 +22,7 @@ function Enemy:new(world, number, r, c, map, behavior, cycle, rotation, tileWidt
 	
 	self.name = "Enemy"
 	self.imagesPath = "assets/gfx/imgs/entities/enemies/"
+	self.number = number
 
 	self.legsAnimation = SimpleAnimation:new(self.imagesPath .. "enemy_" .. string.format("%02d", number) .. "_legs.png", self.frameDurationWalk, self.width, self.height)
 	self.bodySheet = TileSheet:new(self.imagesPath .. "enemy_" .. string.format("%02d", number) .. "_bodies.png", self.width, self.height)
@@ -33,13 +38,10 @@ function Enemy:new(world, number, r, c, map, behavior, cycle, rotation, tileWidt
     self.rotation = rotation or 0
     self.legsRotation = 0
 	
-	self.hearRadius = settings.ENEMY_HEAR_RADIUS
+	self.hearPlayerRadius = settings.ENEMY_HEAR_PLAYER_RADIUS
+	self.hearBulletRadius = settings.ENEMY_HEAR_BULLET_RADIUS
 	self.visionRadius = settings.ENEMY_VISION_RADIUS
 	self.visionAngle = math.rad(settings.ENEMY_VISION_ANGLE)
-	self.triggerPos = nil
-	self.triggerType = nil
-	self.lastHeardBullet = nil
-	self.triggerReachedTime = nil
 
     self.collider = world:newCircleCollider(self.x, self.y, settings.ENEMY_HITBOX_RADIUS)
     self.collider:setCollisionClass("Enemy")
@@ -52,9 +54,13 @@ function Enemy:new(world, number, r, c, map, behavior, cycle, rotation, tileWidt
     self.cycle = cycle or true
     self.step = 1
     self.timer = 0
+	
+	self.triggerPos = nil
     self.targetPos = nil
+	
     self.prevX = self.x
     self.prevY = self.y
+	
     self.distanceTraveled = 0
     self.frameDistance = 4
 	
@@ -200,16 +206,20 @@ function Enemy:makeWalk(current)
 
     if not self.path then
         local hasObstacle = false
-
-        self.collider.world:rayCast(self.x, self.y, targetX, targetY, function(fixture)
-			local collider = fixture:getUserData()
-			local classes = { Wall = true, Glass = true, Door = true }
-			if collider and classes[collider.collision_class] then
-                hasObstacle = true
-                return 0
-            end
-            return 1
-        end)
+		
+		if self.x == targetX and self.y == targetY then
+			hasObstacle = false
+		else
+			self.collider.world:rayCast(self.x, self.y, targetX, targetY, function(fixture)
+				local collider = fixture:getUserData()
+				local classes = { Wall = true, Glass = true, Door = true }
+				if collider and classes[collider.collision_class] then
+					hasObstacle = true
+					return 0
+				end
+				return 1
+			end)
+		end
 
         if hasObstacle then
             self.path = self:computePathTo({ x = targetX, y = targetY })
@@ -297,17 +307,54 @@ end
 
 function Enemy:makeStay(current, dt)
     self.timer = self.timer + dt
-    self.collider:setLinearVelocity(0, 0)
-    self.legsAnimation.currentFrame = 1
+    
+	self:stopMoving()
+	
     if self.timer >= current[2] then
         self.timer = 0
         self.step = self.step + 1
     end
 end
 
-function Enemy:checkHearing()
+function Enemy:checkHearingBullet()
 	local x, y = self.collider:getPosition()
-	local collisions = self.collider.world:queryCircleArea(x, y, self.hearRadius, { "Player", "Bullet_Player" })
+	local collisions = self.collider.world:queryCircleArea(x, y, self.hearBulletRadius, { "Bullet_Player" })
+
+	for _, col in ipairs(collisions) do
+		local class = col.collision_class
+		local vx, vy = col:getLinearVelocity()
+		local tx, ty = col:getPosition()
+		
+		local blocked = false
+		self.collider.world:rayCast(x, y, tx, ty, function(fixture)
+			local cdata = fixture:getUserData()
+			local cls = cdata and cdata.collision_class
+			if cls == "Wall" or cls == "Door" or cls == "Glass" then
+				blocked = true
+				return 0
+			end
+			return 1
+		end)
+		
+		if (self.triggerType ~= "Player" or self.triggerReachedTime ~= nil) and self.lastHeardBullet ~= col and not blocked then
+			self.triggerPos = { x = tx, y = ty }
+			self.triggerType = "Bullet_Player"
+			self.lastHeardBullet = col
+			self.targetPos = nil
+
+			local c, r = math.ceil(tx / self.tileWidth), math.ceil(ty / self.tileHeight)
+			if self.path and (self.path[#self.path][1] ~= r or self.path[#self.path][2] ~= c) then
+				self.path = nil
+				self.triggerReachedTime = nil
+				self.targetPos = nil
+			end
+		end
+	end
+end
+
+function Enemy:checkHearingPlayer()
+	local x, y = self.collider:getPosition()
+	local collisions = self.collider.world:queryCircleArea(x, y, self.hearPlayerRadius, { "Player" })
 
 	for _, col in ipairs(collisions) do
 		local class = col.collision_class
@@ -324,35 +371,18 @@ function Enemy:checkHearing()
 			end
 			return 1
 		end)
+		
+		if (vx ~= 0 or vy ~= 0) and not blocked then
+			self.triggerPos = { x = tx, y = ty }
+			self.triggerType = "Player"
+			self.lastHeardBullet = nil
+			self.targetPos = nil
 
-		if not blocked then
-			if class == "Player" and (vx ~= 0 or vy ~= 0) then
-				self.triggerPos = { x = tx, y = ty }
-				self.triggerType = "Player"
-				self.lastHeardBullet = nil
-
-				local c, r = math.ceil(tx / self.tileWidth), math.ceil(ty / self.tileHeight)
-				if self.path and (self.path[#self.path][1] ~= r or self.path[#self.path][2] ~= c) then
-					self.path = nil
-					self.triggerReachedTime = nil
-					self.targetPos = nil
-				end
-
-				break
-
-			elseif class == "Bullet_Player" and (self.triggerType ~= "Player" or self.triggerReachedTime ~= nil) then
-				if self.lastHeardBullet ~= col then
-					self.triggerPos = { x = tx, y = ty }
-					self.triggerType = "Bullet_Player"
-					self.lastHeardBullet = col
-
-					local c, r = math.ceil(tx / self.tileWidth), math.ceil(ty / self.tileHeight)
-					if self.path and (self.path[#self.path][1] ~= r or self.path[#self.path][2] ~= c) then
-						self.path = nil
-						self.triggerReachedTime = nil
-						self.targetPos = nil
-					end
-				end
+			local c, r = math.ceil(tx / self.tileWidth), math.ceil(ty / self.tileHeight)
+			if self.path and (self.path[#self.path][1] ~= r or self.path[#self.path][2] ~= c) then
+				self.path = nil
+				self.triggerReachedTime = nil
+				self.targetPos = nil
 			end
 		end
 	end
@@ -415,6 +445,8 @@ function Enemy:checkVision()
 			self.targetPos = nil
 		end
 	end
+	
+	return closestPlayer ~= nil
 end
 
 function Enemy:drawVisionCone(camera)
@@ -445,15 +477,19 @@ function Enemy:goToTrigger(dt)
     if not self.path and self.triggerPos then
         local tx, ty = self.triggerPos.x, self.triggerPos.y
         local hasObstacle = false
-
-        self.collider.world:rayCast(self.x, self.y, tx, ty, function(fixture)
-            local class = fixture:getUserData() and fixture:getUserData().collision_class
-            if class == "Wall" or class == "Door" or class == "Glass" then
-                hasObstacle = true
-                return 0
-            end
-            return 1
-        end)
+		
+		if self.x == tx and self.y == ty then
+			local hasObstacle = false
+		else
+			self.collider.world:rayCast(self.x, self.y, tx, ty, function(fixture)
+				local class = fixture:getUserData() and fixture:getUserData().collision_class
+				if class == "Wall" or class == "Door" or class == "Glass" then
+					hasObstacle = true
+					return 0
+				end
+				return 1
+			end)
+		end
 
         if hasObstacle then
             self.finalTarget = { x = tx, y = ty }
@@ -480,18 +516,13 @@ function Enemy:goToTrigger(dt)
 
             self.triggerReachedTime = nil
         else
-            self.collider:setLinearVelocity(0, 0)
-            self.legsAnimation.currentFrame = 1
+            self:stopMoving()
 
             self.triggerReachedTime = (self.triggerReachedTime or 0) + dt
 
             if self.triggerReachedTime >= settings.ENEMY_TRIGGER_TIME then
-                self.triggerPos = nil
-                self.triggerType = nil
-                self.triggerReachedTime = nil
-                self.step = 1
-                self.timer = 0
-                self.targetPos = nil
+                self:clearTrigger()
+				self:clearTarget()
             end
         end
 
@@ -524,37 +555,82 @@ function Enemy:goToTrigger(dt)
         self.pathStep = nil
 
     else
-        self.collider:setLinearVelocity(0, 0)
-        self.legsAnimation.currentFrame = 1
-        self.triggerPos = nil
-        self.triggerType = nil
-        self.triggerReachedTime = nil
-        self.step = 1
-        self.timer = 0
-        self.targetPos = nil
-        self.path = nil
-        self.pathStep = nil
+        self:stopMoving()
+		self:clearTrigger()
+		self:clearTarget()
     end
 end
 
-function Enemy:update(dt)
+function Enemy:checkHearing()
+	self:checkHearingBullet()
+	self:checkHearingPlayer()
+end
+
+function Enemy:checkWeapon(dt)
+	if self.weapon then
+		self.weapon:update(dt)
+		
+		if not self.weapon:checkWall(self, world) then
+			self.bodyPos = settings.BODY_POSES[self.weapon.name] or settings.BODY_POSES.pistol
+		else
+			self.bodyPos = settings.BODY_POSES.unarmed
+		end
+	end
+end
+
+function Enemy:clearTrigger()
+	self.triggerPos = nil
+	self.triggerType = nil
+	self.triggerReachedTime = nil
+	self.path = nil
+	self.pathStep = nil
+end
+
+function Enemy:clearTarget()
+	self.targetPos = nil
+	self.step = 1
+	self.timer = 0
+end
+
+function Enemy:stopMoving()
+	self.collider:setLinearVelocity(0, 0)
+	self.legsAnimation.currentFrame = 1
+end
+
+function Enemy:waitTrigger()
+	self:stopMoving()
+	self.triggerPos = {x = self.x, y = self.y}
+end
+
+function Enemy:update(dt, player, params)
     if self.collider:isDestroyed() then return end
 
     self.x, self.y = self.collider:getPosition()
-
-    self:checkHearing()
-    self:checkVision()
+	
+	self:checkWeapon(dt)
+	
+	if not player.collider:isDestroyed() then
+		self:checkHearing()
+		
+		if self:checkVision() and self.weapon then
+			return self:tryShoot(player, params.camera, params.bm, params.world)
+		end
+	end
 	
     if self.triggerPos then
-        return self:goToTrigger(dt)
+		if self.triggerType == "Player" and player.collider:isDestroyed() then
+			self:clearTrigger()
+			self:clearTarget()
+			return self:waitTrigger()
+		else
+			return self:goToTrigger(dt)
+		end
     end
 
     local current = self.behavior[self.step]
     if not current then
         if self.cycle then
-            self.step = 1
-            self.timer = 0
-            self.targetPos = nil
+			self:clearTarget()
             current = self.behavior[self.step]
         else
             return
@@ -630,6 +706,35 @@ function Enemy:setWeapon(weapon)
 		self.bodyPos = settings.BODY_POSES.unarmed
 	else
 		self.bodyPos = settings.BODY_POSES[weapon.name] or settings.BODY_POSES.pistol
+	end
+end
+
+function Enemy:setNewWeapon(name)
+	if name == nil then
+		self:setWeapon(nil)
+	else
+		self:setWeapon(self.wm:createWeapon(name, "enemy_" .. string.format("%02d", self.number)))
+	end
+end
+
+function Enemy:tryShoot(player, camera, bm, world)
+	if not self.weapon or not player then return end
+
+	if self.weapon:canShoot(self, world) then
+		self.collider:setLinearVelocity(0, 0)
+		self.legsAnimation.currentFrame = 1
+	
+		local px, py = player.collider:getPosition()
+		local ex, ey = self.collider:getPosition()
+
+		local dx, dy = px - ex, py - ey
+		self.rotation = math.atan2(dy, dx) + math.pi / 2
+
+		self.weapon:tryShoot(camera, bm, world, self)
+
+		if self.weapon.ammo == 0 then
+			self:setWeapon(nil)
+		end
 	end
 end
 
