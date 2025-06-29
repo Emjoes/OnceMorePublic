@@ -50,7 +50,7 @@ function Player:update(camera, world, dt)
 	if not self.collider:isDestroyed() then	
 		if self.collider:enter("Enemy") then
 			if options.video.shake == 1 then
-				camera:shake(6, 0.25, 144)
+				camera:shake(6, 0.25, options.video.fps)
 			end
 			return self.collider:destroy()
 		end

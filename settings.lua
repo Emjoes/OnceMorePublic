@@ -1,5 +1,5 @@
 return {
-	VERSION = "0.0.0.2",
+	VERSION = "0.0.0.3",
 
     SHOW_HITBOX = 0,
 	SHOW_AREAS = 0,

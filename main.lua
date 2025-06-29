@@ -6,7 +6,6 @@ local Camera = require "libraries.stalker_x"
 
 local Cursor = require "hud.cursor"
 local BulletManager = require "classes.bulletmanager"
-local LevelManager = require "classes.levelmanager"
 local WeaponManager = require "classes.weaponmanager"
 local settings = require "settings"
 
@@ -75,14 +74,19 @@ function love.load()
 	Gamestate.registerEvents()
 	Gamestate.switch(gamestates.level_01_01, params)
 	
+	local screenW, screenH = love.graphics.getDimensions()
+	canvas = love.graphics.newCanvas(screenW, screenH)
+	
 	originalDraw = love.draw
 
 	love.draw = function()
+		love.graphics.setCanvas(canvas)
+		love.graphics.clear()
+		
         originalDraw()
 
         local prevFont = love.graphics.getFont()
         love.graphics.setFont(fonts.pixel12)
-		
         love.graphics.setColor(1, 1, 1, 0.2)
 		
         love.graphics.print(love.timer.getFPS(), 10, 10)
@@ -91,9 +95,14 @@ function love.load()
 		local textWidth = fonts.pixel12:getWidth(buildText)
 		love.graphics.print(buildText, love.graphics.getWidth() - textWidth - 10, 10)
 		
+        love.graphics.setFont(prevFont)
         love.graphics.setColor(1, 1, 1)
 		
-        love.graphics.setFont(prevFont)
+		love.graphics.setCanvas()
+		
+		love.graphics.setBlendMode('alpha', 'premultiplied')
+		love.graphics.draw(canvas)
+		love.graphics.setBlendMode('alpha')
     end
 end
 

@@ -1,8 +1,8 @@
-local SceneManager = require "classes.scenemanager"
+local GameManager = require "classes.gamemanager"
 local Timer = require "libraries.hump.timer"
 local settings = require "settings"
 
-local scene = SceneManager:new()
+local scene = GameManager:new("scene")
 
 function scene:load()
 	
@@ -26,12 +26,7 @@ function scene:draw()
 	self.params.effect(function()
 		love.graphics.clear(settings.FILL_COLOR)
 		
-		if self.linesHeight > 0 then
-			love.graphics.setColor(0, 0, 0, 1)
-			love.graphics.rectangle("fill", 0, 0, love.graphics.getWidth(), self.linesHeight)
-			love.graphics.rectangle("fill", 0, love.graphics.getHeight() - self.linesHeight, love.graphics.getWidth(), self.linesHeight)
-			love.graphics.setColor(1, 1, 1, 1)
-		end
+		self:drawLines()
 		
 		local message = "ONCE MORE"
 		local font = self.params.fonts.pixel128

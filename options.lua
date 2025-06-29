@@ -12,7 +12,8 @@ local defaultSettings = {
         skip    = "space"
     },
     video = {
-        shake   = 1
+        shake   = 1,
+		fps     = 60
     }
 }
 

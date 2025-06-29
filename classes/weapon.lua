@@ -76,7 +76,7 @@ function Weapon:tryShoot(camera, bm, world, owner)
 	local startY = owner.y + offsetY
 
 	if options.video.shake == 1 and owner.name == "Player" then
-		camera:shake(3, 0.15, 144)
+		camera:shake(3, 0.15, options.video.fps)
 	end
 
 	bm:shoot(world, startX, startY, owner.rotation, owner.name)

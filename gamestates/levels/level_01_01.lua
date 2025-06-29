@@ -1,6 +1,6 @@
-local LevelManager = require "classes.levelmanager"
+local GameManager = require "classes.gamemanager"
 
-local level = LevelManager:new()
+local level = GameManager:new("level")
 
 function level:load()
 	self.nextState = self.params.gamestates.level_01_02
@@ -8,7 +8,7 @@ function level:load()
 	self:createLayout()
 	
 	self:createPlayer(3, 3)
-	self.player:setWeapon(self.params.wm:createWeapon("minigun"))
+	self.player:setWeapon(self.params.wm:createWeapon("pistol"))
 	
 	self:createEnemy(1, 8, 12, {
 		{"walk", 8, 20},

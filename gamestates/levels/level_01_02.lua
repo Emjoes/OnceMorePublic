@@ -1,6 +1,6 @@
-local LevelManager = require "classes.levelmanager"
+local GameManager = require "classes.gamemanager"
 
-local level = LevelManager:new()
+local level = GameManager:new("level")
 
 function level:load()
 	self.nextState = self.params.gamestates.scene_end
