@@ -101,9 +101,13 @@ function GameManager:defaultDraw(params)
 			
 			self:drawDown(self.params.camera)
 		
-			self.player:draw(self.params.camera)
+			self.player:drawLegs(self.params.camera)
 			
-			self:drawEnemies(self.params.camera)
+			self:drawEnemiesLegs(self.params.camera)
+		
+			self.player:drawBody(self.params.camera)
+			
+			self:drawEnemiesBodies(self.params.camera)
 			
 			self.params.bm:draw(self.params.camera)
 			
@@ -341,9 +345,15 @@ function GameManager:drawUp(camera)
 	camera:detach()
 end
 
-function GameManager:drawEnemies(camera)
+function GameManager:drawEnemiesLegs(camera)
     for _, enemy in ipairs(self.enemies) do
-        enemy:draw(self.params.camera)
+        enemy:drawLegs(self.params.camera)
+	end
+end
+
+function GameManager:drawEnemiesBodies(camera)
+    for _, enemy in ipairs(self.enemies) do
+        enemy:drawBody(self.params.camera)
 	end
 end
 

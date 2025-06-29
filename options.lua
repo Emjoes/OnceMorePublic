@@ -14,7 +14,12 @@ local defaultSettings = {
     video = {
         shake   = 1,
 		fps     = 60
-    }
+    },
+	audio = {
+		master  = 1,
+		music   = 1,
+		sound   = 1
+	}
 }
 
 local optionsFile = "options.json"

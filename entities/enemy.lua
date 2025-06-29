@@ -571,7 +571,7 @@ function Enemy:update(dt)
     end
 end
 
-function Enemy:draw(camera)
+function Enemy:drawLegs(camera)
     if self.collider:isDestroyed() then return end
 
     camera:attach()
@@ -584,6 +584,14 @@ function Enemy:draw(camera)
         self.scale, self.scale,
         self.width / 2, self.height / 2
     )
+
+    camera:detach()
+end
+
+function Enemy:drawBody(camera)
+    if self.collider:isDestroyed() then return end
+
+    camera:attach()
 
     love.graphics.draw(
         self.bodySheet.image,

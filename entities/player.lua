@@ -1,9 +1,10 @@
 local TileSheet = require "classes.tilesheet"
 local Weapon = require "classes.weapon"
 local SimpleAnimation = require "classes.simpleanimation"
+local am = require "classes.audiomanager"
+local hf = require "classes.helpfunctions"
 local settings = require "settings"
 local options = require "options"
-local hf = require "classes.helpfunctions"
 
 options.load()
 
@@ -52,6 +53,7 @@ function Player:update(camera, world, dt)
 			if options.video.shake == 1 then
 				camera:shake(6, 0.25, options.video.fps)
 			end
+			am:play("audio/sound/weapons/unarmed.wav")
 			return self.collider:destroy()
 		end
 	
@@ -102,7 +104,7 @@ function Player:update(camera, world, dt)
 	end
 end
 
-function Player:draw(camera)
+function Player:drawLegs(camera)
 	if not self.collider:isDestroyed() then
 		camera:attach()
 
@@ -114,6 +116,14 @@ function Player:draw(camera)
 			self.scale, self.scale,
 			self.width / 2, self.height / 2
 		)
+
+		camera:detach()
+	end
+end
+
+function Player:drawBody(camera)
+	if not self.collider:isDestroyed() then
+		camera:attach()
 		
 		love.graphics.draw(
 			self.bodySheet.image,

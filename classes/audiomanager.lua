@@ -1,0 +1,83 @@
+local options = require "options"
+
+options.load()
+
+local AudioManager = {}
+AudioManager.__index = AudioManager
+
+local musicCache = {}
+
+function AudioManager:getTypeFromPath(path)
+    local typeStart = path:match("^audio/(.-)/")
+    if typeStart == "music" then return "music" end
+    return "sound"
+end
+
+function AudioManager:calculateVolume(atype)
+    return options.audio.master * (atype == "music" and options.audio.music or options.audio.sound)
+end
+
+function AudioManager:get(path)
+    if not musicCache[path] then
+        local atype = self:getTypeFromPath(path)
+        local mode = atype == "music" and "stream" or "static"
+        
+        local success, source = pcall(love.audio.newSource, path, mode)
+        if not success or not source then
+            return nil
+        end
+
+        source:setVolume(self:calculateVolume(atype))
+        if atype == "music" then source:setLooping(true) end
+
+        musicCache[path] = { source = source, type = atype }
+    end
+    return musicCache[path]
+end
+
+function AudioManager:play(path, loop)
+    local entry = self:get(path)
+    if not entry then return end
+
+    local source = entry.source
+    local atype = entry.type
+	
+    if atype == "sound" then
+        local s = source:clone()
+        s:setVolume(self:calculateVolume(atype))
+        s:setLooping(loop or false)
+        s:play()
+    elseif atype == "music" then
+        source:setVolume(self:calculateVolume(atype))
+        if not source:isPlaying() then
+            source:setLooping(loop or false)
+            source:play()
+        end
+    end
+end
+
+function AudioManager:stop(path)
+    local entry = musicCache[path]
+    if entry and entry.type == "music" then
+        entry.source:stop()
+    end
+end
+
+function AudioManager:updateVolumes()
+    for _, entry in pairs(musicCache) do
+        entry.source:setVolume(self:calculateVolume(entry.type))
+    end
+end
+
+function AudioManager:setVolume(type, value)
+    if options.audio[type] ~= nil then
+        options.audio[type] = value
+        self:updateVolumes()
+    end
+end
+
+function AudioManager:getVolume(type)
+    return options.audio[type]
+end
+
+return setmetatable({}, AudioManager)

@@ -7,6 +7,7 @@ local Camera = require "libraries.stalker_x"
 local Cursor = require "hud.cursor"
 local BulletManager = require "classes.bulletmanager"
 local WeaponManager = require "classes.weaponmanager"
+local am = require "classes.audiomanager"
 local settings = require "settings"
 
 local camera, cursor, bm, player, level, fonts, gamestates
@@ -71,6 +72,8 @@ function love.load()
 		fonts = fonts
 	}
 	
+	am:play("audio/music/levels/level_01.wav", true)
+
 	Gamestate.registerEvents()
 	Gamestate.switch(gamestates.level_01_01, params)
 	
