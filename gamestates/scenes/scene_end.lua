@@ -20,7 +20,7 @@ end
 
 function scene:draw()
 	self.params.effect(function()
-		love.graphics.clear(97 / 255, 79 / 255, 143 / 255, 1)
+		love.graphics.clear(settings.FILL_COLOR)
 		
 		if self.linesHeight > 0 then
 			love.graphics.setColor(0, 0, 0, 1)

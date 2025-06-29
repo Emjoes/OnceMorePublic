@@ -11,6 +11,7 @@ function WeaponManager:new()
 
     self.weaponPresets = {
         pistol = {0.4, false, 24, -2, -22},
+        minigun = {0.025, true, 999, -2, -22},
     }
 
     return self

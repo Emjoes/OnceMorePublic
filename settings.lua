@@ -1,9 +1,11 @@
 return {
-	VERSION = "0.0.0.1",
+	VERSION = "0.0.0.2",
 
     SHOW_HITBOX = 0,
 	SHOW_AREAS = 0,
 	SHOW_PATHFIND = 0,
+	
+	FILL_COLOR = {165 / 255, 65 / 255, 73 / 255, 1},
 
     ZOOM = 6,
 

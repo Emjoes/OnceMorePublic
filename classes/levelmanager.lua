@@ -114,9 +114,11 @@ function LevelManager:createPlayer(r, c)
 end
 
 function LevelManager:setLastWeaponToPlayer()
-	local weapon = self.params.wm:createWeapon(self.params.lastWeapon.name)
-	weapon.ammo = self.params.lastWeapon.ammo
-	self.player:setWeapon(weapon)
+	if self.params.lastWeapon then
+		local weapon = self.params.wm:createWeapon(self.params.lastWeapon.name)
+		weapon.ammo = self.params.lastWeapon.ammo
+		self.player:setWeapon(weapon)
+	end
 end
 
 function LevelManager:createEnemy(image, r, c, behavior)
@@ -150,7 +152,7 @@ function LevelManager:createDoor(pos, r, c, direction)
     local tileWidth = self.tileset.tileWidth
     local tileHeight = self.tileset.tileHeight
 
-    local door = Door:new(self.params.world, self.tileset, quad, r, c, direction)
+    local door = Door:new(self.params.world, self.tileset, quad, r - 1, c - 1, direction)
     table.insert(self.doors, door)
 end
 
@@ -262,7 +264,7 @@ end
 
 function LevelManager:defaultDraw(params)
 	self.params.effect(function()
-		love.graphics.clear(97 / 255, 79 / 255, 143 / 255, 1)
+		love.graphics.clear(settings.FILL_COLOR)
 		
 		self:drawDown(self.params.camera)
 	
@@ -323,6 +325,8 @@ function LevelManager:defaultLeave()
             door.anchor:destroy()
         end
     end
+	
+	self.params.bm:destroy()
 	
 	self.exitCollider:destroy()
 	

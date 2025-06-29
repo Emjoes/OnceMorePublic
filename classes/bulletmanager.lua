@@ -83,5 +83,14 @@ function BulletManager:shoot(world, fromX, fromY, angle, owner)
     table.insert(self.bullets, collider)
 end
 
+function BulletManager:destroy()
+	for i = #self.bullets, 1, -1 do
+        local collider = self.bullets[i]
+        if not collider:isDestroyed() then
+			collider:destroy()
+        end
+		table.remove(self.bullets, i)
+	end
+end
 
 return BulletManager
