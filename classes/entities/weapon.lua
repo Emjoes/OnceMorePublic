@@ -117,6 +117,9 @@ function Weapon:pick(owner)
 	self.dropX = nil
 	self.dropY = nil
 	
+	self.offsetX = self.wm.weaponShifts[owner.number][self.name][1]
+	self.offsetY = self.wm.weaponShifts[owner.number][self.name][2]
+	
 	for i = #self.wm.droppedWeapons, 1, -1 do
         if self.wm.droppedWeapons[i] == self then
             table.remove(self.wm.droppedWeapons, i)
