@@ -1,11 +1,12 @@
 local am = require "classes.managers.audiomanager"
+local bm = require "classes.managers.bulletmanager"
 
 local options = require "config.options"
 
 local Weapon = {}
 Weapon.__index = Weapon
 
-function Weapon:new(name, fireDelay, isAutomatic, ammo, offsetX, offsetY)
+function Weapon:new(name, fireDelay, isAutomatic, ammo, offsetX, offsetY, owner, wm)
     local self = setmetatable({}, Weapon)
 
     self.name = name
@@ -15,6 +16,8 @@ function Weapon:new(name, fireDelay, isAutomatic, ammo, offsetX, offsetY)
 	self.maxAmmo = ammo
 	self.offsetX = offsetX or 0
 	self.offsetY = offsetY or 0
+	self.owner = owner
+	self.wm = wm
 
     self.cooldown = 0
 
@@ -27,22 +30,22 @@ function Weapon:update(dt)
     end
 end
 
-function Weapon:canShoot(owner, world)
+function Weapon:canShoot(world)
 	if self.cooldown > 0 or self.ammo <= 0 then
 		return false
 	end
 
-	return not self:checkWall(owner, world)
+	return not self:checkWall(world)
 end
 
-function Weapon:checkWall(owner, world)
-	local cosR = math.cos(owner.rotation)
-	local sinR = math.sin(owner.rotation)
+function Weapon:checkWall(world)
+	local cosR = math.cos(self.owner.rotation)
+	local sinR = math.sin(self.owner.rotation)
 	local offsetX = self.offsetX * cosR - self.offsetY * sinR
 	local offsetY = self.offsetX * sinR + self.offsetY * cosR
 
-	local startX = owner.x
-	local startY = owner.y
+	local startX = self.owner.x
+	local startY = self.owner.y
 	local endX = startX + offsetX
 	local endY = startY + offsetY
 
@@ -61,27 +64,93 @@ function Weapon:checkWall(owner, world)
 	return hit
 end
 
-function Weapon:tryShoot(camera, bm, world, owner)
-	if not self:canShoot(owner, world) then return end
+function Weapon:tryShoot(camera, world)
+	if not self:canShoot(world) then return end
 	
 	self.cooldown = self.fireDelay
 	self.ammo = self.ammo - 1
 
-	local cosR = math.cos(owner.rotation)
-	local sinR = math.sin(owner.rotation)
+	local cosR = math.cos(self.owner.rotation)
+	local sinR = math.sin(self.owner.rotation)
 	local offsetX = self.offsetX * cosR - self.offsetY * sinR
 	local offsetY = self.offsetX * sinR + self.offsetY * cosR
 
-	local startX = owner.x + offsetX
-	local startY = owner.y + offsetY
+	local startX = self.owner.x + offsetX
+	local startY = self.owner.y + offsetY
 
-	if options.video.shake == 1 and owner.name == "Player" then
+	if options.video.shake == 1 and self.owner.name == "Player" then
 		camera:shake(3, 0.15, options.video.fps)
 	end
 	
 	am:play("assets/sfx/sounds/weapons/" .. self.name .. ".wav")
 
-	bm:shoot(world, startX, startY, owner.rotation, owner.name)
+	bm:shoot(world, startX, startY, self.owner.rotation, self.owner.name)
+end
+
+function Weapon:drop()
+    if not self.owner then return end
+
+	if self.owner:isAlive() then
+		am:play("assets/sfx/sounds/weapons/drop.wav")
+	end
+	
+    self.dropX = self.owner.x
+    self.dropY = self.owner.y
+
+    self.owner.weapon = nil
+    self.owner = nil
+
+	table.insert(self.wm.droppedWeapons, self)
+end
+
+function Weapon:pick(owner)
+    if not self.dropX or not self.dropY then return false end
+	
+	am:play("assets/sfx/sounds/weapons/pick.wav")
+	
+	if owner.weapon then
+		owner.weapon:drop()
+	end
+
+	owner:setWeapon(self)
+
+	self.dropX = nil
+	self.dropY = nil
+	
+	for i = #self.wm.droppedWeapons, 1, -1 do
+        if self.wm.droppedWeapons[i] == self then
+            table.remove(self.wm.droppedWeapons, i)
+            break
+        end
+    end
+end
+
+function Weapon:drawDropped(camera)
+    if not self.dropX or not self.dropY then return end
+
+    camera:attach()
+	
+	local row = self.wm.weaponIcons[self.name][1]
+	local col = self.wm.weaponIcons[self.name][2]
+	
+	if self.wm.weaponSheet.tiles[row] == nil or self.wm.weaponSheet.tiles[row][col] == nil then
+		row = 1
+		col = 1
+	end
+
+    local quad = self.wm.weaponSheet.tiles[row][col]
+    love.graphics.draw(
+        self.wm.weaponSheet.image,
+        quad,
+        self.dropX,
+        self.dropY,
+        0,
+        0.25, 0.25,
+        self.wm.weaponSheet.tileWidth / 2,
+        self.wm.weaponSheet.tileHeight / 2
+    )
+	
+    camera:detach()
 end
 
 return Weapon

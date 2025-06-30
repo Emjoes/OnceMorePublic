@@ -6,14 +6,14 @@ local Camera = require "libraries.stalker_x"
 
 local Cursor = require "classes.entities.cursor"
 
-local BulletManager = require "classes.managers.bulletmanager"
-local WeaponManager = require "classes.managers.weaponmanager"
 local am = require "classes.managers.audiomanager"
+local bm = require "classes.managers.bulletmanager"
+local wm = require "classes.managers.weaponmanager"
 
 local settings = require "config.settings"
 local options = require "config.options"
 
-local camera, cursor, bm, player, level, fonts, gamestates
+local camera, cursor, player, fonts, gamestates
 
 options.load()
 options.reset()
@@ -45,8 +45,8 @@ function love.load()
 	world:addCollisionClass("Anchor", { ignores = { "Wall", "Exit" } })
 	world:addCollisionClass("Player", { ignores = { "Anchor", "Exit" } })
 	world:addCollisionClass("Door", { ignores = { "Wall", "Anchor", "Door", "Exit" } })
-	world:addCollisionClass("Enemy", { ignores = { "Anchor", "Player", "Enemy", "Door", "Exit" } })
 	world:addCollisionClass("Glass", { ignores = { "Exit" } })
+	world:addCollisionClass("Enemy", { ignores = { "Anchor", "Player", "Enemy", "Wall", "Glass", "Door", "Exit" } })
 	world:addCollisionClass("Bullet_Player", { ignores = { "Player", "Bullet_Player", "Anchor", "Exit" } })
 	world:addCollisionClass("Bullet_Enemy", { ignores = { "Player", "Enemy", "Bullet_Player", "Bullet_Enemy", "Anchor", "Exit" } })
 
@@ -62,18 +62,13 @@ function love.load()
     camera.scale = settings.ZOOM
 	camera.draw_deadzone = settings.SHOW_AREAS == 1
 	
-	wm = WeaponManager:new()
-	bm = BulletManager:new()
-	
     cursor = Cursor:new()
 	
 	params = {
-		camera = camera, 
-		bm = bm, 
+		camera = camera,
 		world = world, 
 		cursor = cursor, 
 		effect = effect,
-		wm = wm,
 		gamestates = gamestates,
 		fonts = fonts
 	}

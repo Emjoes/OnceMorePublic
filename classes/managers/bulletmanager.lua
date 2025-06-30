@@ -1,15 +1,9 @@
 local settings = require "config.settings"
 
-local BulletManager = {}
+local BulletManager = {
+    bullets = {}
+}
 BulletManager.__index = BulletManager
-
-function BulletManager:new()
-    local self = setmetatable({}, BulletManager)
-
-    self.bullets = {}
-
-    return self
-end
 
 function BulletManager:update(dt)
     for i = #self.bullets, 1, -1 do
@@ -28,16 +22,12 @@ function BulletManager:update(dt)
             else
                 if collider:enter("Enemy") and collider.collision_class == "Bullet_Player" then
                     local data = collider:getEnterCollisionData("Enemy")
-					if not data.collider:isDestroyed() then
-						data.collider:destroy()
-					end
+					data.collider.owner:kill()
                     collider:destroy()
                     table.remove(self.bullets, i)
 				elseif collider:enter("Player") and collider.collision_class == "Bullet_Enemy" then
                     local data = collider:getEnterCollisionData("Player")
-					if not data.collider:isDestroyed() then
-						data.collider:destroy()
-					end
+					data.collider.owner:kill()
                     collider:destroy()
                     table.remove(self.bullets, i)
 				elseif collider:enter("Bullet_Enemy") and collider.collision_class == "Bullet_Player" then	

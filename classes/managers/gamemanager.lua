@@ -9,6 +9,9 @@ local TileSheet = require "classes.helpers.tilesheet"
 local TileLayer = require "classes.helpers.tilelayer"
 local SimpleAnimation = require "classes.helpers.simpleanimation"
 
+local bm = require "classes.managers.bulletmanager"
+local wm = require "classes.managers.weaponmanager"
+
 local settings = require "config.settings"
 local options = require "config.options"
 
@@ -52,19 +55,19 @@ end
 
 function GameManager:defaultUpdate(dt, params)
 	if self.state == "level" then
-		if self.player.collider:isDestroyed() and love.keyboard.isDown(options.controls.restart) then
+		if self.player:isKilled() and love.keyboard.isDown(options.controls.restart) then
 			return self:switchToRestart()
 		end
 
 		if love.mouse.isDown(1) then
-			if not self.player.collider:isDestroyed() and self.player.weapon and self.player.weapon.isAutomatic then
-				self.player:tryShoot(self.params.camera, self.params.bm, self.params.world)
+			if self.player:isAlive() and self.player.weapon and self.player.weapon.isAutomatic then
+				self.player:tryShoot(self.params.camera, self.params.world)
 			end
 		end
 
 		for i = #self.enemies, 1, -1 do
 			local enemy = self.enemies[i]
-			if enemy.collider:isDestroyed() then
+			if enemy:isKilled() then
 				table.remove(self.enemies, i)
 			else
 				enemy:update(dt, self.player, self.params)
@@ -85,7 +88,7 @@ function GameManager:defaultUpdate(dt, params)
 		
 		self.player:update(self.params.camera, self.params.world, dt)
 		
-		self.params.bm:update(dt)
+		bm:update(dt)
 		
 		self.params.camera:update(dt)
 		self.params.camera:follow(self.player.x, self.player.y)
@@ -102,7 +105,9 @@ function GameManager:defaultDraw(params)
 			love.graphics.clear(settings.FILL_COLOR)
 			
 			self:drawDown(self.params.camera)
-		
+			
+			wm:drawDroppedWeapons(self.params.camera)
+			
 			self.player:drawLegs(self.params.camera)
 			
 			self:drawEnemiesLegs(self.params.camera)
@@ -111,7 +116,7 @@ function GameManager:defaultDraw(params)
 			
 			self:drawEnemiesBodies(self.params.camera)
 			
-			self.params.bm:draw(self.params.camera)
+			bm:draw(self.params.camera)
 			
 			self:drawDoors(self.params.camera)
 			
@@ -119,9 +124,9 @@ function GameManager:defaultDraw(params)
 			
 			self:drawExit(self.params.camera)
 			
-			self.player:drawAmmo(self.params.wm)
+			self.player:drawAmmo()
 			
-			if self.player.collider:isDestroyed() then
+			if self.player:isKilled() then
 				self.player:drawRestartText(self.params.fonts)
 			end
 			
@@ -144,11 +149,7 @@ end
 
 function GameManager:defaultMousepressed(x, y, button)
 	if self.state == "level" then
-		if button == 1 then
-			if not self.player.collider:isDestroyed() and self.player.weapon and self.player.weapon.isAutomatic == false then
-				self.player:tryShoot(self.params.camera, self.params.bm, self.params.world)
-			end
-		end
+		self.player:mousepressed(x, y, button, self.params)
 	end
 end
 
@@ -176,7 +177,7 @@ function GameManager:defaultLeave()
 		end
 		
 		for _, enemy in ipairs(self.enemies) do
-			if enemy.collider and not enemy.collider:isDestroyed() then
+			if enemy.collider and enemy:isAlive() then
 				enemy.collider:destroy()
 			end
 		end
@@ -191,13 +192,15 @@ function GameManager:defaultLeave()
 			end
 		end
 		
-		self.params.bm:destroy()
+		bm:destroy()
 		
 		self.exitCollider:destroy()
 		
-		if not self.player.collider:isDestroyed() then
+		if self.player:isAlive() then
 			self.player.collider:destroy()
 		end
+		
+		wm.droppedWeapons = {}
 	end
 	
 	self:reset()
@@ -286,7 +289,7 @@ end
 
 function GameManager:setLastWeaponToPlayer()
 	if self.params.lastWeapon then
-		local weapon = self.params.wm:createWeapon(self.params.lastWeapon.name, "player_01")
+		local weapon = wm:createWeapon(self.params.lastWeapon.name, self.player)
 		weapon.ammo = self.params.lastWeapon.ammo
 		self.player:setWeapon(weapon)
 	end
@@ -388,7 +391,7 @@ end
 function GameManager:debugdraw()
 	self.params.world:draw(0.4, self.params.camera, settings.SHOW_HITBOX == 1, settings.SHOW_AREAS == 1)
 	for _, enemy in ipairs(self.enemies) do
-		if settings.SHOW_AREAS == 1 and not self.player.collider:isDestroyed() then
+		if settings.SHOW_AREAS == 1 and self.player:isAlive() then
 			enemy:drawVisionCone(self.params.camera)
 		end
 		if settings.SHOW_PATHFIND == 1 and enemy.debugRays then

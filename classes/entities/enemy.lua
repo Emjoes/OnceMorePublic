@@ -1,7 +1,7 @@
 local TileSheet = require "classes.helpers.tilesheet"
 local SimpleAnimation = require "classes.helpers.simpleanimation"
 
-local WeaponManager = require "classes.managers.weaponmanager"
+local wm = require "classes.managers.weaponmanager"
 
 local settings = require "config.settings"
 
@@ -11,8 +11,6 @@ Enemy.__index = Enemy
 function Enemy:new(world, number, r, c, map, behavior, cycle, rotation, tileWidth, tileHeight)
     local self = setmetatable({}, Enemy)
 	
-	self.wm = WeaponManager:new()
-	
     self.width = 64
     self.height = 64
 	
@@ -21,11 +19,11 @@ function Enemy:new(world, number, r, c, map, behavior, cycle, rotation, tileWidt
 	self.frameDurationWalk = 0.07
 	
 	self.name = "Enemy"
+	self.number = "enemy_" .. string.format("%02d", number)
 	self.imagesPath = "assets/gfx/imgs/entities/enemies/"
-	self.number = number
 
-	self.legsAnimation = SimpleAnimation:new(self.imagesPath .. "enemy_" .. string.format("%02d", number) .. "_legs.png", self.frameDurationWalk, self.width, self.height)
-	self.bodySheet = TileSheet:new(self.imagesPath .. "enemy_" .. string.format("%02d", number) .. "_bodies.png", self.width, self.height)
+	self.legsAnimation = SimpleAnimation:new(self.imagesPath .. self.number .. "_legs.png", self.frameDurationWalk, self.width, self.height)
+	self.bodySheet = TileSheet:new(self.imagesPath .. self.number .. "_bodies.png", self.width, self.height)
 
 	self.bodyPos = settings.BODY_POSES.unarmed
 	
@@ -49,6 +47,7 @@ function Enemy:new(world, number, r, c, map, behavior, cycle, rotation, tileWidt
     self.collider:setType("dynamic")
     self.collider:setMass(0.5)
     self.collider:setGravityScale(0)
+	self.collider.owner = self
 
     self.behavior = behavior or {}
     self.cycle = cycle or true
@@ -259,7 +258,7 @@ function Enemy:makeWalk(current)
         local dist = math.sqrt(dx * dx + dy * dy)
 
         if dist < 1 then
-            self.collider:setLinearVelocity(0, 0)
+			self:stopMoving()
             self.pathStep = self.pathStep + 1
         else
             local speed = current[4] or settings.ENEMY_WALK_SPEED
@@ -306,15 +305,20 @@ function Enemy:makeTurn(current, dt)
 end
 
 function Enemy:makeStay(current, dt)
+    if current[2] == -1 then
+        self:stopMoving()
+        return
+    end
+
     self.timer = self.timer + dt
-    
-	self:stopMoving()
-	
+    self:stopMoving()
+
     if self.timer >= current[2] then
         self.timer = 0
         self.step = self.step + 1
     end
 end
+
 
 function Enemy:checkHearingBullet()
 	local x, y = self.collider:getPosition()
@@ -420,7 +424,7 @@ function Enemy:checkVision()
 				if col.collision_class == "Player" then
 					closestPlayer = { x = cx, y = cy }
 					break
-				elseif col.collision_class == "Bullet_Player" and not closestPlayer then
+				elseif col.collision_class == "Bullet_Player" and not closestPlayer and col ~= self.lastHeardBullet then
 					closestBullet = { x = cx, y = cy, col = col }
 				end
 			end
@@ -450,7 +454,7 @@ function Enemy:checkVision()
 end
 
 function Enemy:drawVisionCone(camera)
-	if not self.collider:isDestroyed() then
+	if self:isAlive() then
 		camera:attach()
 		
 		local x, y = self.collider:getPosition()
@@ -570,7 +574,7 @@ function Enemy:checkWeapon(dt)
 	if self.weapon then
 		self.weapon:update(dt)
 		
-		if not self.weapon:checkWall(self, world) then
+		if not self.weapon:checkWall(world) then
 			self.bodyPos = settings.BODY_POSES[self.weapon.name] or settings.BODY_POSES.pistol
 		else
 			self.bodyPos = settings.BODY_POSES.unarmed
@@ -603,83 +607,81 @@ function Enemy:waitTrigger()
 end
 
 function Enemy:update(dt, player, params)
-    if self.collider:isDestroyed() then return end
-
-    self.x, self.y = self.collider:getPosition()
-	
-	self:checkWeapon(dt)
-	
-	if not player.collider:isDestroyed() then
+    if self:isAlive() then
+		self.x, self.y = self.collider:getPosition()
+		
+		self:checkWeapon(dt)
+		
 		self:checkHearing()
 		
 		if self:checkVision() and self.weapon then
-			return self:tryShoot(player, params.camera, params.bm, params.world)
+			return self:tryShoot(player, params.camera, params.world)
+		end
+		
+		if self.triggerPos then
+			if self.triggerType == "Player" and player:isKilled() then
+				self:clearTrigger()
+				self:clearTarget()
+				return self:waitTrigger()
+			else
+				return self:goToTrigger(dt)
+			end
+		end
+
+		local current = self.behavior[self.step]
+		if not current then
+			if self.cycle then
+				self:clearTarget()
+				current = self.behavior[self.step]
+			else
+				return
+			end
+		end
+
+		local action = current[1]
+
+		if action == "stay" then
+			self:makeStay(current, dt)
+		elseif action == "turn" then
+			self:makeTurn(current, dt)
+		elseif action == "walk" then
+			self:makeWalk(current)
 		end
 	end
-	
-    if self.triggerPos then
-		if self.triggerType == "Player" and player.collider:isDestroyed() then
-			self:clearTrigger()
-			self:clearTarget()
-			return self:waitTrigger()
-		else
-			return self:goToTrigger(dt)
-		end
-    end
-
-    local current = self.behavior[self.step]
-    if not current then
-        if self.cycle then
-			self:clearTarget()
-            current = self.behavior[self.step]
-        else
-            return
-        end
-    end
-
-    local action = current[1]
-
-    if action == "stay" then
-        self:makeStay(current, dt)
-    elseif action == "turn" then
-        self:makeTurn(current, dt)
-    elseif action == "walk" then
-        self:makeWalk(current)
-    end
 end
 
 function Enemy:drawLegs(camera)
-    if self.collider:isDestroyed() then return end
+    if self:isAlive() then
+		camera:attach()
 
-    camera:attach()
+		love.graphics.draw(
+			self.legsAnimation.sheet.image,
+			self.legsAnimation.frames[self.legsAnimation.currentFrame],
+			self.x, self.y,
+			self.legsRotation,
+			self.scale, self.scale,
+			self.width / 2, self.height / 2
+		)
 
-    love.graphics.draw(
-        self.legsAnimation.sheet.image,
-        self.legsAnimation.frames[self.legsAnimation.currentFrame],
-        self.x, self.y,
-        self.legsRotation,
-        self.scale, self.scale,
-        self.width / 2, self.height / 2
-    )
-
-    camera:detach()
+		camera:detach()
+	end
 end
 
 function Enemy:drawBody(camera)
-    if self.collider:isDestroyed() then return end
+    if self:isAlive() then
+		camera:attach()
 
-    camera:attach()
+		love.graphics.draw(
+			self.bodySheet.image,
+			self.bodySheet.tiles[self.bodyPos[1]][self.bodyPos[2]],
+			self.x, self.y,
+			self.rotation,
+			self.scale, self.scale,
+			self.width / 2, self.height / 2
+		)
 
-    love.graphics.draw(
-        self.bodySheet.image,
-        self.bodySheet.tiles[self.bodyPos[1]][self.bodyPos[2]],
-        self.x, self.y,
-        self.rotation,
-        self.scale, self.scale,
-        self.width / 2, self.height / 2
-    )
-
-    camera:detach()
+		camera:detach()
+	end
 end
 
 function Enemy:drawPathfind(camera)
@@ -705,6 +707,7 @@ function Enemy:setWeapon(weapon)
 	if weapon == nil then
 		self.bodyPos = settings.BODY_POSES.unarmed
 	else
+		weapon.owner = self
 		self.bodyPos = settings.BODY_POSES[weapon.name] or settings.BODY_POSES.pistol
 	end
 end
@@ -713,14 +716,14 @@ function Enemy:setNewWeapon(name)
 	if name == nil then
 		self:setWeapon(nil)
 	else
-		self:setWeapon(self.wm:createWeapon(name, "enemy_" .. string.format("%02d", self.number)))
+		self:setWeapon(wm:createWeapon(name, self))
 	end
 end
 
-function Enemy:tryShoot(player, camera, bm, world)
+function Enemy:tryShoot(player, camera, world)
 	if not self.weapon or not player then return end
 
-	if self.weapon:canShoot(self, world) then
+	if self.weapon:canShoot(world) then
 		self.collider:setLinearVelocity(0, 0)
 		self.legsAnimation.currentFrame = 1
 	
@@ -730,12 +733,28 @@ function Enemy:tryShoot(player, camera, bm, world)
 		local dx, dy = px - ex, py - ey
 		self.rotation = math.atan2(dy, dx) + math.pi / 2
 
-		self.weapon:tryShoot(camera, bm, world, self)
+		self.weapon:tryShoot(camera, world)
 
 		if self.weapon.ammo == 0 then
+			self.weapon:drop()
 			self:setWeapon(nil)
 		end
 	end
+end
+
+function Enemy:kill()
+	self.collider:destroy()
+	if self.weapon then
+		self.weapon:drop()
+	end
+end
+
+function Enemy:isAlive()
+	return not self.collider:isDestroyed()
+end
+
+function Enemy:isKilled()
+	return self.collider:isDestroyed()
 end
 
 return Enemy

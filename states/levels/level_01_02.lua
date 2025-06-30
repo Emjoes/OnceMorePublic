@@ -35,21 +35,25 @@ function level:load()
 	self:createEnemy(1, 9.5, 13, {
 		{"walk", 9.5, 13},
 		{"turn", 90},
+		{"stay", -1},
 	}):setNewWeapon("pistol")
 	
 	self:createEnemy(1, 13.5, 13, {
 		{"walk", 13.5, 13},
 		{"turn", 90},
+		{"stay", -1},
 	}):setNewWeapon("pistol")
 	
 	self:createEnemy(1, 2.5, 8.5, {
 		{"walk", 2.5, 8.5},
 		{"turn", 180},
+		{"stay", -1},
 	})
 	
 	self:createEnemy(1, 2.5, 10.5, {
 		{"walk", 2.5, 10.5},
 		{"turn", 180},
+		{"stay", -1},
 	})
 	
 	self:setExitPos(-1, 9.5)

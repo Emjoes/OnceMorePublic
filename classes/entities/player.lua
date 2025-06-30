@@ -4,8 +4,8 @@ local TileSheet = require "classes.helpers.tilesheet"
 local SimpleAnimation = require "classes.helpers.simpleanimation"
 local hf = require "classes.helpers.helpfunctions"
 
-local WeaponManager = require "classes.managers.weaponmanager"
 local am = require "classes.managers.audiomanager"
+local wm = require "classes.managers.weaponmanager"
 
 local settings = require "config.settings"
 local options = require "config.options"
@@ -16,8 +16,6 @@ Player.__index = Player
 function Player:new(world, x, y)
     local self = setmetatable({}, Player)
 	
-	self.wm = WeaponManager:new()
-	
     self.width = 64
     self.height = 64
 	
@@ -26,10 +24,11 @@ function Player:new(world, x, y)
 	self.frameDurationWalk = 0.04
 	
 	self.name = "Player"
+	self.number = "player_01"
 	self.imagesPath = "assets/gfx/imgs/entities/players/"
     
-	self.legsAnimation = SimpleAnimation:new(self.imagesPath .. "player_01_legs.png", self.frameDurationWalk, self.width, self.height)
-    self.bodySheet = TileSheet:new(self.imagesPath .. "player_01_bodies.png", self.width, self.height)
+	self.legsAnimation = SimpleAnimation:new(self.imagesPath .. self.number .. "_legs.png", self.frameDurationWalk, self.width, self.height)
+    self.bodySheet = TileSheet:new(self.imagesPath .. self.number .. "_bodies.png", self.width, self.height)
 	
 	self.bodyPos = settings.BODY_POSES.unarmed
 
@@ -44,6 +43,7 @@ function Player:new(world, x, y)
     self.collider:setType("dynamic")
     self.collider:setMass(0.3)
     self.collider:setGravityScale(0)
+	self.collider.owner = self
 
     self.weapon = nil
 
@@ -51,13 +51,15 @@ function Player:new(world, x, y)
 end
 
 function Player:update(camera, world, dt)
-	if not self.collider:isDestroyed() then	
+	if self:isAlive() then	
+		self.x, self.y = self.collider:getPosition()
+		
 		if self.collider:enter("Enemy") then
 			if options.video.shake == 1 then
 				camera:shake(6, 0.25, options.video.fps)
 			end
 			am:play("assets/sfx/sounds/weapons/unarmed.wav")
-			return self.collider:destroy()
+			return self:kill()
 		end
 	
 		local moveX, moveY = 0, 0
@@ -85,26 +87,16 @@ function Player:update(camera, world, dt)
 		local vx, vy = moveX * speed, moveY * speed
 		self.collider:setLinearVelocity(vx, vy)
 
-		self.x, self.y = self.collider:getPosition()
-
 		local mx, my = love.mouse.getPosition()
 		local worldX, worldY = camera:toWorldCoords(mx, my)
 		self.rotation = math.atan2(worldY - self.y, worldX - self.x) + math.pi / 2
 		
-		if self.weapon then
-			self.weapon:update(dt)
-			
-			if not self.weapon:checkWall(self, world) then
-				self.bodyPos = settings.BODY_POSES[self.weapon.name] or settings.BODY_POSES.pistol
-			else
-				self.bodyPos = settings.BODY_POSES.unarmed
-			end
-		end
+		self:checkWeapon(dt)
 	end
 end
 
 function Player:drawLegs(camera)
-	if not self.collider:isDestroyed() then
+	if self:isAlive() then
 		camera:attach()
 
 		love.graphics.draw(
@@ -121,7 +113,7 @@ function Player:drawLegs(camera)
 end
 
 function Player:drawBody(camera)
-	if not self.collider:isDestroyed() then
+	if self:isAlive() then
 		camera:attach()
 		
 		love.graphics.draw(
@@ -137,11 +129,24 @@ function Player:drawBody(camera)
 	end
 end
 
+function Player:checkWeapon(dt)
+	if self.weapon then
+		self.weapon:update(dt)
+		
+		if not self.weapon:checkWall(world) then
+			self.bodyPos = settings.BODY_POSES[self.weapon.name] or settings.BODY_POSES.pistol
+		else
+			self.bodyPos = settings.BODY_POSES.unarmed
+		end
+	end
+end
+
 function Player:setWeapon(weapon)
 	self.weapon = weapon
 	if weapon == nil then
 		self.bodyPos = settings.BODY_POSES.unarmed
 	else
+		weapon.owner = self
 		self.bodyPos = settings.BODY_POSES[weapon.name] or settings.BODY_POSES.pistol
 	end
 end
@@ -150,34 +155,20 @@ function Player:setNewWeapon(name)
 	if name == nil then
 		self:setWeapon(nil)
 	else
-		self:setWeapon(self.wm:createWeapon(name, "player_01"))
+		self:setWeapon(wm:createWeapon(name, self))
 	end
 end
 
-function Player:tryShoot(camera, bm, world)
+function Player:tryShoot(camera, world)
 	if self.weapon then
-		self.weapon:tryShoot(camera, bm, world, self)
-		if self.weapon.ammo == 0 then
-			self:setWeapon(nil)
-		end
+		self.weapon:tryShoot(camera, world)
 	end
 end
 
-function Player:drawAmmo(wm)
+function Player:drawAmmo()
 	if self.weapon then
-		local i = 1
-		for k, v in pairs(wm.weaponPresets) do
-			if k == self.weapon.name then
-				break
-			end
-			i = i + 1
-		end
-		
-		local framesPerRow = #wm.weaponSheet.tiles[1]
-		local frameIndex = i
-
-		local row = math.floor((frameIndex - 1) / framesPerRow) + 1
-		local col = (frameIndex - 1) % framesPerRow + 1
+		local row = wm.weaponIcons[self.weapon.name][1]
+		local col = wm.weaponIcons[self.weapon.name][2]
 		
 		if wm.weaponSheet.tiles[row] == nil or wm.weaponSheet.tiles[row][col] == nil then
 			row = 1
@@ -235,6 +226,55 @@ function Player:drawRestartText(fonts)
 	)
 	
 	love.graphics.setFont(prevFont)
+end
+
+function Player:mousepressed(x, y, button, params)
+	if self:isAlive() then
+		if button == 1 then
+			if self:isAlive() and self.weapon and self.weapon.isAutomatic == false then
+				self:tryShoot(params.camera, params.world)
+			end
+		elseif button == 2 then
+			local closestWeapon = nil
+			local minDistSq = math.huge
+			local pickRadius = settings.PLAYER_PICK_WEAPON_RADIUS 
+
+			for _, weapon in ipairs(wm.droppedWeapons) do
+				if weapon.dropX and weapon.dropY then
+					local dx = self.x - weapon.dropX
+					local dy = self.y - weapon.dropY
+					local distSq = dx * dx + dy * dy
+
+					if distSq < pickRadius * pickRadius and distSq < minDistSq then
+						minDistSq = distSq
+						closestWeapon = weapon
+					end
+				end
+			end
+
+			if closestWeapon then
+				closestWeapon:pick(self)
+			elseif self.weapon then
+				self.weapon:drop()
+				self:setWeapon(nil)
+			end
+		end
+	end
+end
+
+function Player:kill()
+	self.collider:destroy()
+	if self.weapon then
+		self.weapon:drop()
+	end
+end
+
+function Player:isAlive()
+	return not self.collider:isDestroyed()
+end
+
+function Player:isKilled()
+	return self.collider:isDestroyed()
 end
 
 return Player

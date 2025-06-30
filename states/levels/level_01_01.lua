@@ -34,6 +34,7 @@ function level:load()
 	self:createEnemy(1, 14.5, 8.5, {
 		{"walk", 14.5, 8.5},
 		{"turn", 0},
+		{"stay", -1}
 	})
 	
 	self:setExitPos(12.25, 10.5)
