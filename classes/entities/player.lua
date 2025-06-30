@@ -167,8 +167,8 @@ end
 
 function Player:drawAmmo()
 	if self.weapon then
-		local row = wm.weaponIcons[self.weapon.name][1]
-		local col = wm.weaponIcons[self.weapon.name][2]
+		local row = (wm.weaponIcons[self.weapon.name] or wm.weaponIcons.pistol)[1]
+		local col = (wm.weaponIcons[self.weapon.name] or wm.weaponIcons.pistol)[2]
 		
 		if wm.weaponSheet.tiles[row] == nil or wm.weaponSheet.tiles[row][col] == nil then
 			row = 1

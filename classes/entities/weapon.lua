@@ -117,8 +117,8 @@ function Weapon:pick(owner)
 	self.dropX = nil
 	self.dropY = nil
 	
-	self.offsetX = self.wm.weaponShifts[owner.number][self.name][1]
-	self.offsetY = self.wm.weaponShifts[owner.number][self.name][2]
+	self.offsetX = (self.wm.weaponShifts[owner.number][self.name] or self.wm.weaponShifts[owner.number].pistol)[1]
+	self.offsetY = (self.wm.weaponShifts[owner.number][self.name] or self.wm.weaponShifts[owner.number].pistol)[2]
 	
 	for i = #self.wm.droppedWeapons, 1, -1 do
         if self.wm.droppedWeapons[i] == self then
@@ -133,8 +133,8 @@ function Weapon:drawDropped(camera)
 
     camera:attach()
 	
-	local row = self.wm.weaponIcons[self.name][1]
-	local col = self.wm.weaponIcons[self.name][2]
+	local row = (self.wm.weaponIcons[self.name] or self.wm.weaponIcons.pistol)[1]
+	local col = (self.wm.weaponIcons[self.name] or self.wm.weaponIcons.pistol)[2]
 	
 	if self.wm.weaponSheet.tiles[row] == nil or self.wm.weaponSheet.tiles[row][col] == nil then
 		row = 1
