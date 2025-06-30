@@ -6,6 +6,8 @@ local Camera = require "libraries.stalker_x"
 
 local Cursor = require "classes.entities.cursor"
 
+local hf = require "classes.helpers.helpfunctions"
+
 local am = require "classes.managers.audiomanager"
 local bm = require "classes.managers.bulletmanager"
 local wm = require "classes.managers.weaponmanager"
@@ -20,8 +22,11 @@ options.reset()
 
 function love.load()
 	gamestates = {
+		scene_02 = require "states.scenes.scene_02",
+		
 		scene_restart = require "states.scenes.scene_restart",
 		scene_end = require "states.scenes.scene_end",
+		
 		level_01_01 = require "states.levels.level_01_01",
 		level_01_02 = require "states.levels.level_01_02",
 	}
@@ -72,8 +77,6 @@ function love.load()
 		gamestates = gamestates,
 		fonts = fonts
 	}
-	
-	am:play("assets/sfx/musics/levels/level_01.wav", true)
 
 	Gamestate.registerEvents()
 	Gamestate.switch(gamestates.level_01_01, params)
@@ -88,7 +91,11 @@ function love.load()
 		love.graphics.clear()
 		
         originalDraw()
-
+		
+		if settings.SHOW_GRID == 1 then
+			hf.drawGrid(camera)
+		end
+		
         local prevFont = love.graphics.getFont()
         love.graphics.setFont(fonts.pixel12)
         love.graphics.setColor(1, 1, 1, 0.2)

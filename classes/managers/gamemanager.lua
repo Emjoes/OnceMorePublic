@@ -8,7 +8,9 @@ local Door = require "classes.entities.door"
 local TileSheet = require "classes.helpers.tilesheet"
 local TileLayer = require "classes.helpers.tilelayer"
 local SimpleAnimation = require "classes.helpers.simpleanimation"
+local SpriteSheet = require "classes.helpers.spritesheet"
 
+local am = require "classes.managers.audiomanager"
 local bm = require "classes.managers.bulletmanager"
 local wm = require "classes.managers.weaponmanager"
 
@@ -24,7 +26,6 @@ function GameManager:new(state)
     local self = setmetatable({}, GameManager)
 	
 	self.state = state
-	self.exitArrow = SimpleAnimation:new("assets/gfx/imgs/hud/arrow_down.png", 0.075)
 	
 	self:reset()
 	
@@ -32,20 +33,21 @@ function GameManager:new(state)
 end
 
 function GameManager:reset()
+	self.exitArrow = SimpleAnimation:new("assets/gfx/imgs/hud/arrow_down.png", 0.075)
+	
 	self.downLayers = {}
 	self.upLayers = {}
 	self.enemies = {}
 	self.doors = {}
 	
-	self.active = false
-    self.attaching = false
-    self.detaching = false
-    self.timer = 0
+	self.entities = {}
+	self.linesActive = false
+    self.linesAttaching = false
+    self.linesDetaching = false
+    self.linesTimer = 0
     self.linesHeight = 0
 	
 	self.timers = {}
-	
-	self.exitArrow:reset()
 end
 
 function GameManager:defaultEnter(old_state, params)
@@ -96,6 +98,13 @@ function GameManager:defaultUpdate(dt, params)
 		self.params.world:update(dt)
 	elseif self.state == "scene" then
 		self:updateLines(dt)
+		
+		local screenW, screenH = love.graphics.getDimensions()
+		self.params.camera:update(dt)
+		self.params.camera.x = screenW / (2 * settings.ZOOM)
+		self.params.camera.y = screenH / (2 * settings.ZOOM)
+		
+		self.params.world:update(dt)
 	end
 end
 
@@ -140,9 +149,13 @@ function GameManager:defaultDraw(params)
 		self.params.effect(function()
 			love.graphics.clear(settings.FILL_COLOR)
 			
+			self:drawEntities(self.params.camera)
+			
 			self:drawLines()
 			
 			self:debugdraw()
+			
+			self.params.camera:draw()
 		end)
 	end
 end
@@ -269,6 +282,37 @@ end
 
 function GameManager:setTileSet(image)
 	self.tileset = TileSheet:new(image)
+end
+
+function GameManager:setSpriteSet(path, tileW, tileH)
+	self.spriteset = SpriteSheet:new(path, tileW, tileH)
+end
+
+function GameManager:createEntity(data, r, c)
+	table.insert(self.entities, { name = data[1], def = data[2], r = 0, c = 0 })
+	if r and c then
+		self:moveEntity(data, r, c)
+	end
+end
+
+function GameManager:moveEntity(data, r, c)
+	for _, entity in ipairs(self.entities) do
+		if entity.name == data[1] then
+			entity.r = r
+			entity.c = c
+			break
+		end
+	end
+end
+
+function GameManager:drawEntities(camera)
+	camera:attach()
+
+	for _, entity in ipairs(self.entities) do
+		self.spriteset:draw(entity.def, entity.r, entity.c)
+	end
+	
+	camera:detach()
 end
 
 function GameManager:addToLayer(layer, map, hitboxes, class)
@@ -401,19 +445,19 @@ function GameManager:debugdraw()
 end
 
 function GameManager:attachLines(duration)
-    if not self.active and not self.attaching then
-        self.attaching = true
-        self.detaching = false
-        self.timer = 0
+    if not self.linesActive and not self.linesAttaching then
+        self.linesAttaching = true
+        self.linesDetaching = false
+        self.linesTimer = 0
         self.transitionDuration = duration ~= nil and duration or settings.SCENE_LINES_DURATION
     end
 end
 
 function GameManager:detachLines(duration)
-    if self.active and not self.detaching then
-        self.detaching = true
-        self.attaching = false
-        self.timer = 0
+    if self.linesActive and not self.linesDetaching then
+        self.linesDetaching = true
+        self.linesAttaching = false
+        self.linesTimer = 0
         self.transitionDuration = duration ~= nil and duration or settings.SCENE_LINES_DURATION
     end
 end
@@ -427,35 +471,35 @@ function GameManager:cancelTimer(timer)
 end
 
 function GameManager:updateLines(dt)
-	if self.attaching then
+	if self.linesAttaching then
         if self.transitionDuration == 0 then
             self.linesHeight = settings.SCENE_LINES_HEIGHT
-            self.attaching = false
-            self.active = true
+            self.linesAttaching = false
+            self.linesActive = true
         else
-            self.timer = self.timer + dt
-            local t = math.min(self.timer / self.transitionDuration, 1)
+            self.linesTimer = self.linesTimer + dt
+            local t = math.min(self.linesTimer / self.transitionDuration, 1)
             self.linesHeight = settings.SCENE_LINES_HEIGHT * t
 
             if t >= 1 then
-                self.attaching = false
-                self.active = true
+                self.linesAttaching = false
+                self.linesActive = true
             end
         end
 
-    elseif self.detaching then
+    elseif self.linesDetaching then
         if self.transitionDuration == 0 then
             self.linesHeight = 0
-            self.detaching = false
-            self.active = false
+            self.linesDetaching = false
+            self.linesActive = false
         else
-            self.timer = self.timer + dt
-            local t = math.min(self.timer / self.transitionDuration, 1)
+            self.linesTimer = self.linesTimer + dt
+            local t = math.min(self.linesTimer / self.transitionDuration, 1)
             self.linesHeight = settings.SCENE_LINES_HEIGHT * (1 - t)
 
             if t >= 1 then
-                self.detaching = false
-                self.active = false
+                self.linesDetaching = false
+                self.linesActive = false
             end
         end
     end
@@ -467,6 +511,13 @@ function GameManager:drawLines()
 		love.graphics.rectangle("fill", 0, 0, love.graphics.getWidth(), self.linesHeight)
 		love.graphics.rectangle("fill", 0, love.graphics.getHeight() - self.linesHeight, love.graphics.getWidth(), self.linesHeight)
 		love.graphics.setColor(1, 1, 1, 1)
+	end
+end
+
+function GameManager:setMusic(path)
+	if not self.music then
+		self.music = path
+		am:play(path, true)
 	end
 end
 

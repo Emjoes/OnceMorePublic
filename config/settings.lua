@@ -1,7 +1,8 @@
 return {
-	VERSION = "0.0.0.9",
+	VERSION = "0.0.0.10",
 
     SHOW_HITBOX = 0,
+	SHOW_GRID = 0,
 	SHOW_AREAS = 0,
 	SHOW_PATHFIND = 0,
 	
@@ -27,7 +28,7 @@ return {
     WEAPON_ICON_PADDING = {42, 32},
 	WEAPON_TEXT_PADDING = 24,
 
-    SCENE_LINES_HEIGHT = 100,
+    SCENE_LINES_HEIGHT = 96,
     SCENE_LINES_DURATION = 1,
 	
 	BODY_POSES = {

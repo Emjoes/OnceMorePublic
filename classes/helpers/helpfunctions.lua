@@ -57,4 +57,44 @@ function HelpFunctions.drawOutlineText(text, x, y, w, r, sx, sy, ox, oy, kx, ky)
     love.graphics.print(text, x, y, r, sx, sy, ox, oy, kx, ky)
 end
 
+function HelpFunctions.drawGrid(camera, tileSize)
+    tileSize = tileSize or 16
+
+    local screenW, screenH = love.graphics.getDimensions()
+    local camX, camY = camera.x, camera.y
+
+    local left = camX - screenW
+    local right = camX + screenW
+    local top = camY - screenH
+    local bottom = camY + screenH
+
+    local startX = math.floor(left / tileSize) * tileSize
+    local endX = math.ceil(right / tileSize) * tileSize
+    local startY = math.floor(top / tileSize) * tileSize
+    local endY = math.ceil(bottom / tileSize) * tileSize
+
+	local lw = love.graphics.getLineWidth()
+	love.graphics.setLineWidth(2 / camera.scale)
+	
+    love.graphics.setColor(0, 1, 0, 1)
+
+	camera:attach()
+	
+    for x = startX, endX, tileSize do
+        love.graphics.line(x, top, x, bottom)
+    end
+
+    for y = startY, endY, tileSize do
+        love.graphics.line(left, y, right, y)
+    end
+
+    love.graphics.circle("fill", 0, 0, tileSize / 8)
+	
+	camera:detach()
+
+    love.graphics.setColor(1, 1, 1, 1)
+		
+	love.graphics.setLineWidth(lw)
+end
+
 return HelpFunctions

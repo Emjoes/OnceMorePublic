@@ -63,6 +63,8 @@ end
 
 function level:createLayout()
     self:setTileSet("assets/gfx/imgs/levels/level_01.png")
+	
+	self:setMusic("assets/sfx/musics/levels/level_01.wav")
 
     NAN = {0, 0}
 
