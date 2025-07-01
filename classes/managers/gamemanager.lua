@@ -48,63 +48,73 @@ function GameManager:reset()
     self.linesHeight = 0
 	
 	self.timers = {}
+	
+	self.leaving = false
 end
 
 function GameManager:defaultEnter(old_state, params)
+	if params.fade then
+		params.fade = false
+		params.camera:fade(0.2, {0, 0, 0, 0})
+	end
+
 	self.params = params
 	self:load()
+	
+	self:playMusic()
+	
+	if self.state == "level" and settings.GOD_MODE == 1 then
+		self.player:setNewWeapon("minigun")
+	end
 end
 
 function GameManager:defaultUpdate(dt, params)
-	if self.state == "level" then
-		if self.player:isKilled() and love.keyboard.isDown(options.controls.restart) then
-			return self:switchToRestart()
-		end
-
-		if love.mouse.isDown(1) then
-			if self.player:isAlive() and self.player.weapon and self.player.weapon.isAutomatic then
-				self.player:tryShoot(self.params.camera, self.params.world)
+	self.params.camera:update(dt)
+	
+	if not self.leaving then
+		if self.state == "level" then
+			if love.mouse.isDown(1) then
+				if self.player:isAlive() and self.player.weapon and self.player.weapon.isAutomatic then
+					self.player:tryShoot(self.params.camera, self.params.world)
+				end
 			end
-		end
+			
+			self.player:update(self.params.camera, self.params.world, dt)
 
-		for i = #self.enemies, 1, -1 do
-			local enemy = self.enemies[i]
-			if enemy:isKilled() then
-				table.remove(self.enemies, i)
-			else
-				enemy:update(dt, self.player, self.params)
+			for i = #self.enemies, 1, -1 do
+				local enemy = self.enemies[i]
+				if enemy:isKilled() then
+					table.remove(self.enemies, i)
+				else
+					enemy:update(dt, self.player, self.params)
+				end
 			end
-		end
 
-		if #self.enemies == 0 then
-			self.exitArrow:update(dt)
-			if self.player.collider:enter("Exit") then
-				self.params.lastWeapon = self.player.weapon
-				return self:switchToNextState()
+			if #self.enemies == 0 then
+				self.exitArrow:update(dt)
+				if self.player.collider:enter("Exit") and not self.leaving then
+					self.params.lastWeapon = self.player.weapon
+					return self:switchToNextState(self.fadeOnLeave)
+				end
 			end
+			
+			for _, door in ipairs(self.doors) do
+				door:update(dt)
+			end
+			
+			bm:update(dt)
+			
+			self.params.camera:follow(self.player.x, self.player.y)
+			
+			self.params.world:update(dt)
+		elseif self.state == "scene" then
+			self:updateLines(dt)
+			
+			local screenW, screenH = love.graphics.getDimensions()
+			self:setCameraPosition(screenW / (2 * settings.ZOOM), screenH / (2 * settings.ZOOM))
+			
+			self.params.world:update(dt)
 		end
-		
-		for _, door in ipairs(self.doors) do
-			door:update(dt)
-		end
-		
-		self.player:update(self.params.camera, self.params.world, dt)
-		
-		bm:update(dt)
-		
-		self.params.camera:update(dt)
-		self.params.camera:follow(self.player.x, self.player.y)
-		
-		self.params.world:update(dt)
-	elseif self.state == "scene" then
-		self:updateLines(dt)
-		
-		local screenW, screenH = love.graphics.getDimensions()
-		self.params.camera:update(dt)
-		self.params.camera.x = screenW / (2 * settings.ZOOM)
-		self.params.camera.y = screenH / (2 * settings.ZOOM)
-		
-		self.params.world:update(dt)
 	end
 end
 
@@ -141,22 +151,27 @@ function GameManager:defaultDraw(params)
 			
 			self:debugdraw()
 			
-			self.params.camera:draw()
-			
 			self.params.cursor:draw()
 		end)
+			
+		self.params.camera:draw()
 	elseif self.state == "scene" then
 		self.params.effect(function()
 			love.graphics.clear(settings.FILL_COLOR)
 			
 			self:drawEntities(self.params.camera)
 			
+			if self.player then
+				self.player:drawLegs(self.params.camera)
+				self.player:drawBody(self.params.camera)
+			end
+			
 			self:drawLines()
 			
 			self:debugdraw()
-			
-			self.params.camera:draw()
 		end)
+			
+		self.params.camera:draw()
 	end
 end
 
@@ -167,12 +182,26 @@ function GameManager:defaultMousepressed(x, y, button)
 end
 
 function GameManager:defaultKeypressed(key)
-	if self.state == "scene" then
+	if self.state == "level" then
+		if key == options.controls.restart then
+			if self.player:isKilled() then
+				self:switchToRestart()
+			elseif self.player:isAlive() and settings.GOD_MODE == 1 then
+				if options.video.shake == 1 then
+					self.params.camera:shake(6, 0.25, options.video.fps)
+				end
+				
+				am:play("assets/sfx/sounds/weapons/unarmed.wav")
+				
+				self.player:kill()
+			end
+		end
+	elseif self.state == "scene" then
 		if key == options.controls.skip then
 			for _, timer in ipairs(self.timers) do
 				self:cancelTimer(timer)
 			end
-			if self.nextState then
+			if self.nextState and not self.leaving then
 				return self:switchToNextState()
 			end
 			return self:switchToPrevState()
@@ -216,11 +245,21 @@ function GameManager:defaultLeave()
 		wm.droppedWeapons = {}
 	end
 	
+	if self.musicPath and not self.musicContinueOnLeave then
+		self:stopMusic()
+	end
+	
 	self:reset()
 end
 
 function GameManager:switchToRestart()
+	local continue = self.musicContinueOnLeave
+	self.musicContinueOnLeave = true
+	
 	self:leave()
+	
+	self.musicContinueOnLeave = continue
+	
 	Gamestate.push(self.params.gamestates.scene_restart, self.params)
 end
 
@@ -295,13 +334,43 @@ function GameManager:createEntity(data, r, c)
 	end
 end
 
-function GameManager:moveEntity(data, r, c)
+function GameManager:findEntity(data)
 	for _, entity in ipairs(self.entities) do
 		if entity.name == data[1] then
-			entity.r = r
-			entity.c = c
-			break
+			return entity
 		end
+	end
+end
+
+function GameManager:moveEntity(data, r, c)
+	local entity = self:findEntity(data)
+	entity.r = r
+	entity.c = c
+end
+
+function GameManager:startShakeEntity(data, line, freq, scale)
+	local entity = self:findEntity(data)
+	
+	entity.mx, entity.my = 0, 0
+	if line == "x" then
+		entity.mx = scale or 1
+	else
+		entity.my = scale or 1
+	end
+	
+	entity.shakeTimer = Timer.every(freq or 0.1, function()
+		entity.mx = -entity.mx
+		entity.my = -entity.my
+	end)
+end
+
+function GameManager:stopShakeEntity(data)
+	local entity = self:findEntity(data)
+	
+	if entity.shakeTimer then
+		Timer.cancel(entity.shakeTimer)
+		entity.mx = 0
+		entity.my = 0
 	end
 end
 
@@ -309,7 +378,7 @@ function GameManager:drawEntities(camera)
 	camera:attach()
 
 	for _, entity in ipairs(self.entities) do
-		self.spriteset:draw(entity.def, entity.r, entity.c)
+		self.spriteset:draw(entity.def, entity.r, entity.c, entity.mx, entity.my)
 	end
 	
 	camera:detach()
@@ -323,12 +392,23 @@ function GameManager:addToLayer(layer, map, hitboxes, class)
 end
 
 function GameManager:createPlayer(r, c)
-	self.player = Player:new(self.params.world)
-	self.player.collider:setPosition(c * self.tileset.tileWidth, r * self.tileset.tileHeight)
-	self.params.camera.x = c * self.tileset.tileWidth
-	self.params.camera.y = r * self.tileset.tileHeight
-	self.params.camera.target_x = c * self.tileset.tileWidth
-	self.params.camera.target_y = r * self.tileset.tileHeight
+	local width = self.tileset and self.tileset.tileWidth or self.spriteset.tileWidth
+	local height = self.tileset and self.tileset.tileHeight or self.spriteset.tileHeight
+	
+	self.player = Player:new(self.params.world, c * width, r * height)
+	
+	if self.state == "level" then
+		self:setCameraPosition(c * width, r * height)
+	end
+	
+	return self.player
+end
+
+function GameManager:setCameraPosition(x, y)
+	self.params.camera.x = x
+	self.params.camera.y = y
+	self.params.camera.target_x = x
+	self.params.camera.target_y = y
 end
 
 function GameManager:setLastWeaponToPlayer()
@@ -345,7 +425,7 @@ function GameManager:createEnemy(image, r, c, behavior)
 	return enemy
 end
 
-function GameManager:setExitPos(r, c)
+function GameManager:setExitArrow(r, c)
 	self.exitPos = {r, c}
 end
 
@@ -423,8 +503,16 @@ function GameManager:drawExit(camera)
 	end
 end
 
-function GameManager:switchToNextState()
-	Gamestate.switch(self.nextState, self.params) 
+function GameManager:switchToNextState(fade)
+	self.leaving = true
+	if fade then
+		self.params.fade = true
+		self.params.camera:fade(0.2, {0, 0, 0, 1}, function()
+			Gamestate.switch(self.nextState, self.params)
+		end)
+	else
+		Gamestate.switch(self.nextState, self.params)
+	end
 end
 
 function GameManager:switchToPrevState()
@@ -514,10 +602,20 @@ function GameManager:drawLines()
 	end
 end
 
-function GameManager:setMusic(path)
-	if not self.music then
-		self.music = path
-		am:play(path, true)
+function GameManager:setMusic(path, continue)
+	self.musicPath = path
+	self.musicContinueOnLeave = continue
+end
+
+function GameManager:playMusic()
+	if self.musicPath then
+		am:play(self.musicPath, true)
+	end
+end
+
+function GameManager:stopMusic()
+	if self.musicPath then
+		am:stop(self.musicPath)
 	end
 end
 

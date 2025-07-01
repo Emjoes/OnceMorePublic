@@ -6,9 +6,10 @@ AudioManager.__index = AudioManager
 local musicCache = {}
 
 function AudioManager:getTypeFromPath(path)
-    local typeStart = path:match("^audio/(.-)/")
-    if typeStart == "music" then return "music" end
-    return "sound"
+	if path:match("musics") then
+		return "music"
+	end
+	return "sound"
 end
 
 function AudioManager:calculateVolume(atype)

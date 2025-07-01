@@ -1,3 +1,5 @@
+local settings = require "config.settings"
+
 local SpriteSheet = {}
 SpriteSheet.__index = SpriteSheet
 
@@ -28,15 +30,14 @@ function SpriteSheet:getQuad(r, c, h, w)
 	return self.quads[key]
 end
 
-function SpriteSheet:draw(nameTable, row, col, sx, sy, rotation)
-	local r, c, h, w = unpack(nameTable)
+function SpriteSheet:draw(nameTable, row, col, mx, my, rotation)
+	local r, c, h, w, scale = unpack(nameTable)
 	local quad = self:getQuad(r, c, h, w)
-	local x = (col - 1) * self.tileWidth
-	local y = (row - 1) * self.tileHeight 
-	sx = sx or 1
-	sy = sy or 1
+	local x = col * self.tileWidth + (mx or 0)
+	local y = row * self.tileHeight + (my or 0)
+	scale = scale or 1
 	rotation = rotation or 0
-	love.graphics.draw(self.image, quad, x, y, rotation, sx, sy)
+	love.graphics.draw(self.image, quad, x, y, rotation, scale, scale, w * self.tileWidth / 2, h * self.tileHeight / 2)
 end
 
 return SpriteSheet

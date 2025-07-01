@@ -5,6 +5,8 @@ local level = GameManager:new("level")
 function level:load()
 	self.nextState = self.params.gamestates.scene_end
 	
+	self:setMusic("assets/sfx/musics/levels/level_01.wav", false)
+	
 	self:createLayout()
 	
 	self:createPlayer(12, 10)
@@ -56,7 +58,7 @@ function level:load()
 		{"stay", -1},
 	})
 	
-	self:setExitPos(-1, 9.5)
+	self:setExitArrow(-1, 9.5)
 	self:setExitCollider(-2.5, 7, 2, 1)
 end
 
@@ -74,6 +76,10 @@ end
 
 function level:mousepressed(x, y, button)
 	self:defaultMousepressed(x, y, button)
+end
+
+function level:keypressed(key)
+	self:defaultKeypressed(key)
 end
 
 function level:leave()

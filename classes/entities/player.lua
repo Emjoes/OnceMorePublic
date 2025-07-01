@@ -1,3 +1,5 @@
+local Timer = require "libraries.hump.timer"
+
 local Weapon = require "classes.entities.weapon"
 
 local TileSheet = require "classes.helpers.tilesheet"
@@ -30,10 +32,10 @@ function Player:new(world, x, y)
 	self.legsAnimation = SimpleAnimation:new(self.imagesPath .. self.number .. "_legs.png", self.frameDurationWalk, self.width, self.height)
     self.bodySheet = TileSheet:new(self.imagesPath .. self.number .. "_bodies.png", self.width, self.height)
 	
-	self.bodyPos = settings.BODY_POSES.unarmed
+	self:setBodyType("unarmed")
 
-    self.x = 0
-    self.y = 0
+    self.x = x
+    self.y = y
     self.rotation = 0
     self.legsRotation = 0
 
@@ -58,8 +60,17 @@ function Player:update(camera, world, dt)
 			if options.video.shake == 1 then
 				camera:shake(6, 0.25, options.video.fps)
 			end
+			
 			am:play("assets/sfx/sounds/weapons/unarmed.wav")
-			return self:kill()
+			
+			if settings.GOD_MODE == 0 then
+				return self:kill()
+			else 
+				local data = self.collider:getEnterCollisionData("Enemy")
+				if data.collider.owner:isAlive() then
+					data.collider.owner:kill()
+				end
+			end
 		end
 	
 		local moveX, moveY = 0, 0
@@ -102,7 +113,7 @@ function Player:drawLegs(camera)
 		love.graphics.draw(
 			self.legsAnimation.sheet.image,
 			self.legsAnimation.frames[self.legsAnimation.currentFrame],
-			self.x, self.y,
+			self.x + (self.mx or 0), self.y + (self.my or 0),
 			self.legsRotation,
 			self.scale, self.scale,
 			self.width / 2, self.height / 2
@@ -119,7 +130,7 @@ function Player:drawBody(camera)
 		love.graphics.draw(
 			self.bodySheet.image,
 			self.bodySheet.tiles[self.bodyPos[1]][self.bodyPos[2]],
-			self.x, self.y,
+			self.x + (self.mx or 0), self.y + (self.my or 0),
 			self.rotation,
 			self.scale, self.scale,
 			self.width / 2, self.height / 2
@@ -134,9 +145,9 @@ function Player:checkWeapon(dt)
 		self.weapon:update(dt)
 		
 		if not self.weapon:checkWall(world) then
-			self.bodyPos = settings.BODY_POSES[self.weapon.name] or settings.BODY_POSES.pistol
+			self:setBodyType(self.weapon.name)
 		else
-			self.bodyPos = settings.BODY_POSES.unarmed
+			self:setBodyType("unarmed")
 		end
 	end
 end
@@ -144,10 +155,10 @@ end
 function Player:setWeapon(weapon)
 	self.weapon = weapon
 	if weapon == nil then
-		self.bodyPos = settings.BODY_POSES.unarmed
+		self:setBodyType("unarmed")
 	else
 		weapon.owner = self
-		self.bodyPos = settings.BODY_POSES[weapon.name] or settings.BODY_POSES.pistol
+		self:setBodyType(weapon.name)
 	end
 end
 
@@ -156,6 +167,33 @@ function Player:setNewWeapon(name)
 		self:setWeapon(nil)
 	else
 		self:setWeapon(wm:createWeapon(name, self))
+	end
+end
+
+function Player:setBodyType(body)
+	self.bodyPos = settings.BODY_POSES[body] or settings.BODY_POSES.pistol
+	return self
+end
+
+function Player:startShake(line, freq, scale)
+	self.mx, self.my = 0, 0
+	if line == "x" then
+		self.mx = scale or 1
+	else
+		self.my = scale or 1
+	end
+	
+	self.shakeTimer = Timer.every(freq or 0.1, function()
+		self.mx = -self.mx
+		self.my = -self.my
+	end)
+end
+
+function Player:stopShake()
+	if self.shakeTimer then
+		Timer.cancel(self.shakeTimer)
+		self.mx = 0
+		self.my = 0
 	end
 end
 
@@ -220,7 +258,7 @@ function Player:drawRestartText(fonts)
 
 	hf.drawOutlineText(
 		text,
-		screenW - textW - settings.WEAPON_ICON_PADDING[1],
+		settings.WEAPON_ICON_PADDING[1],
 		screenH - textH - settings.WEAPON_ICON_PADDING[2],
 		3
 	)

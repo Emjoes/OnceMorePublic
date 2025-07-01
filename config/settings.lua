@@ -1,5 +1,7 @@
 return {
-	VERSION = "0.0.0.10",
+	VERSION = "0.0.0.11",
+	
+	GOD_MODE = 0,
 
     SHOW_HITBOX = 0,
 	SHOW_GRID = 0,
@@ -33,6 +35,7 @@ return {
 	
 	BODY_POSES = {
 		unarmed = {1, 1},
-		pistol = {1, 2}
+		pistol = {1, 2},
+		bike = {1, 3},
 	},
 }

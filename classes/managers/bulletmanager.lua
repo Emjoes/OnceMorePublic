@@ -27,7 +27,9 @@ function BulletManager:update(dt)
                     table.remove(self.bullets, i)
 				elseif collider:enter("Player") and collider.collision_class == "Bullet_Enemy" then
                     local data = collider:getEnterCollisionData("Player")
-					data.collider.owner:kill()
+					if settings.GOD_MODE == 0 then
+						data.collider.owner:kill()
+					end
                     collider:destroy()
                     table.remove(self.bullets, i)
 				elseif collider:enter("Bullet_Enemy") and collider.collision_class == "Bullet_Player" then	

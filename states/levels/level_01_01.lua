@@ -4,11 +4,13 @@ local level = GameManager:new("level")
 
 function level:load()
 	self.nextState = self.params.gamestates.level_01_02
+	self.fadeOnLeave = true
+	
+	self:setMusic("assets/sfx/musics/levels/level_01.wav", true)
 	
 	self:createLayout()
 	
-	self:createPlayer(3, 3)
-	self.player:setNewWeapon("pistol")
+	self:createPlayer(3, 3):setNewWeapon("pistol")
 	
 	self:createEnemy(1, 3, 19, {
 		{"walk", 6, 19},
@@ -37,7 +39,7 @@ function level:load()
 		{"stay", -1}
 	})
 	
-	self:setExitPos(12.25, 10.5)
+	self:setExitArrow(12.25, 10.5)
 	self:setExitCollider(10.5, 8, 2, 1)
 end
 
@@ -57,14 +59,16 @@ function level:mousepressed(x, y, button)
 	self:defaultMousepressed(x, y, button)
 end
 
+function level:keypressed(key)
+	self:defaultKeypressed(key)
+end
+
 function level:leave()
 	self:defaultLeave()
 end
 
 function level:createLayout()
     self:setTileSet("assets/gfx/imgs/levels/level_01.png")
-	
-	self:setMusic("assets/sfx/musics/levels/level_01.wav")
 
     NAN = {0, 0}
 
