@@ -3,9 +3,9 @@ local GameManager = require "classes.managers.gamemanager"
 local level = GameManager:new("level")
 
 function level:load()
-	self.nextState = self.params.gamestates.scene_end
-	
+	self:setNextState("scene_02")
 	self:setMusic("assets/sfx/musics/levels/level_01.wav", false)
+	self:setLevelComplete(true)
 	
 	self:createLayout()
 	
@@ -87,7 +87,7 @@ function level:leave()
 end
 
 function level:createLayout()
-    self:setTileSet("assets/gfx/imgs/levels/level_01.png")
+    self:setTileSet("assets/gfx/imgs/levels/level_01_tileset.png")
 
     NAN = {0, 0}
 

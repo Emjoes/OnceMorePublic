@@ -1,5 +1,5 @@
 return {
-	VERSION = "0.0.0.11",
+	VERSION = "0.0.0.12",
 	
 	GOD_MODE = 0,
 
@@ -8,7 +8,8 @@ return {
 	SHOW_AREAS = 0,
 	SHOW_PATHFIND = 0,
 	
-	FILL_COLOR = {165 / 255, 65 / 255, 73 / 255, 1},
+	FILL_COLOR_DAY = {120 / 255, 47 / 255, 53 / 255, 1},
+	FILL_COLOR_NIGHT = {53 / 255, 29 / 255, 76 / 255, 1},
 
     ZOOM = 6,
 

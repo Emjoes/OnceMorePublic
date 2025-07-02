@@ -22,9 +22,11 @@ options.reset()
 
 function love.load()
 	gamestates = {
+		scene_01 = require "states.scenes.scene_01",
 		scene_02 = require "states.scenes.scene_02",
 		
 		scene_restart = require "states.scenes.scene_restart",
+		scene_complete = require "states.scenes.scene_complete",
 		scene_end = require "states.scenes.scene_end",
 		
 		level_01_01 = require "states.levels.level_01_01",
@@ -72,14 +74,13 @@ function love.load()
 	params = {
 		camera = camera,
 		world = world, 
-		cursor = cursor, 
-		effect = effect,
+		cursor = cursor,
 		gamestates = gamestates,
 		fonts = fonts
 	}
 
 	Gamestate.registerEvents()
-	Gamestate.switch(gamestates.level_01_01, params)
+	Gamestate.switch(gamestates.scene_01, params)
 	
 	local screenW, screenH = love.graphics.getDimensions()
 	canvas = love.graphics.newCanvas(screenW, screenH)
@@ -90,7 +91,9 @@ function love.load()
 		love.graphics.setCanvas(canvas)
 		love.graphics.clear()
 		
-        originalDraw()
+		effect(function()
+			originalDraw()
+		end)
 		
 		if settings.SHOW_GRID == 1 then
 			hf.drawGrid(camera)

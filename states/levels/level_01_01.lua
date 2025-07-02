@@ -3,14 +3,12 @@ local GameManager = require "classes.managers.gamemanager"
 local level = GameManager:new("level")
 
 function level:load()
-	self.nextState = self.params.gamestates.level_01_02
-	self.fadeOnLeave = true
-	
+	self:setNextState("level_01_02")
 	self:setMusic("assets/sfx/musics/levels/level_01.wav", true)
 	
 	self:createLayout()
 	
-	self:createPlayer(3, 3):setNewWeapon("pistol")
+	self:createPlayer(4, 4):setNewWeapon("pistol")
 	
 	self:createEnemy(1, 3, 19, {
 		{"walk", 6, 19},
@@ -68,7 +66,7 @@ function level:leave()
 end
 
 function level:createLayout()
-    self:setTileSet("assets/gfx/imgs/levels/level_01.png")
+    self:setTileSet("assets/gfx/imgs/levels/level_01_tileset.png")
 
     NAN = {0, 0}
 

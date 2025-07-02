@@ -7,17 +7,17 @@ local settings = require "config.settings"
 local scene = GameManager:new("scene")
 
 function scene:load()
-	
-end
-
-function scene:enter(old_state, params)
 	self:attachLines(0)
 	
-	self:defaultEnter(old_state, params)
+	self:setBigText("ONCE MORE")
 	
 	self:addTimer(Timer.after(1, function()
 		self:switchToPrevState()
 	end))
+end
+
+function scene:enter(old_state, params)
+	self:defaultEnter(old_state, params)
 end
 
 function scene:update(dt)
@@ -25,28 +25,7 @@ function scene:update(dt)
 end
 
 function scene:draw()
-	self.params.effect(function()
-		love.graphics.clear(settings.FILL_COLOR)
-		
-		self:drawLines()
-		
-		local message = "ONCE MORE"
-		local font = self.params.fonts.pixel128
-		love.graphics.setFont(font)
-
-		local textWidth = font:getWidth(message)
-		local textHeight = font:getHeight()
-
-		local screenWidth = love.graphics.getWidth()
-		local screenHeight = love.graphics.getHeight()
-
-		love.graphics.setColor(1, 1, 1, 1)
-		love.graphics.printf(message, 0, (screenHeight - textHeight) / 2, screenWidth, "center")
-		
-		love.graphics.setFont(self.params.fonts.pixel32)
-
-		self:debugdraw()
-    end)
+	self:defaultDraw()
 end
 
 function scene:leave()

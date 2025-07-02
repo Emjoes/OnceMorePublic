@@ -721,7 +721,7 @@ function Enemy:setNewWeapon(name)
 end
 
 function Enemy:tryShoot(player, camera, world)
-	if not self.weapon or not player then return end
+	if not self.weapon or not player or not player:isAlive() then return end
 
 	if self.weapon:canShoot(world) then
 		self.collider:setLinearVelocity(0, 0)

@@ -7,26 +7,56 @@ local settings = require "config.settings"
 local scene = GameManager:new("scene")
 
 function scene:load()
-	self:setSpriteSet("assets/gfx/imgs/scenes/scene_02.png")
+	self:setNextState("scene_end")
+	self:setMusic("assets/sfx/musics/scenes/scene_02.wav", true)
+	
+	self:createLayout()
+	
+	self:setSpriteSet("assets/gfx/imgs/scenes/scene_02_spriteset.png")
 	
 	self:attachLines(0)
+	
+	self:setDayTime(false)
 
-	BIKE_01 = { "bike_01", { 1, 1, 4, 4, 0.75 } }
-	BIKE_02 = { "bike_02", { 1, 5, 4, 4, 0.75 } }
-	BIKE_03 = { "bike_03", { 1, 9, 4, 4, 0.75 } }
-	BIKE_04 = { "bike_04", { 1, 13, 4, 4, 0.75 } }
+	BIKE_01 = { "bike_01", { 
+		{ 1, 1, 4, 4 }, 
+		{ 1, 5, 4, 4 },
+	}, 0.75, 0.075 }
+	RIDER_01 = { "rider_01", { 
+		{ 5, 1, 4, 4 },
+	}, 0.75 }
+	BIKE_RIDER_01 = { BIKE_01, RIDER_01 }
 	
-	self:createPlayer(4, 8):setBodyType("bike"):startShake("y", 0.03, 0.25)
+	BIKE_02 = { "bike_02", { 
+		{ 1, 1, 4, 4 }, 
+		{ 1, 5, 4, 4 },
+	}, 0.75, 0.075 }
+	RIDER_02 = { "rider_02", { 
+		{ 5, 1, 4, 4 },
+	}, 0.75 }
+	BIKE_RIDER_02 = { BIKE_02, RIDER_02 }
 	
-	self:createEntity(BIKE_04, 4, 8)
-	self:startShakeEntity(BIKE_04, "y", 0.03, 0.25)
+	BIKE_03 = { "bike_03", { 
+		{ 1, 1, 4, 4 }, 
+		{ 1, 5, 4, 4 },
+	}, 0.75, 0.075 }
+	RIDER_03 = { "rider_03", { 
+		{ 5, 1, 4, 4 },
+	}, 0.75 }
+	BIKE_RIDER_03 = { BIKE_03, RIDER_03 }
 	
-	Timer.script(function(wait)
-		wait(3)
-		
-		--self.player:stopShake()
-		--self:stopShakeEntity(BIKE_04)
-	end)
+	self:createEntity(BIKE_RIDER_01, 6, 4)
+	self:startShakeEntity(BIKE_RIDER_01, "y", 0.03, 0.25)
+	
+	self:createEntity(BIKE_RIDER_02, 5, 8)
+	self:startShakeEntity(BIKE_RIDER_02, "y", 0.03, 0.25)
+	
+	self:createEntity(BIKE_RIDER_03, 6, 12)
+	self:startShakeEntity(BIKE_RIDER_03, "y", 0.03, 0.25)
+	
+	self:addTimer(Timer.after(15, function()
+		self:switchToNextState()
+	end))
 end
 
 function scene:enter(old_state, params)
@@ -41,8 +71,61 @@ function scene:draw()
 	self:defaultDraw()
 end
 
+function scene:keypressed(key)
+	self:defaultKeypressed(key)
+end
+
 function scene:leave()
 	self:defaultLeave()
+end
+
+function scene:createLayout()
+    self:setTileSet("assets/gfx/imgs/scenes/scene_02_tileset.png")
+	
+	self:setTileOffset(0, 1)
+	
+	self:addTimer(Timer.every(0.001, function()
+		self:setTileOffset(self.tileOffsetRow + 0.01, 1)
+		if self.tileOffsetRow >= 1 then
+			self:setTileOffset(self.tileOffsetRow - 1, 1)
+		end
+	end))
+
+    NAN = {0, 0}
+
+    F01 = {1, 1}
+    F02 = {1, 2}
+    F03 = {1, 3}
+
+    local floorMap = {
+        {NAN, F03, F03, F03, F01, F02, F03, F03, F01, F02, F03, F03, F03, NAN},
+        {NAN, F03, F03, F03, F01, F02, F03, F03, F01, F02, F03, F03, F03, NAN},
+        {NAN, F03, F03, F03, F01, F02, F03, F03, F01, F02, F03, F03, F03, NAN},
+        {NAN, F03, F03, F03, F01, F02, F03, F03, F01, F02, F03, F03, F03, NAN},
+        {NAN, F03, F03, F03, F01, F02, F03, F03, F01, F02, F03, F03, F03, NAN},
+        {NAN, F03, F03, F03, F01, F02, F03, F03, F01, F02, F03, F03, F03, NAN},
+        {NAN, F03, F03, F03, F01, F02, F03, F03, F01, F02, F03, F03, F03, NAN},
+        {NAN, F03, F03, F03, F01, F02, F03, F03, F01, F02, F03, F03, F03, NAN},
+        {NAN, F03, F03, F03, F01, F02, F03, F03, F01, F02, F03, F03, F03, NAN},
+    }
+
+    W01 = {2, 1}
+    W02 = {2, 2}
+
+    local wallMap = {
+        {W01, W02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W01, W02},
+        {W01, W02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W01, W02},
+        {W01, W02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W01, W02},
+        {W01, W02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W01, W02},
+        {W01, W02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W01, W02},
+        {W01, W02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W01, W02},
+        {W01, W02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W01, W02},
+        {W01, W02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W01, W02},
+        {W01, W02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W01, W02},
+    }
+
+    self:addToLayer(self.downLayers, floorMap)
+    self:addToLayer(self.upLayers, wallMap)
 end
 
 return scene

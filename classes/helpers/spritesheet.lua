@@ -11,6 +11,8 @@ function SpriteSheet:new(path, tileWidth, tileHeight)
 	self.tileHeight = tileHeight or 16
 	self.quads = {}
 
+	self.animations = {}
+
 	return self
 end
 
@@ -30,13 +32,57 @@ function SpriteSheet:getQuad(r, c, h, w)
 	return self.quads[key]
 end
 
+function SpriteSheet:update(dt)
+	for _, anim in pairs(self.animations) do
+		anim:update(dt)
+	end
+end
+
 function SpriteSheet:draw(nameTable, row, col, mx, my, rotation)
-	local r, c, h, w, scale = unpack(nameTable)
-	local quad = self:getQuad(r, c, h, w)
+	local name = nameTable[1]
+	local frames = nameTable[2]
+	local scale = nameTable[3] or 1
+	local frameDuration = nameTable[4] or 0.2
+
 	local x = col * self.tileWidth + (mx or 0)
 	local y = row * self.tileHeight + (my or 0)
-	scale = scale or 1
 	rotation = rotation or 0
+
+	if not self.animations[name] then
+		local anim = {
+			image = self.image,
+			frames = {},
+			tileWidth = self.tileWidth,
+			tileHeight = self.tileHeight,
+			currentFrame = 1,
+			timer = 0,
+			frameDuration = frameDuration or 0.2,
+		}
+
+		for _, frame in ipairs(frames) do
+			table.insert(anim.frames, self:getQuad(frame[1], frame[2], frame[3], frame[4]))
+		end
+
+		function anim:update(dt)
+			self.timer = self.timer + dt
+			if self.timer >= self.frameDuration then
+				self.timer = self.timer - self.frameDuration
+				self.currentFrame = self.currentFrame % #self.frames + 1
+			end
+		end
+
+		function anim:getCurrentQuad()
+			return self.frames[self.currentFrame]
+		end
+
+		self.animations[name] = anim
+	end
+
+	local anim = self.animations[name]
+	local quad = anim:getCurrentQuad()
+	local firstFrame = frames[1]
+	local w = firstFrame[4] or 1
+	local h = firstFrame[3] or 1
 	love.graphics.draw(self.image, quad, x, y, rotation, scale, scale, w * self.tileWidth / 2, h * self.tileHeight / 2)
 end
 

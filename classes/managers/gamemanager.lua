@@ -49,6 +49,7 @@ function GameManager:reset()
 	
 	self.timers = {}
 	
+	self.fadeOnLeave = true
 	self.leaving = false
 end
 
@@ -70,6 +71,10 @@ end
 
 function GameManager:defaultUpdate(dt, params)
 	self.params.camera:update(dt)
+	
+	if self.spriteset then
+		self.spriteset:update(dt)
+	end
 	
 	if not self.leaving then
 		if self.state == "level" then
@@ -94,7 +99,7 @@ function GameManager:defaultUpdate(dt, params)
 				self.exitArrow:update(dt)
 				if self.player.collider:enter("Exit") and not self.leaving then
 					self.params.lastWeapon = self.player.weapon
-					return self:switchToNextState(self.fadeOnLeave)
+					return self:switchToNextState()
 				end
 			end
 			
@@ -120,56 +125,62 @@ end
 
 function GameManager:defaultDraw(params)
 	if self.state == "level" then
-		self.params.effect(function()
-			love.graphics.clear(settings.FILL_COLOR)
-			
-			self:drawDown(self.params.camera)
-			
-			wm:drawDroppedWeapons(self.params.camera)
-			
-			self.player:drawLegs(self.params.camera)
-			
-			self:drawEnemiesLegs(self.params.camera)
+		love.graphics.clear(self.fill or settings.FILL_COLOR_DAY)
 		
-			self.player:drawBody(self.params.camera)
-			
-			self:drawEnemiesBodies(self.params.camera)
-			
-			bm:draw(self.params.camera)
-			
-			self:drawDoors(self.params.camera)
-			
-			self:drawUp(self.params.camera)
-			
-			self:drawExit(self.params.camera)
-			
-			self.player:drawAmmo()
-			
-			if self.player:isKilled() then
-				self.player:drawRestartText(self.params.fonts)
-			end
-			
-			self:debugdraw()
-			
-			self.params.cursor:draw()
-		end)
+		self:drawDown(self.params.camera)
+		
+		wm:drawDroppedWeapons(self.params.camera)
+		
+		self.player:drawLegs(self.params.camera)
+		
+		self:drawEnemiesLegs(self.params.camera)
+	
+		self.player:drawBody(self.params.camera)
+		
+		self:drawEnemiesBodies(self.params.camera)
+		
+		bm:draw(self.params.camera)
+		
+		self:drawDoors(self.params.camera)
+		
+		self:drawUp(self.params.camera)
+		
+		self:drawExit(self.params.camera)
+		
+		self.player:drawAmmo()
+		
+		if self.player:isKilled() then
+			self.player:drawRestartText(self.params.fonts)
+		end
+		
+		self:debugdraw()
+		
+		self.params.cursor:draw()
 			
 		self.params.camera:draw()
 	elseif self.state == "scene" then
-		self.params.effect(function()
-			love.graphics.clear(settings.FILL_COLOR)
-			
-			self:drawEntities(self.params.camera)
-			
-			if self.player then
-				self.player:drawLegs(self.params.camera)
-				self.player:drawBody(self.params.camera)
-			end
-			
-			self:drawLines()
-			
-			self:debugdraw()
-		end)
+		love.graphics.clear(self.fill or settings.FILL_COLOR_DAY)
+		
+		self:drawDown(self.params.camera)
+		
+		self:drawEntities(self.params.camera)
+		
+		self:drawDoors(self.params.camera)
+		
+		self:drawUp(self.params.camera)
+		
+		if self.player then
+			self.player:drawLegs(self.params.camera)
+			self.player:drawBody(self.params.camera)
+		end
+		
+		if self.bigText then
+			self:drawBigText()
+		end
+		
+		self:drawLines()
+		
+		self:debugdraw()
 			
 		self.params.camera:draw()
 	end
@@ -210,40 +221,40 @@ function GameManager:defaultKeypressed(key)
 end
 
 function GameManager:defaultLeave()
-	if self.state == "level" then
-		for _, layer in ipairs(self.downLayers) do
-			layer:destroy()
-		end
-		for _, layer in ipairs(self.upLayers) do
-			layer:destroy()
-		end
-		
-		for _, enemy in ipairs(self.enemies) do
-			if enemy.collider and enemy:isAlive() then
-				enemy.collider:destroy()
-			end
-		end
-		
-		for _, door in ipairs(self.doors) do
-			self.params.world:removeJoint(door.joint)
-			if door.collider and not door.collider:isDestroyed() then
-				door.collider:destroy()
-			end
-			if door.anchor and not door.anchor:isDestroyed() then
-				door.anchor:destroy()
-			end
-		end
-		
-		bm:destroy()
-		
-		self.exitCollider:destroy()
-		
-		if self.player:isAlive() then
-			self.player.collider:destroy()
-		end
-		
-		wm.droppedWeapons = {}
+	for _, layer in ipairs(self.downLayers) do
+		layer:destroy()
 	end
+	for _, layer in ipairs(self.upLayers) do
+		layer:destroy()
+	end
+	
+	for _, enemy in ipairs(self.enemies) do
+		if enemy.collider and enemy:isAlive() then
+			enemy.collider:destroy()
+		end
+	end
+	
+	for _, door in ipairs(self.doors) do
+		self.params.world:removeJoint(door.joint)
+		if door.collider and not door.collider:isDestroyed() then
+			door.collider:destroy()
+		end
+		if door.anchor and not door.anchor:isDestroyed() then
+			door.anchor:destroy()
+		end
+	end
+	
+	bm:destroy()
+	
+	if self.exitCollider then
+		self.exitCollider:destroy()
+	end
+	
+	if self.player and self.player:isAlive() then
+		self.player.collider:destroy()
+	end
+	
+	wm.droppedWeapons = {}
 	
 	if self.musicPath and not self.musicContinueOnLeave then
 		self:stopMusic()
@@ -319,58 +330,140 @@ function GameManager:tk(coord)
     return string.format("%d_%d", coord[1], coord[2])
 end
 
+function GameManager:drawBigText()
+	local prevFont = love.graphics.getFont()
+	local font = self.params.fonts.pixel128
+
+	local screenWidth = love.graphics.getWidth()
+	local screenHeight = love.graphics.getHeight()
+
+	local lines = {}
+	for line in self.bigText:gmatch("[^\n]+") do
+		table.insert(lines, line)
+	end
+
+	local lineSpacing = 25
+	local lineHeight = font:getHeight()
+	local totalHeight = (#lines * lineHeight) + ((#lines - 1) * lineSpacing)
+
+	local startY = (screenHeight - totalHeight) / 2
+
+	love.graphics.setFont(font)
+
+	for i, line in ipairs(lines) do
+		local y = startY + (i - 1) * (lineHeight + lineSpacing)
+		love.graphics.printf(line, 0, y, screenWidth, "center")
+	end
+
+	love.graphics.setFont(prevFont)
+end
+
 function GameManager:setTileSet(image)
 	self.tileset = TileSheet:new(image)
+end
+
+function GameManager:setTileOffset(r, c)
+	self.tileOffsetRow = r
+	self.tileOffsetCol = c
 end
 
 function GameManager:setSpriteSet(path, tileW, tileH)
 	self.spriteset = SpriteSheet:new(path, tileW, tileH)
 end
 
+function GameManager:setBigText(text)
+	self.bigText = text
+end
+
 function GameManager:createEntity(data, r, c)
-	table.insert(self.entities, { name = data[1], def = data[2], r = 0, c = 0 })
+	if type(data[1]) == "table" and type(data[1][1]) == "string" then
+		for _, entry in ipairs(data) do
+			self:createEntity(entry, r, c)
+		end
+		return
+	end
+
+	local entity = {
+		name = data[1],
+		frames = data[2],
+		scale = data[3], 
+		frameDuration = data[4], 
+		r = r or 0,
+		c = c or 0,
+		mx = 0,
+		my = 0,
+	}
+	
+	table.insert(self.entities, entity)
+	
 	if r and c then
 		self:moveEntity(data, r, c)
 	end
 end
 
 function GameManager:findEntity(data)
-	for _, entity in ipairs(self.entities) do
-		if entity.name == data[1] then
-			return entity
+	local results = {}
+
+	if type(data[1]) == "table" and type(data[1][1]) == "string" then
+		for _, entry in ipairs(data) do
+			local found = self:findEntity(entry)
+			for _, e in ipairs(found) do
+				table.insert(results, e)
+			end
+		end
+	else
+		local targetName = data[1]
+		for _, entity in ipairs(self.entities) do
+			if entity.name == targetName then
+				table.insert(results, entity)
+			end
+		end
+	end
+
+	return results
+end
+
+
+function GameManager:moveEntity(data, r, c, t)
+	local entities = self:findEntity(data)
+
+	for _, entity in ipairs(entities) do
+		if t and t > 0 then
+			self:addTimer(Timer.tween(t, entity, { r = r, c = c }, "in-out-quad"))
+		else
+			entity.r = r
+			entity.c = c
 		end
 	end
 end
 
-function GameManager:moveEntity(data, r, c)
-	local entity = self:findEntity(data)
-	entity.r = r
-	entity.c = c
-end
-
 function GameManager:startShakeEntity(data, line, freq, scale)
-	local entity = self:findEntity(data)
-	
-	entity.mx, entity.my = 0, 0
-	if line == "x" then
-		entity.mx = scale or 1
-	else
-		entity.my = scale or 1
+	local entities = self:findEntity(data)
+
+	for _, entity in ipairs(entities) do
+		entity.mx, entity.my = 0, 0
+		if line == "x" then
+			entity.mx = scale or 1
+		else
+			entity.my = scale or 1
+		end
+
+		entity.shakeTimer = Timer.every(freq or 0.1, function()
+			entity.mx = -entity.mx
+			entity.my = -entity.my
+		end)
 	end
-	
-	entity.shakeTimer = Timer.every(freq or 0.1, function()
-		entity.mx = -entity.mx
-		entity.my = -entity.my
-	end)
 end
 
 function GameManager:stopShakeEntity(data)
-	local entity = self:findEntity(data)
-	
-	if entity.shakeTimer then
-		Timer.cancel(entity.shakeTimer)
-		entity.mx = 0
-		entity.my = 0
+	local entities = self:findEntity(data)
+
+	for _, entity in ipairs(entities) do
+		if entity.shakeTimer then
+			Timer.cancel(entity.shakeTimer)
+			entity.mx = 0
+			entity.my = 0
+		end
 	end
 end
 
@@ -378,10 +471,24 @@ function GameManager:drawEntities(camera)
 	camera:attach()
 
 	for _, entity in ipairs(self.entities) do
-		self.spriteset:draw(entity.def, entity.r, entity.c, entity.mx, entity.my)
+		self.spriteset:draw(
+			{ entity.name, entity.frames, entity.scale, entity.frameDuration },
+			entity.r,
+			entity.c,
+			entity.mx,
+			entity.my
+		)
 	end
 	
 	camera:detach()
+end
+
+function GameManager:setDayTime(day)
+	if day then
+		self.fill = settings.FILL_COLOR_DAY
+	else
+		self.fill = settings.FILL_COLOR_NIGHT
+	end
 end
 
 function GameManager:addToLayer(layer, map, hitboxes, class)
@@ -405,10 +512,25 @@ function GameManager:createPlayer(r, c)
 end
 
 function GameManager:setCameraPosition(x, y)
-	self.params.camera.x = x
-	self.params.camera.y = y
-	self.params.camera.target_x = x
-	self.params.camera.target_y = y
+	if not self.cameraLockX and not self.cameraLockY then 
+		self.params.camera.x = x
+		self.params.camera.y = y
+		self.params.camera.target_x = x
+		self.params.camera.target_y = y
+	end
+end
+
+function GameManager:lockCamera(r, c)
+	local width = self.tileset and self.tileset.tileWidth or self.spriteset.tileWidth
+	local height = self.tileset and self.tileset.tileHeight or self.spriteset.tileHeight
+	
+	self.cameraLockX = c * width
+	self.cameraLockY = r * height
+
+	self.params.camera.x = self.cameraLockX
+	self.params.camera.y = self.cameraLockY
+	self.params.camera.target_x = self.cameraLockX
+	self.params.camera.target_y = self.cameraLockY
 end
 
 function GameManager:setLastWeaponToPlayer()
@@ -459,7 +581,7 @@ function GameManager:drawDown(camera)
 	camera:attach()
 	
     for _, layer in ipairs(self.downLayers) do
-        layer:draw()
+        layer:draw(self.tileOffsetRow or 0, self.tileOffsetCol or 0)
     end
 	
 	camera:detach()
@@ -469,7 +591,7 @@ function GameManager:drawUp(camera)
 	camera:attach()
 	
     for _, layer in ipairs(self.upLayers) do
-        layer:draw()
+        layer:draw(self.tileOffsetRow or 0, self.tileOffsetCol or 0)
     end
 	
 	camera:detach()
@@ -503,15 +625,27 @@ function GameManager:drawExit(camera)
 	end
 end
 
-function GameManager:switchToNextState(fade)
+function GameManager:switchToNextState()
 	self.leaving = true
-	if fade then
+	
+	if self.fadeOnLeave then
 		self.params.fade = true
+		
 		self.params.camera:fade(0.2, {0, 0, 0, 1}, function()
-			Gamestate.switch(self.nextState, self.params)
+			if self.completeScene then
+				self.params.nextState = self.nextState
+				Gamestate.switch(self.params.gamestates.scene_complete, self.params)
+			else
+				Gamestate.switch(self.nextState, self.params)
+			end
 		end)
 	else
-		Gamestate.switch(self.nextState, self.params)
+		if self.completeScene then
+			self.params.nextState = self.nextState
+			Gamestate.switch(self.params.gamestates.scene_complete, self.params)
+		else
+			Gamestate.switch(self.nextState, self.params)
+		end
 	end
 end
 
@@ -604,7 +738,7 @@ end
 
 function GameManager:setMusic(path, continue)
 	self.musicPath = path
-	self.musicContinueOnLeave = continue
+	self.musicContinueOnLeave = continue or false
 end
 
 function GameManager:playMusic()
@@ -617,6 +751,22 @@ function GameManager:stopMusic()
 	if self.musicPath then
 		am:stop(self.musicPath)
 	end
+end
+
+function GameManager:setNextState(state)
+	self.nextState = self.params.gamestates[state]
+end
+
+function GameManager:loadNextState()
+	self.nextState = self.params.nextState
+end
+
+function GameManager:setLevelComplete(complete)
+	self.completeScene = complete
+end
+
+function GameManager:setFadeOnLeave(fade)
+	self.fadeOnLeave = fade
 end
 
 return GameManager

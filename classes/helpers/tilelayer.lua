@@ -47,7 +47,7 @@ function TileLayer:new(world, tileSheet, mapData, hitboxDefs, colClass)
     return self
 end
 
-function TileLayer:draw()
+function TileLayer:draw(offsetRow, offsetCol)
     for y = 1, self.height do
         for x = 1, self.width do
             local row, col = self.mapData[y][x][1], self.mapData[y][x][2]
@@ -56,8 +56,8 @@ function TileLayer:draw()
                 love.graphics.draw(
                     self.tileSheet.image,
                     quad,
-                    (x - 1) * self.tileSheet.tileWidth,
-                    (y - 1) * self.tileSheet.tileHeight
+                    (x - 1 + offsetCol) * self.tileSheet.tileWidth,
+                    (y - 1 + offsetRow) * self.tileSheet.tileHeight
                 )
             end
         end
