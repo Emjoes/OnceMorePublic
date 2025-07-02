@@ -1,0 +1,26 @@
+{
+  "russian": {
+    "scene_02_01": [
+      {
+        "text": "Скоро вместо этой надписи здесь\nбудет диалог между персонажами на сцене",
+        "pos": "up"
+      },
+      {
+        "text": "Но пока что это просто тестовое сообщение\nдля проверки работы текстового менеджера",
+        "pos": "down"
+      }
+    ]
+  },
+  "english": {
+    "scene_02_01": [
+      {
+        "text": "Soon this placeholder will be replaced\nby a dialogue between characters on the scene",
+        "pos": "up"
+      },
+      {
+        "text": "But for now this is just a test message\nto check the text manager functionality",
+        "pos": "down"
+      }
+    ]
+  }
+}

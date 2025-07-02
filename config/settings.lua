@@ -1,5 +1,6 @@
 return {
-	VERSION = "0.0.0.12",
+	VERSION = "0.0.0.13",
+	LANGUAGE = "russian",
 	
 	GOD_MODE = 0,
 
@@ -33,6 +34,9 @@ return {
 
     SCENE_LINES_HEIGHT = 96,
     SCENE_LINES_DURATION = 1,
+	
+	TEXT_SLOW_DELAY = 0.05,
+	TEXT_FAST_DELAY = 0.01,
 	
 	BODY_POSES = {
 		unarmed = {1, 1},

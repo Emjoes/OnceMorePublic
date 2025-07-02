@@ -18,9 +18,9 @@ function scene:load()
 	self:createPlayer(4, 4):setBodyType("pistol")
 	self.player.rotation = math.pi / 2
 	
-	self:addTimer(Timer.after(2, function()
+	Timer.after(2, function()
 		self:switchToNextState()
-	end))
+	end)
 end
 
 function scene:enter(old_state, params)

@@ -54,9 +54,27 @@ function scene:load()
 	self:createEntity(BIKE_RIDER_03, 6, 12)
 	self:startShakeEntity(BIKE_RIDER_03, "y", 0.03, 0.25)
 	
-	self:addTimer(Timer.after(15, function()
+	Timer.script(function(wait)
+		wait(1)
+	
+		self:createText("scene_02_01", wait)
+		
+		wait(0.5)
+		
+		self:moveEntity(BIKE_RIDER_01, 6.5, 4, 1)
+		self:moveEntity(BIKE_RIDER_02, 5.5, 8, 1)
+		self:moveEntity(BIKE_RIDER_03, 6.5, 12, 1)
+		
+		wait(1)
+		
+		self:moveEntity(BIKE_RIDER_01, -1, 4, 2.5)
+		self:moveEntity(BIKE_RIDER_02, -1, 8, 2.5)
+		self:moveEntity(BIKE_RIDER_03, -1, 12, 2.5)
+		
+		wait(3)
+		
 		self:switchToNextState()
-	end))
+	end)
 end
 
 function scene:enter(old_state, params)
@@ -75,6 +93,10 @@ function scene:keypressed(key)
 	self:defaultKeypressed(key)
 end
 
+function scene:mousepressed(x, y, button)
+	self:defaultMousepressed(x, y, button)
+end
+
 function scene:leave()
 	self:defaultLeave()
 end
@@ -84,12 +106,12 @@ function scene:createLayout()
 	
 	self:setTileOffset(0, 1)
 	
-	self:addTimer(Timer.every(0.001, function()
+	Timer.every(0.001, function()
 		self:setTileOffset(self.tileOffsetRow + 0.01, 1)
 		if self.tileOffsetRow >= 1 then
 			self:setTileOffset(self.tileOffsetRow - 1, 1)
 		end
-	end))
+	end)
 
     NAN = {0, 0}
 

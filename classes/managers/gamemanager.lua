@@ -12,6 +12,7 @@ local SpriteSheet = require "classes.helpers.spritesheet"
 
 local am = require "classes.managers.audiomanager"
 local bm = require "classes.managers.bulletmanager"
+local tm = require "classes.managers.textmanager"
 local wm = require "classes.managers.weaponmanager"
 
 local settings = require "config.settings"
@@ -47,8 +48,6 @@ function GameManager:reset()
     self.linesTimer = 0
     self.linesHeight = 0
 	
-	self.timers = {}
-	
 	self.fadeOnLeave = true
 	self.leaving = false
 end
@@ -70,6 +69,8 @@ function GameManager:defaultEnter(old_state, params)
 end
 
 function GameManager:defaultUpdate(dt, params)
+	tm.update(dt)
+
 	self.params.camera:update(dt)
 	
 	if self.spriteset then
@@ -180,6 +181,8 @@ function GameManager:defaultDraw(params)
 		
 		self:drawLines()
 		
+		tm.draw(50, 500, 700)
+		
 		self:debugdraw()
 			
 		self.params.camera:draw()
@@ -189,6 +192,10 @@ end
 function GameManager:defaultMousepressed(x, y, button)
 	if self.state == "level" then
 		self.player:mousepressed(x, y, button, self.params)
+	elseif self.state == "scene" then
+		if button == 1 or button == 2 then
+			tm.mousepressed()
+		end
 	end
 end
 
@@ -209,13 +216,12 @@ function GameManager:defaultKeypressed(key)
 		end
 	elseif self.state == "scene" then
 		if key == options.controls.skip then
-			for _, timer in ipairs(self.timers) do
-				self:cancelTimer(timer)
-			end
 			if self.nextState and not self.leaving then
 				return self:switchToNextState()
 			end
-			return self:switchToPrevState()
+			if not self.leaving then
+				return self:switchToPrevState()
+			end
 		end
 	end
 end
@@ -259,6 +265,9 @@ function GameManager:defaultLeave()
 	if self.musicPath and not self.musicContinueOnLeave then
 		self:stopMusic()
 	end
+	
+	Timer.clear()
+	tm.clear()
 	
 	self:reset()
 end
@@ -424,12 +433,12 @@ function GameManager:findEntity(data)
 end
 
 
-function GameManager:moveEntity(data, r, c, t)
+function GameManager:moveEntity(data, r, c, t, curve)
 	local entities = self:findEntity(data)
 
 	for _, entity in ipairs(entities) do
 		if t and t > 0 then
-			self:addTimer(Timer.tween(t, entity, { r = r, c = c }, "in-out-quad"))
+			Timer.tween(t, entity, { r = r, c = c }, curve or "in-out-quad")
 		else
 			entity.r = r
 			entity.c = c
@@ -684,14 +693,6 @@ function GameManager:detachLines(duration)
     end
 end
 
-function GameManager:addTimer(timer)
-	table.insert(self.timers, timer)
-end
-
-function GameManager:cancelTimer(timer)
-	Timer.cancel(timer)
-end
-
 function GameManager:updateLines(dt)
 	if self.linesAttaching then
         if self.transitionDuration == 0 then
@@ -767,6 +768,11 @@ end
 
 function GameManager:setFadeOnLeave(fade)
 	self.fadeOnLeave = fade
+end
+
+function GameManager:createText(sceneName, wait)
+	tm.load(sceneName, self.params.lang)
+	wait(function() return tm.isFinished() end)
 end
 
 return GameManager

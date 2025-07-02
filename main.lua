@@ -10,6 +10,7 @@ local hf = require "classes.helpers.helpfunctions"
 
 local am = require "classes.managers.audiomanager"
 local bm = require "classes.managers.bulletmanager"
+local tm = require "classes.managers.textmanager"
 local wm = require "classes.managers.weaponmanager"
 
 local settings = require "config.settings"
@@ -35,6 +36,7 @@ function love.load()
 
 	fonts = {
 		pixel12 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 12),
+		pixel16 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 16),
 		pixel32 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 32),
 		pixel128 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 128),
 	}
@@ -71,12 +73,15 @@ function love.load()
 	
     cursor = Cursor:new()
 	
+	tm.init(fonts.pixel16)
+	
 	params = {
 		camera = camera,
 		world = world, 
 		cursor = cursor,
 		gamestates = gamestates,
-		fonts = fonts
+		fonts = fonts,
+		lang = settings.LANGUAGE
 	}
 
 	Gamestate.registerEvents()

@@ -11,9 +11,9 @@ function scene:load()
 	
 	self:setBigText("ONCE MORE")
 	
-	self:addTimer(Timer.after(1, function()
+	Timer.after(1, function()
 		self:switchToPrevState()
-	end))
+	end)
 end
 
 function scene:enter(old_state, params)

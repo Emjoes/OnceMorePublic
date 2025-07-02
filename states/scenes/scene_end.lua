@@ -1,5 +1,3 @@
-local Timer = require "libraries.hump.timer"
-
 local GameManager = require "classes.managers.gamemanager"
 
 local settings = require "config.settings"

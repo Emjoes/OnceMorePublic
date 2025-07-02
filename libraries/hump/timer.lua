@@ -95,11 +95,26 @@ end
 
 function Timer:script(f)
 	local co = coroutine.wrap(f)
-	co(function(t)
-		self:after(t, co)
-		coroutine.yield()
-	end)
+
+	local function wait(t)
+		if type(t) == "number" then
+			self:after(t, co)
+			coroutine.yield()
+		elseif type(t) == "function" then
+			local check
+			check = self:every(0.01, function()
+				if t() then
+					self:cancel(check)
+					co()
+				end
+			end)
+			coroutine.yield()
+		end
+	end
+
+	co(wait)
 end
+
 
 Timer.tween = setmetatable({
 	-- helper functions
