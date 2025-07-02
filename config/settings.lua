@@ -1,5 +1,5 @@
 return {
-	VERSION = "0.0.0.13",
+	VERSION = "0.0.0.14",
 	LANGUAGE = "russian",
 	
 	GOD_MODE = 0,
