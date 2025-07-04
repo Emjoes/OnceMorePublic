@@ -1,9 +1,10 @@
 return {
-	VERSION = "0.0.0.14",
+	VERSION = "0.0.0.15",
 	LANGUAGE = "russian",
 	
-	GOD_MODE = 0,
-
+	DEBUG = 0,
+	
+	GOD_MODE = 1,
     SHOW_HITBOX = 0,
 	SHOW_GRID = 0,
 	SHOW_AREAS = 0,
@@ -37,6 +38,7 @@ return {
 	
 	TEXT_SLOW_DELAY = 0.05,
 	TEXT_FAST_DELAY = 0.01,
+	TEXT_LINE_SPACING = 8,
 	
 	BODY_POSES = {
 		unarmed = {1, 1},

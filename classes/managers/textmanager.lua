@@ -8,6 +8,7 @@ TextManager.__index = TextManager
 
 TextManager.typingDelay = settings.TEXT_SLOW_DELAY
 TextManager.fastTypingDelay = settings.TEXT_FAST_DELAY
+TextManager.offsetY = settings.TEXT_LINE_SPACING
 
 TextManager.texts = {}
 TextManager.currentIndex = 1
@@ -19,32 +20,45 @@ TextManager.speedUp = false
 TextManager.active = false
 TextManager.font = nil
 TextManager.doneCallback = nil
+TextManager.gamemanager = nil
+TextManager.lastCameraIndex = -1
+TextManager.buttonSkipped = false
+TextManager.characters = {}
 
-function TextManager.init(font)
-    TextManager.font = font
-end
-
-function TextManager.load(sceneName, lang)
+function TextManager.load(sceneName, lang, gamemanager)
     local data = love.filesystem.read("dialogs.json")
     local parsed = json.decode(data)
-	
-	if parsed[lang] and parsed[lang][sceneName] then
-		TextManager.texts = parsed[lang][sceneName]
-	else
-		TextManager.texts = parsed["english"][sceneName]	
-	end
-	
+
+    TextManager.characters = parsed[lang].meta.characters or parsed["english"].meta.characters
+    if parsed[lang] and parsed[lang][sceneName] then
+        TextManager.texts = parsed[lang][sceneName]
+    else
+        TextManager.texts = parsed["english"][sceneName]
+    end
+
+    TextManager.gamemanager = gamemanager
     TextManager.currentIndex = 1
     TextManager.currentText = TextManager.texts[1] and TextManager.texts[1].text or ""
-    TextManager.currentTextLength = TextManager.currentText and utf8.len(TextManager.currentText) or 0
+    TextManager.currentTextLength = utf8.len(TextManager.currentText or "")
     TextManager.visibleLength = 0
     TextManager.timer = 0
     TextManager.speedUp = false
     TextManager.active = true
+    TextManager.lastCameraIndex = -1
+	TextManager.buttonSkipped = false
 end
 
 function TextManager.update(dt)
     if not TextManager.active or not TextManager.currentText then return end
+
+    local current = TextManager.texts[TextManager.currentIndex]
+    if current and current.camera and TextManager.lastCameraIndex ~= TextManager.currentIndex then
+        local r, c, t = current.camera[1], current.camera[2], current.camera[3]
+        if TextManager.gamemanager and TextManager.gamemanager.lockCamera then
+            TextManager.gamemanager:lockCamera(r, c, t or 0.25)
+            TextManager.lastCameraIndex = TextManager.currentIndex
+        end
+    end
 
     local delay = TextManager.speedUp and TextManager.fastTypingDelay or TextManager.typingDelay
     TextManager.timer = TextManager.timer + dt
@@ -52,7 +66,6 @@ function TextManager.update(dt)
     while TextManager.timer >= delay do
         TextManager.timer = TextManager.timer - delay
         TextManager.visibleLength = TextManager.visibleLength + 1
-
         if TextManager.visibleLength >= TextManager.currentTextLength then
             TextManager.visibleLength = TextManager.currentTextLength
             break
@@ -65,53 +78,105 @@ function TextManager.draw()
 
     local screenWidth = love.graphics.getWidth()
     local screenHeight = love.graphics.getHeight()
+	
+	local offsetY = TextManager.offsetY
 
+    local font = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 16)
     local prevFont = love.graphics.getFont()
-    love.graphics.setFont(TextManager.font)
+    love.graphics.setFont(font)
 
     local bytePos = utf8.offset(TextManager.currentText, TextManager.visibleLength + 1)
     local visible = bytePos and TextManager.currentText:sub(1, bytePos - 1) or TextManager.currentText
 
-    local lineCount = 0
-    for _ in visible:gmatch("[^\n]+") do
-        lineCount = lineCount + 1
+    local lines = {}
+    for line in visible:gmatch("([^\n]*)") do
+        if line ~= "" then table.insert(lines, line) end
     end
-    local textHeight = TextManager.font:getHeight() * lineCount
+
+    local lineHeight = font:getHeight()
+    local totalHeight = #lines * (lineHeight + offsetY) - offsetY
 
     local current = TextManager.texts[TextManager.currentIndex]
-    local y
-    if current and current.pos == "up" then
-        y = -textHeight / 2 + settings.SCENE_LINES_HEIGHT / 2
-    else
-        y = screenHeight - textHeight / 2 - settings.SCENE_LINES_HEIGHT / 2
+    local startX = screenWidth / 2
+    local startY = screenHeight - settings.SCENE_LINES_HEIGHT / 2
+    if current.pos == "up" then
+        startY = settings.SCENE_LINES_HEIGHT / 2
+    end
+    startY = startY - totalHeight / 2
+
+    local nameMeta = TextManager.characters[current.char]
+    local nameStr, nameWidth = "", 0
+    if nameMeta then
+        nameStr = nameMeta.name .. ": "
+        nameWidth = font:getWidth(nameStr)
     end
 
-    love.graphics.printf(visible, 0, y, screenWidth, "center")
+    for i, line in ipairs(lines) do
+        local y = startY + (i - 1) * (lineHeight + offsetY)
 
-    love.graphics.setFont(prevFont)
-end
-
-function TextManager.mousepressed()
-    if not TextManager.active then return end
-
-    if TextManager.visibleLength < TextManager.currentTextLength then
-        TextManager.speedUp = true
-    else
-        TextManager.speedUp = false
-        TextManager.currentIndex = TextManager.currentIndex + 1
-
-        if TextManager.texts[TextManager.currentIndex] then
-            TextManager.currentText = TextManager.texts[TextManager.currentIndex].text
-            TextManager.currentTextLength = utf8.len(TextManager.currentText)
-            TextManager.visibleLength = 0
-            TextManager.timer = 0
+        if i == 1 and nameMeta then
+            local hex = nameMeta.color
+            local r = tonumber(hex:sub(2,3), 16) / 255
+            local g = tonumber(hex:sub(4,5), 16) / 255
+            local b = tonumber(hex:sub(6,7), 16) / 255
+			
+            love.graphics.setColor(r, g, b)
+			
+            love.graphics.print(nameStr, startX - (nameWidth + font:getWidth(line)) / 2, y)
+			
+            love.graphics.setColor(1, 1, 1)
+			
+            love.graphics.print(line, startX - font:getWidth(line) / 2 + nameWidth / 2, y)
         else
-            TextManager.active = false
-            if TextManager.doneCallback then
-                TextManager.doneCallback()
-            end
+            love.graphics.print(line, startX - font:getWidth(line) / 2, y)
         end
     end
+
+    love.graphics.setFont(prevFont)
+    love.graphics.setColor(1, 1, 1)
+end
+
+function TextManager.mousepressed(x, y, button)
+    if not TextManager.active then return end
+	
+	if settings.DEBUG == 1 and button == 3 then
+        TextManager.active = false
+		
+		local current = TextManager.texts[#TextManager.texts]
+		print(current.camera, current.camera[1], current.camera[2], current.camera[3], TextManager.lastCameraIndex, TextManager.currentIndex)
+		
+		if current and current.camera and not TextManager.buttonSkipped then
+			local r, c, t = current.camera[1], current.camera[2], current.camera[3]
+			if TextManager.gamemanager and TextManager.gamemanager.lockCamera then
+				TextManager.buttonSkipped = true
+				TextManager.gamemanager:lockCamera(r, c, t or 0.25)
+				TextManager.lastCameraIndex = TextManager.currentIndex
+			end
+		end
+		
+        if TextManager.doneCallback then TextManager.doneCallback() end
+		
+        return
+    end
+	
+	if button == 1 or button == 2 then
+		if TextManager.visibleLength < TextManager.currentTextLength then
+			TextManager.speedUp = true
+		else
+			TextManager.speedUp = false
+			TextManager.currentIndex = TextManager.currentIndex + 1
+			if TextManager.texts[TextManager.currentIndex] then
+				local next = TextManager.texts[TextManager.currentIndex]
+				TextManager.currentText = next.text
+				TextManager.currentTextLength = utf8.len(next.text)
+				TextManager.visibleLength = 0
+				TextManager.timer = 0
+			else
+				TextManager.active = false
+				if TextManager.doneCallback then TextManager.doneCallback() end
+			end
+		end
+	end
 end
 
 function TextManager.isFinished()
@@ -131,10 +196,9 @@ function TextManager.clear()
     TextManager.timer = 0
     TextManager.speedUp = false
     TextManager.active = false
-
-    if TextManager.doneCallback then
-        TextManager.doneCallback()
-    end
+    TextManager.lastCameraIndex = -1
+	TextManager.buttonSkipped = false
+    if TextManager.doneCallback then TextManager.doneCallback() end
 end
 
 return TextManager

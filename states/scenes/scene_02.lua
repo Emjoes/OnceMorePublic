@@ -25,14 +25,17 @@ function scene:load()
 	RIDER_01 = { "rider_01", { 
 		{ 5, 1, 4, 4 },
 	}, 0.75 }
-	BIKE_RIDER_01 = { BIKE_01, RIDER_01 }
+	RIDER_04 = { "rider_04", { 
+		{ 5, 13, 4, 4 },
+	}, 0.75 }
+	BIKE_RIDER_01 = { BIKE_01, RIDER_04, RIDER_01 }
 	
 	BIKE_02 = { "bike_02", { 
 		{ 1, 1, 4, 4 }, 
 		{ 1, 5, 4, 4 },
 	}, 0.75, 0.075 }
 	RIDER_02 = { "rider_02", { 
-		{ 5, 1, 4, 4 },
+		{ 5, 5, 4, 4 },
 	}, 0.75 }
 	BIKE_RIDER_02 = { BIKE_02, RIDER_02 }
 	
@@ -41,37 +44,56 @@ function scene:load()
 		{ 1, 5, 4, 4 },
 	}, 0.75, 0.075 }
 	RIDER_03 = { "rider_03", { 
-		{ 5, 1, 4, 4 },
+		{ 5, 9, 4, 4 },
 	}, 0.75 }
-	BIKE_RIDER_03 = { BIKE_03, RIDER_03 }
+	RIDER_05 = { "rider_05", { 
+		{ 5, 17, 4, 4 },
+	}, 0.75 }
+	BIKE_RIDER_03 = { BIKE_03, RIDER_05, RIDER_03 }
 	
-	self:createEntity(BIKE_RIDER_01, 6, 4)
+	TRUCK = { "truck", {
+		{ 9, 1, 8, 4 }
+	}, 0.75}
+	
+	self:createEntity(BIKE_RIDER_01, 9, 4)
 	self:startShakeEntity(BIKE_RIDER_01, "y", 0.03, 0.25)
 	
-	self:createEntity(BIKE_RIDER_02, 5, 8)
+	self:createEntity(BIKE_RIDER_02, 9, 8)
 	self:startShakeEntity(BIKE_RIDER_02, "y", 0.03, 0.25)
 	
-	self:createEntity(BIKE_RIDER_03, 6, 12)
+	self:createEntity(BIKE_RIDER_03, 9, 12)
 	self:startShakeEntity(BIKE_RIDER_03, "y", 0.03, 0.25)
 	
+	self:createEntity(TRUCK, -2, 8)
+	self:startShakeEntity(TRUCK, "y", 0.03, 0.25)
+	
 	Timer.script(function(wait)
-		wait(1)
+		wait(3.5)
+		
+		self:moveEntity(BIKE_RIDER_02, 5, 8, 1, "out-back")
+		wait(1.75)
+		self:moveEntity(BIKE_RIDER_01, 6, 4, 1, "out-back")
+		wait(1.75)
+		self:moveEntity(BIKE_RIDER_03, 6, 12, 1, "out-back")
+		wait(3)
 	
 		self:createText("scene_02_01", wait)
 		
-		wait(0.5)
-		
-		self:moveEntity(BIKE_RIDER_01, 6.5, 4, 1)
-		self:moveEntity(BIKE_RIDER_02, 5.5, 8, 1)
-		self:moveEntity(BIKE_RIDER_03, 6.5, 12, 1)
-		
 		wait(1)
 		
-		self:moveEntity(BIKE_RIDER_01, -1, 4, 2.5)
-		self:moveEntity(BIKE_RIDER_02, -1, 8, 2.5)
-		self:moveEntity(BIKE_RIDER_03, -1, 12, 2.5)
+		self:moveEntity(BIKE_RIDER_01, 10, 4, 1, "in-quad")
+		self:moveEntity(BIKE_RIDER_02, 9, 8, 1, "in-quad")
+		self:moveEntity(BIKE_RIDER_03, 10, 12, 1, "in-quad")
 		
-		wait(3)
+		Timer.tween(3, self, {tileOffsetRowVel = 0.04}, "in-quad")
+		
+		wait(4)
+		
+		Timer.tween(3, self, {tileOffsetRowVel = 0.005}, "out-quad")
+		wait(1.25)
+		self:moveEntity(TRUCK, 4.5, 8, 2, "out-quad")
+		
+		wait(6)
 		
 		self:switchToNextState()
 	end)
@@ -104,11 +126,12 @@ end
 function scene:createLayout()
     self:setTileSet("assets/gfx/imgs/scenes/scene_02_tileset.png")
 	
-	self:setTileOffset(0, 1)
+	self:setTileOffset(-2, 1)
 	
+	self.tileOffsetRowVel = 0.008
 	Timer.every(0.001, function()
-		self:setTileOffset(self.tileOffsetRow + 0.01, 1)
-		if self.tileOffsetRow >= 1 then
+		self:setTileOffset(self.tileOffsetRow + self.tileOffsetRowVel, 1)
+		if self.tileOffsetRow >= -1 then
 			self:setTileOffset(self.tileOffsetRow - 1, 1)
 		end
 	end)
@@ -129,12 +152,20 @@ function scene:createLayout()
         {NAN, F03, F03, F03, F01, F02, F03, F03, F01, F02, F03, F03, F03, NAN},
         {NAN, F03, F03, F03, F01, F02, F03, F03, F01, F02, F03, F03, F03, NAN},
         {NAN, F03, F03, F03, F01, F02, F03, F03, F01, F02, F03, F03, F03, NAN},
+        {NAN, F03, F03, F03, F01, F02, F03, F03, F01, F02, F03, F03, F03, NAN},
+        {NAN, F03, F03, F03, F01, F02, F03, F03, F01, F02, F03, F03, F03, NAN},
+        {NAN, F03, F03, F03, F01, F02, F03, F03, F01, F02, F03, F03, F03, NAN},
+        {NAN, F03, F03, F03, F01, F02, F03, F03, F01, F02, F03, F03, F03, NAN},
     }
 
     W01 = {2, 1}
     W02 = {2, 2}
 
     local wallMap = {
+        {W01, W02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W01, W02},
+        {W01, W02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W01, W02},
+        {W01, W02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W01, W02},
+        {W01, W02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W01, W02},
         {W01, W02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W01, W02},
         {W01, W02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W01, W02},
         {W01, W02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W01, W02},

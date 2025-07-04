@@ -8,7 +8,7 @@ function level:load()
 	
 	self:createLayout()
 	
-	self:createPlayer(4, 4):setNewWeapon("pistol")
+	self:createPlayer(4.5, 4.5):setNewWeapon("pistol")
 	
 	self:createEnemy(1, 3, 19, {
 		{"walk", 6, 19},

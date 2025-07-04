@@ -15,7 +15,7 @@ function scene:load()
 	self:attachLines(0)
 	
 	self:lockCamera(4, 4)
-	self:createPlayer(4, 4):setBodyType("pistol")
+	self:createPlayer(4.5, 4.5):setBodyType("pistol")
 	self.player.rotation = math.pi / 2
 	
 	Timer.after(2, function()

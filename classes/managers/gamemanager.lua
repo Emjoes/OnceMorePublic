@@ -69,6 +69,7 @@ function GameManager:defaultEnter(old_state, params)
 end
 
 function GameManager:defaultUpdate(dt, params)
+	bm:update(dt)
 	tm.update(dt)
 
 	self.params.camera:update(dt)
@@ -107,8 +108,6 @@ function GameManager:defaultUpdate(dt, params)
 			for _, door in ipairs(self.doors) do
 				door:update(dt)
 			end
-			
-			bm:update(dt)
 			
 			self.params.camera:follow(self.player.x, self.player.y)
 			
@@ -193,9 +192,7 @@ function GameManager:defaultMousepressed(x, y, button)
 	if self.state == "level" then
 		self.player:mousepressed(x, y, button, self.params)
 	elseif self.state == "scene" then
-		if button == 1 or button == 2 then
-			tm.mousepressed()
-		end
+		tm.mousepressed(x, y, button)
 	end
 end
 
@@ -511,10 +508,10 @@ function GameManager:createPlayer(r, c)
 	local width = self.tileset and self.tileset.tileWidth or self.spriteset.tileWidth
 	local height = self.tileset and self.tileset.tileHeight or self.spriteset.tileHeight
 	
-	self.player = Player:new(self.params.world, c * width, r * height)
+	self.player = Player:new(self.params.world, (c - 0.5) * width, (r - 0.5) * height)
 	
 	if self.state == "level" then
-		self:setCameraPosition(c * width, r * height)
+		self:setCameraPosition((c - 0.5) * width, (r - 0.5) * height)
 	end
 	
 	return self.player
@@ -529,17 +526,30 @@ function GameManager:setCameraPosition(x, y)
 	end
 end
 
-function GameManager:lockCamera(r, c)
+function GameManager:lockCamera(r, c, t)
+	if self.lastLockTimer then
+		Timer.cancel(self.lastLockTimer)
+	end
+
 	local width = self.tileset and self.tileset.tileWidth or self.spriteset.tileWidth
 	local height = self.tileset and self.tileset.tileHeight or self.spriteset.tileHeight
 	
 	self.cameraLockX = c * width
 	self.cameraLockY = r * height
-
-	self.params.camera.x = self.cameraLockX
-	self.params.camera.y = self.cameraLockY
-	self.params.camera.target_x = self.cameraLockX
-	self.params.camera.target_y = self.cameraLockY
+	
+	if t and t ~= 0 then
+		self.lastLockTimer = Timer.tween(t, self.params.camera, {
+			x = self.cameraLockX, 
+			y = self.cameraLockY,
+			target_x = self.cameraLockX, 
+			target_y = self.cameraLockY, 
+		})
+	else
+		self.params.camera.x = self.cameraLockX
+		self.params.camera.y = self.cameraLockY
+		self.params.camera.target_x = self.cameraLockX
+		self.params.camera.target_y = self.cameraLockY
+	end
 end
 
 function GameManager:setLastWeaponToPlayer()
@@ -771,7 +781,7 @@ function GameManager:setFadeOnLeave(fade)
 end
 
 function GameManager:createText(sceneName, wait)
-	tm.load(sceneName, self.params.lang)
+	tm.load(sceneName, self.params.lang, self)
 	wait(function() return tm.isFinished() end)
 end
 

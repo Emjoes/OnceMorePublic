@@ -79,4 +79,4 @@ function AudioManager:getVolume(type)
     return options.audio[type]
 end
 
-return setmetatable({}, AudioManager)
+return AudioManager

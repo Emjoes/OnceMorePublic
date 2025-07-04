@@ -8,11 +8,6 @@ local Cursor = require "classes.entities.cursor"
 
 local hf = require "classes.helpers.helpfunctions"
 
-local am = require "classes.managers.audiomanager"
-local bm = require "classes.managers.bulletmanager"
-local tm = require "classes.managers.textmanager"
-local wm = require "classes.managers.weaponmanager"
-
 local settings = require "config.settings"
 local options = require "config.options"
 
@@ -22,6 +17,14 @@ options.load()
 options.reset()
 
 function love.load()
+	if settings.DEBUG == 0 then
+		settings.GOD_MODE = 0
+		settings.SHOW_HITBOX = 0
+		settings.SHOW_GRID = 0
+		settings.SHOW_AREAS = 0
+		settings.SHOW_PATHFIND = 0
+	end
+
 	gamestates = {
 		scene_01 = require "states.scenes.scene_01",
 		scene_02 = require "states.scenes.scene_02",
@@ -40,6 +43,8 @@ function love.load()
 		pixel32 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 32),
 		pixel128 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 128),
 	}
+	
+	local start = gamestates.scene_02
 
 	love.filesystem.setIdentity("Once More")
     love.graphics.setDefaultFilter("nearest", "nearest")
@@ -73,8 +78,6 @@ function love.load()
 	
     cursor = Cursor:new()
 	
-	tm.init(fonts.pixel16)
-	
 	params = {
 		camera = camera,
 		world = world, 
@@ -85,7 +88,7 @@ function love.load()
 	}
 
 	Gamestate.registerEvents()
-	Gamestate.switch(gamestates.scene_01, params)
+	Gamestate.switch(settings.DEBUG == 0 and gamestates.scene_01 or start, params)
 	
 	local screenW, screenH = love.graphics.getDimensions()
 	canvas = love.graphics.newCanvas(screenW, screenH)
