@@ -26,8 +26,9 @@ function love.load()
 	end
 
 	gamestates = {
-		scene_01 = require "states.scenes.scene_01",
-		scene_02 = require "states.scenes.scene_02",
+		scene_01_01 = require "states.scenes.scene_01_01",
+		scene_02_01 = require "states.scenes.scene_02_01",
+		scene_02_02 = require "states.scenes.scene_02_02",
 		
 		scene_restart = require "states.scenes.scene_restart",
 		scene_complete = require "states.scenes.scene_complete",
@@ -44,7 +45,7 @@ function love.load()
 		pixel128 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 128),
 	}
 	
-	local start = gamestates.scene_02
+	local start = gamestates.scene_02_01
 
 	love.filesystem.setIdentity("Once More")
     love.graphics.setDefaultFilter("nearest", "nearest")
@@ -88,7 +89,7 @@ function love.load()
 	}
 
 	Gamestate.registerEvents()
-	Gamestate.switch(settings.DEBUG == 0 and gamestates.scene_01 or start, params)
+	Gamestate.switch(settings.DEBUG == 0 and gamestates.scene_01_01 or start, params)
 	
 	local screenW, screenH = love.graphics.getDimensions()
 	canvas = love.graphics.newCanvas(screenW, screenH)

@@ -4,7 +4,6 @@ local level = GameManager:new("level")
 
 function level:load()
 	self:setNextState("level_01_02")
-	self:setMusic("assets/sfx/musics/levels/level_01.wav", true)
 	
 	self:createLayout()
 	
@@ -66,7 +65,8 @@ function level:leave()
 end
 
 function level:createLayout()
-    self:setTileSet("assets/gfx/imgs/levels/level_01_tileset.png")
+	self:setMusic("assets/sfx/musics/levels/level_01_01.wav", true)
+    self:setTileSet("assets/gfx/imgs/levels/level_01_01_tileset.png")
 
     NAN = {0, 0}
 

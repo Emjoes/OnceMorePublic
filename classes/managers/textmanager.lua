@@ -26,7 +26,7 @@ TextManager.buttonSkipped = false
 TextManager.characters = {}
 
 function TextManager.load(sceneName, lang, gamemanager)
-    local data = love.filesystem.read("dialogs.json")
+    local data = love.filesystem.read("config/dialogs.json")
     local parsed = json.decode(data)
 
     TextManager.characters = parsed[lang].meta.characters or parsed["english"].meta.characters

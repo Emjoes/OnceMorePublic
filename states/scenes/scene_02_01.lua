@@ -7,16 +7,13 @@ local settings = require "config.settings"
 local scene = GameManager:new("scene")
 
 function scene:load()
-	self:setNextState("scene_end")
-	self:setMusic("assets/sfx/musics/scenes/scene_02.wav", true)
+	self:setNextState("scene_02_02")
+	self:setFadeOnLeave(true, 1, 0.25)
+	self:setDayTime(false)
 	
 	self:createLayout()
 	
-	self:setSpriteSet("assets/gfx/imgs/scenes/scene_02_spriteset.png")
-	
 	self:attachLines(0)
-	
-	self:setDayTime(false)
 
 	BIKE_01 = { "bike_01", { 
 		{ 1, 1, 4, 4 }, 
@@ -26,7 +23,7 @@ function scene:load()
 		{ 5, 1, 4, 4 },
 	}, 0.75 }
 	RIDER_04 = { "rider_04", { 
-		{ 5, 13, 4, 4 },
+		{ 1, 9, 4, 4 },
 	}, 0.75 }
 	BIKE_RIDER_01 = { BIKE_01, RIDER_04, RIDER_01 }
 	
@@ -47,13 +44,15 @@ function scene:load()
 		{ 5, 9, 4, 4 },
 	}, 0.75 }
 	RIDER_05 = { "rider_05", { 
-		{ 5, 17, 4, 4 },
+		{ 1, 13, 4, 4 },
 	}, 0.75 }
 	BIKE_RIDER_03 = { BIKE_03, RIDER_05, RIDER_03 }
 	
 	TRUCK = { "truck", {
-		{ 9, 1, 8, 4 }
-	}, 0.75}
+		{ 9, 1, 9, 4 },
+		{ 9, 5, 9, 4 },
+		{ 9, 9, 9, 4 },
+	}, 0.75, 0.04}
 	
 	self:createEntity(BIKE_RIDER_01, 9, 4)
 	self:startShakeEntity(BIKE_RIDER_01, "y", 0.03, 0.25)
@@ -64,7 +63,7 @@ function scene:load()
 	self:createEntity(BIKE_RIDER_03, 9, 12)
 	self:startShakeEntity(BIKE_RIDER_03, "y", 0.03, 0.25)
 	
-	self:createEntity(TRUCK, -2, 8)
+	self:createEntity(TRUCK, -2.5, 8)
 	self:startShakeEntity(TRUCK, "y", 0.03, 0.25)
 	
 	Timer.script(function(wait)
@@ -87,14 +86,17 @@ function scene:load()
 		
 		Timer.tween(3, self, {tileOffsetRowVel = 0.04}, "in-quad")
 		
-		wait(4)
+		wait(3)
 		
 		Timer.tween(3, self, {tileOffsetRowVel = 0.005}, "out-quad")
-		wait(1.25)
+		wait(1.75)
 		self:moveEntity(TRUCK, 4.5, 8, 2, "out-quad")
 		
-		wait(6)
+		wait(4)
 		
+		self:lockCamera(3, 8, 1.5)
+		self:zoomCamera(settings.ZOOM * 1.5, 1.5)
+		wait(0.5)
 		self:switchToNextState()
 	end)
 end
@@ -124,7 +126,9 @@ function scene:leave()
 end
 
 function scene:createLayout()
-    self:setTileSet("assets/gfx/imgs/scenes/scene_02_tileset.png")
+	self:setMusic("assets/sfx/musics/scenes/scene_02_01.wav", true)
+    self:setTileSet("assets/gfx/imgs/scenes/scene_02_01_tileset.png")
+	self:setSpriteSet("assets/gfx/imgs/scenes/scene_02_01_spriteset.png")
 	
 	self:setTileOffset(-2, 1)
 	

@@ -49,13 +49,19 @@ function GameManager:reset()
     self.linesHeight = 0
 	
 	self.fadeOnLeave = true
+	self.fadeOnLeaveTime = 0.2
+	self.fadeOnLeaveWait = 0
 	self.leaving = false
 end
 
 function GameManager:defaultEnter(old_state, params)
 	if params.fade then
-		params.fade = false
-		params.camera:fade(0.2, {0, 0, 0, 0})
+		Timer.after(params.fadeWait, function()
+			params.camera:fade(params.fadeTime, {0, 0, 0, 0})
+			params.fade = nil
+			params.fadeTime = nil
+			params.fadeWait = nil
+		end)
 	end
 
 	self.params = params
@@ -505,8 +511,8 @@ function GameManager:addToLayer(layer, map, hitboxes, class)
 end
 
 function GameManager:createPlayer(r, c)
-	local width = self.tileset and self.tileset.tileWidth or self.spriteset.tileWidth
-	local height = self.tileset and self.tileset.tileHeight or self.spriteset.tileHeight
+	local width = self.tileset and self.tileset.tileWidth or self.spriteset and self.spriteset.tileWidth or 16
+	local height = self.tileset and self.tileset.tileHeight or self.spriteset and self.spriteset.tileHeight or 16
 	
 	self.player = Player:new(self.params.world, (c - 0.5) * width, (r - 0.5) * height)
 	
@@ -531,8 +537,8 @@ function GameManager:lockCamera(r, c, t)
 		Timer.cancel(self.lastLockTimer)
 	end
 
-	local width = self.tileset and self.tileset.tileWidth or self.spriteset.tileWidth
-	local height = self.tileset and self.tileset.tileHeight or self.spriteset.tileHeight
+	local width = self.tileset and self.tileset.tileWidth or self.spriteset and self.spriteset.tileWidth or 16
+	local height = self.tileset and self.tileset.tileHeight or self.spriteset and self.spriteset.tileHeight or 16
 	
 	self.cameraLockX = c * width
 	self.cameraLockY = r * height
@@ -550,6 +556,25 @@ function GameManager:lockCamera(r, c, t)
 		self.params.camera.target_x = self.cameraLockX
 		self.params.camera.target_y = self.cameraLockY
 	end
+end
+
+function GameManager:zoomCamera(z, t)
+	if self.lastZoomTimer then
+		Timer.cancel(self.lastLockTimer)
+	end
+	
+	if t and t ~= 0 then
+		self.lastZoomTimer = Timer.tween(t, self.params.camera, {
+			scale = z
+		})
+	else
+		self.params.camera.scale = z
+	end
+end
+
+function GameManager:fadeCamera(d, t)
+	local color = d == "out" and {0, 0, 0, 0} or {0, 0, 0, 1}
+	self.params.camera:fade(t or 0.2, color)
 end
 
 function GameManager:setLastWeaponToPlayer()
@@ -649,13 +674,19 @@ function GameManager:switchToNextState()
 	
 	if self.fadeOnLeave then
 		self.params.fade = true
+		self.params.fadeTime = self.fadeOnLeaveTime
+		self.params.fadeWait = self.fadeOnLeaveWait
 		
-		self.params.camera:fade(0.2, {0, 0, 0, 1}, function()
+		self.params.camera:fade(self.fadeOnLeaveTime, {0, 0, 0, 1}, function()
 			if self.completeScene then
 				self.params.nextState = self.nextState
-				Gamestate.switch(self.params.gamestates.scene_complete, self.params)
+				Timer.after(self.fadeOnLeaveWait, function() 
+					Gamestate.switch(self.params.gamestates.scene_complete, self.params)
+				end)
 			else
-				Gamestate.switch(self.nextState, self.params)
+				Timer.after(self.fadeOnLeaveWait, function() 
+					Gamestate.switch(self.nextState, self.params)
+				end)
 			end
 		end)
 	else
@@ -776,8 +807,10 @@ function GameManager:setLevelComplete(complete)
 	self.completeScene = complete
 end
 
-function GameManager:setFadeOnLeave(fade)
+function GameManager:setFadeOnLeave(fade, t, wait)
 	self.fadeOnLeave = fade
+	self.fadeOnLeaveTime = t or 0.2
+	self.fadeOnLeaveWait = wait or 0
 end
 
 function GameManager:createText(sceneName, wait)
