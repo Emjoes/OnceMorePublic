@@ -55,23 +55,6 @@ end
 function Player:update(camera, world, dt)
 	if self:isAlive() then	
 		self.x, self.y = self.collider:getPosition()
-		
-		if self.collider:enter("Enemy") then
-			if options.video.shake == 1 then
-				camera:shake(6, 0.25, options.video.fps)
-			end
-			
-			am:play("assets/sfx/sounds/weapons/unarmed.wav")
-			
-			if settings.GOD_MODE == 0 then
-				return self:kill()
-			else 
-				local data = self.collider:getEnterCollisionData("Enemy")
-				if data.collider.owner:isAlive() then
-					data.collider.owner:kill()
-				end
-			end
-		end
 	
 		local moveX, moveY = 0, 0
 		

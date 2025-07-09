@@ -8,6 +8,9 @@ local scene = GameManager:new("scene")
 
 function scene:load()
 	self:setNextState("scene_02_02")
+end
+
+function scene:script()
 	self:setFadeOnLeave(true, 1, 0.25)
 	self:setDayTime(false)
 	
@@ -54,6 +57,12 @@ function scene:load()
 		{ 9, 9, 9, 4 },
 	}, 0.75, 0.04}
 	
+	CAR = { "car", {
+		{ 9, 13, 9, 4 },
+		{ 9, 17, 9, 4 },
+		{ 9, 21, 9, 4 },
+	}, 0.75, 0.04}
+	
 	self:createEntity(BIKE_RIDER_01, 9, 4)
 	self:startShakeEntity(BIKE_RIDER_01, "y", 0.03, 0.25)
 	
@@ -65,6 +74,9 @@ function scene:load()
 	
 	self:createEntity(TRUCK, -2.5, 8)
 	self:startShakeEntity(TRUCK, "y", 0.03, 0.25)
+	
+	self:createEntity(CAR, -2, 12)
+	self:startShakeEntity(CAR, "y", 0.03, 0.25)
 	
 	Timer.script(function(wait)
 		wait(3.5)
@@ -91,12 +103,15 @@ function scene:load()
 		Timer.tween(3, self, {tileOffsetRowVel = 0.005}, "out-quad")
 		wait(1.75)
 		self:moveEntity(TRUCK, 4.5, 8, 2, "out-quad")
+		self:moveEntity(CAR, 5, 12, 2, "out-quad")
 		
 		wait(4)
 		
 		self:lockCamera(3, 8, 1.5)
 		self:zoomCamera(settings.ZOOM * 1.5, 1.5)
+		
 		wait(0.5)
+		
 		self:switchToNextState()
 	end)
 end

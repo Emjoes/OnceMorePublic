@@ -4,6 +4,9 @@ local level = GameManager:new("level")
 
 function level:load()
 	self:setNextState("scene_02_01")
+end
+
+function level:script()
 	self:setLevelComplete(true)
 	
 	self:createLayout()

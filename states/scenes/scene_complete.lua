@@ -5,9 +5,10 @@ local options = require "config.options"
 
 local scene = GameManager:new("scene")
 
-function scene:load()
+function scene:script()
 	self:loadNextState()
-	self:setMusic("assets/sfx/musics/scenes/scene_complete.wav", false)
+	
+	self:createLayout()
 	
 	self:attachLines(0)
 	
@@ -32,6 +33,10 @@ end
 
 function scene:leave()
 	self:defaultLeave()
+end
+
+function scene:createLayout()
+	self:setMusic("assets/sfx/musics/scenes/scene_complete.wav", false)
 end
 
 return scene

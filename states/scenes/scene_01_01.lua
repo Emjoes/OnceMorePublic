@@ -8,7 +8,9 @@ local scene = GameManager:new("scene")
 
 function scene:load()
 	self:setNextState("level_01_01")
-	
+end
+
+function scene:script()
 	self:createLayout()
 	
 	self:attachLines(0)

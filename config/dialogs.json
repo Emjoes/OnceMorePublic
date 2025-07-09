@@ -1,14 +1,16 @@
 {
   "russian": {
-	"meta": {
-	  "characters": {
-		"riley":  { "name": "Райли",  "color": "#FF66CC" },
-		"tony":   { "name": "Тони",   "color": "#FF3333" },
-		"victor": { "name": "Виктор", "color": "#FFCC33" },
-		"derrick":{ "name": "Деррек", "color": "#66FF66" },
-		"ethan":  { "name": "Итан",   "color": "#6699FF" }
-	  }
-	},
+    "meta": {
+      "characters": {
+        "riley":     { "name": "Райли",    "color": "#FF66CC" },
+        "tony":      { "name": "Тони",     "color": "#FF3333" },
+        "victor":    { "name": "Виктор",   "color": "#FFCC33" },
+        "derrick":   { "name": "Деррек",   "color": "#66FF66" },
+        "ethan":     { "name": "Итан",     "color": "#6699FF" },
+        "soldier":   { "name": "Солдат",   "color": "#228B22" },
+        "scientist": { "name": "Учёный",   "color": "#CCCCFF" }
+      }
+    },
     "scene_02_01": [
       { "text": "Эй, босс! Я так и не поняла, зачем мы едем\nна этих ржавых корытах, когда у нас есть свои байки?", "char": "riley", "camera": [6.5, 12] },
       { "text": "Господи, Райли, тебе двадцать раз надо повторить\nвесь план, чтобы ты его запомнила?", "char": "tony", "camera": [5, 12] },
@@ -20,6 +22,12 @@
       { "text": "Верно подмечено, салага. Впереди их тоже не видно...", "char": "derrick", "camera": [5, 4] },
       { "text": "Видимо, они очень торопятся доставить\nсвой груз в целости и сохранности.", "char": "victor", "camera": [4.5, 8] },
       { "text": "Думаю, еще немного и мы их нагоним...", "char": "victor", "camera": [4.5, 8] }
+    ],
+    "scene_02_02": [
+      { "text": "Тест реплика 1", "char": "scientist" },
+      { "text": "Тест реплика 2", "char": "soldier" },
+      { "text": "Тест реплика 3", "char": "scientist" },
+      { "text": "Тест реплика 4", "char": "soldier" }
     ]
   }
 }

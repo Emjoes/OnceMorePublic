@@ -4,7 +4,9 @@ local level = GameManager:new("level")
 
 function level:load()
 	self:setNextState("level_01_02")
-	
+end
+
+function level:script()
 	self:createLayout()
 	
 	self:createPlayer(4.5, 4.5):setNewWeapon("pistol")

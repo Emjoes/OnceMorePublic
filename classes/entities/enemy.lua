@@ -1,9 +1,11 @@
 local TileSheet = require "classes.helpers.tilesheet"
 local SimpleAnimation = require "classes.helpers.simpleanimation"
 
+local am = require "classes.managers.audiomanager"
 local wm = require "classes.managers.weaponmanager"
 
 local settings = require "config.settings"
+local options = require "config.options"
 
 local Enemy = {}
 Enemy.__index = Enemy
@@ -609,6 +611,23 @@ end
 function Enemy:update(dt, player, params)
     if self:isAlive() then
 		self.x, self.y = self.collider:getPosition()
+		
+		if self.collider:enter("Player") then
+			if options.video.shake == 1 then
+				params.camera:shake(6, 0.25, options.video.fps)
+			end
+			
+			am:play("assets/sfx/sounds/weapons/unarmed.wav")
+			
+			if settings.GOD_MODE == 1 then
+				return self:kill()
+			else 
+				local data = self.collider:getEnterCollisionData("Player")
+				if data.collider.owner:isAlive() then
+					data.collider.owner:kill()
+				end
+			end
+		end
 		
 		self:checkWeapon(dt)
 		

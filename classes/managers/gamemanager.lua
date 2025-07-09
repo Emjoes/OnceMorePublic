@@ -65,7 +65,7 @@ function GameManager:defaultEnter(old_state, params)
 	end
 
 	self.params = params
-	self:load()
+	self:script()
 	
 	self:playMusic()
 	
@@ -131,7 +131,7 @@ end
 
 function GameManager:defaultDraw(params)
 	if self.state == "level" then
-		love.graphics.clear(self.fill or settings.FILL_COLOR_DAY)
+		love.graphics.clear(self.fillColor or self.fill or settings.FILL_COLOR_DAY)
 		
 		self:drawDown(self.params.camera)
 		
@@ -165,7 +165,7 @@ function GameManager:defaultDraw(params)
 			
 		self.params.camera:draw()
 	elseif self.state == "scene" then
-		love.graphics.clear(self.fill or settings.FILL_COLOR_DAY)
+		love.graphics.clear(self.fillColor or self.fill or settings.FILL_COLOR_DAY)
 		
 		self:drawDown(self.params.camera)
 		
@@ -220,7 +220,7 @@ function GameManager:defaultKeypressed(key)
 	elseif self.state == "scene" then
 		if key == options.controls.skip then
 			if self.nextState and not self.leaving then
-				return self:switchToNextState()
+				return self:switchToNextState(true)
 			end
 			if not self.leaving then
 				return self:switchToPrevState()
@@ -669,8 +669,20 @@ function GameManager:drawExit(camera)
 	end
 end
 
-function GameManager:switchToNextState()
+function GameManager:switchToNextState(skipped)
 	self.leaving = true
+	
+	if skipped then
+		self.fadeOnLeave = true
+		self.fadeOnLeaveTime = 0.2
+		self.fadeOnLeaveWait = 0
+		
+		local current = self
+		while current.nextState and current.nextState.state == "scene" and current.nextState.continueSkipping do
+			current = current.nextState
+		end
+		self.nextState = current.nextState
+	end
 	
 	if self.fadeOnLeave then
 		self.params.fade = true
@@ -816,6 +828,14 @@ end
 function GameManager:createText(sceneName, wait)
 	tm.load(sceneName, self.params.lang, self)
 	wait(function() return tm.isFinished() end)
+end
+
+function GameManager:setFillColor(color)
+	self.fillColor = color
+end
+
+function GameManager:setContinueSkipping(skip)
+	self.continueSkipping = skip
 end
 
 return GameManager

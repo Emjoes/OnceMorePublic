@@ -54,7 +54,7 @@ function TextManager.update(dt)
     local current = TextManager.texts[TextManager.currentIndex]
     if current and current.camera and TextManager.lastCameraIndex ~= TextManager.currentIndex then
         local r, c, t = current.camera[1], current.camera[2], current.camera[3]
-        if TextManager.gamemanager and TextManager.gamemanager.lockCamera then
+        if TextManager.gamemanager and TextManager.gamemanager.lockCamera and settings.TEXT_MOVE_CAMERA == 1 then
             TextManager.gamemanager:lockCamera(r, c, t or 0.25)
             TextManager.lastCameraIndex = TextManager.currentIndex
         end
@@ -143,11 +143,10 @@ function TextManager.mousepressed(x, y, button)
         TextManager.active = false
 		
 		local current = TextManager.texts[#TextManager.texts]
-		print(current.camera, current.camera[1], current.camera[2], current.camera[3], TextManager.lastCameraIndex, TextManager.currentIndex)
 		
 		if current and current.camera and not TextManager.buttonSkipped then
 			local r, c, t = current.camera[1], current.camera[2], current.camera[3]
-			if TextManager.gamemanager and TextManager.gamemanager.lockCamera then
+			if TextManager.gamemanager and TextManager.gamemanager.lockCamera and settings.TEXT_MOVE_CAMERA == 1 then
 				TextManager.buttonSkipped = true
 				TextManager.gamemanager:lockCamera(r, c, t or 0.25)
 				TextManager.lastCameraIndex = TextManager.currentIndex

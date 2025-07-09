@@ -44,8 +44,6 @@ function love.load()
 		pixel32 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 32),
 		pixel128 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 128),
 	}
-	
-	local start = gamestates.scene_02_01
 
 	love.filesystem.setIdentity("Once More")
     love.graphics.setDefaultFilter("nearest", "nearest")
@@ -87,7 +85,16 @@ function love.load()
 		fonts = fonts,
 		lang = settings.LANGUAGE
 	}
+	
+	for name, state in pairs(gamestates) do
+		if type(state.load) == "function" then
+			state.params = params
+			state:load()
+		end
+	end
 
+	local start = gamestates.scene_01_01
+	
 	Gamestate.registerEvents()
 	Gamestate.switch(settings.DEBUG == 0 and gamestates.scene_01_01 or start, params)
 	

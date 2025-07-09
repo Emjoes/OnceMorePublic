@@ -4,10 +4,10 @@ local settings = require "config.settings"
 
 local scene = GameManager:new("scene")
 
-function scene:load()
-	self:attachLines(0)
-	
+function scene:script()
 	self:setDayTime(false)
+	
+	self:attachLines(0)
 	
 	self:setBigText("THE END")
 end
