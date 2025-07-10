@@ -158,12 +158,12 @@ function GameManager:defaultDraw(params)
 		if self.player:isKilled() then
 			self.player:drawRestartText(self.params.fonts)
 		end
+			
+		self.params.camera:draw()
 		
 		self:debugdraw()
 		
 		self.params.cursor:draw()
-			
-		self.params.camera:draw()
 	elseif self.state == "scene" then
 		love.graphics.clear(self.fillColor or self.fill or settings.FILL_COLOR_DAY)
 		
@@ -183,14 +183,14 @@ function GameManager:defaultDraw(params)
 		if self.bigText then
 			self:drawBigText()
 		end
+			
+		self.params.camera:draw()
 		
 		self:drawLines()
 		
-		tm.draw(50, 500, 700)
+		tm.draw()
 		
 		self:debugdraw()
-			
-		self.params.camera:draw()
 	end
 end
 
@@ -435,7 +435,6 @@ function GameManager:findEntity(data)
 	return results
 end
 
-
 function GameManager:moveEntity(data, r, c, t, curve)
 	local entities = self:findEntity(data)
 
@@ -447,6 +446,23 @@ function GameManager:moveEntity(data, r, c, t, curve)
 			entity.c = c
 		end
 	end
+end
+
+function GameManager:replaceEntity(ent1, ent2)
+	local oldEntities = self:findEntity(ent1)
+	if #oldEntities == 0 then return end
+
+	local posR, posC = oldEntities[1].r, oldEntities[1].c
+
+	for _, old in ipairs(oldEntities) do
+		for i = #self.entities, 1, -1 do
+			if self.entities[i] == old then
+				table.remove(self.entities, i)
+			end
+		end
+	end
+
+	self:createEntity(ent2, posR, posC)
 end
 
 function GameManager:startShakeEntity(data, line, freq, scale)
@@ -572,9 +588,16 @@ function GameManager:zoomCamera(z, t)
 	end
 end
 
-function GameManager:fadeCamera(d, t)
-	local color = d == "out" and {0, 0, 0, 0} or {0, 0, 0, 1}
+function GameManager:fadeCamera(d, t, wait)
+	local color = d[1] and d or d == "out" and {0, 0, 0, 0} or {0, 0, 0, 1}
 	self.params.camera:fade(t or 0.2, color)
+	if wait then
+		wait(t or 0.2)
+	end
+end
+
+function GameManager:flashCamera(t)
+	self.params.camera:flash(t or 0.2, {1, 1, 1, 1})
 end
 
 function GameManager:setLastWeaponToPlayer()
@@ -836,6 +859,19 @@ end
 
 function GameManager:setContinueSkipping(skip)
 	self.continueSkipping = skip
+end
+
+function GameManager:playSound(sound, count, delay, wait)
+	if not count then
+		am:play("assets/sfx/sounds/" .. sound .. ".wav")
+	else
+		for i = 1, count do
+			am:play("assets/sfx/sounds/" .. sound .. ".wav")
+			if i < count then
+				wait(delay)
+			end
+		end
+	end
 end
 
 return GameManager

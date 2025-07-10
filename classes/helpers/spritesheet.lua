@@ -41,7 +41,7 @@ end
 function SpriteSheet:draw(nameTable, row, col, mx, my, rotation)
 	local name = nameTable[1]
 	local frames = nameTable[2]
-	local scale = nameTable[3] or 1
+	local scale = nameTable[3] or 0.75
 	local frameDuration = nameTable[4] or 0.2
 
 	local x = col * self.tileWidth + (mx or 0)

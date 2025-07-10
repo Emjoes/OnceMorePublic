@@ -24,25 +24,86 @@ function scene:script()
 	
 	SOLDIER = { "soldier", { 
 		{ 1, 1, 4, 4 },
-	}, 0.75 }
+	} }
+	SOLDIER_DEAD = {"soldier_dead", {
+		{ 5, 17, 4, 4 },
+	} }
 	
 	SCIENTIST = { "scientist", { 
 		{ 1, 5, 4, 4 },
-	}, 0.75 }
+	} }
 	
 	LAYOUT = { "layout", { 
 		{ 5, 1, 4, 8 },
-	}, 0.75 }
+	} }
+	LAYOUT_BROKEN = { "layout_broken", { 
+		{ 5, 9, 4, 8 },
+	} }
+	
+	BIKE_SHADOW_01 = {"bike_shadow_01", {
+		{ 1, 9, 4, 4 },
+	} }
+	BIKE_SHADOW_02 = {"bike_shadow_02", {
+		{ 1, 13, 4, 4 },
+	} }
+	BIKE_SHADOW_03 = {"bike_shadow_03", {
+		{ 1, 17, 4, 4 },
+	} }
 	
 	TRUCK_INSIDE = { LAYOUT, SOLDIER, SCIENTIST }
 	
 	self:createEntity(TRUCK_INSIDE, 4.5, 8)
 	self:startShakeEntity(TRUCK_INSIDE, "y", 0.03, 0.25)
 	
+	self:createEntity(BIKE_SHADOW_01, 9, 3)
+	self:createEntity(BIKE_SHADOW_02, 9, 3)
+	self:createEntity(BIKE_SHADOW_03, 9, 3)
+	
 	Timer.script(function(wait)
 		wait(2)
 		
-		self:createText("scene_02_02", wait)
+		self:createText("scene_02_02_01", wait)
+		
+		wait(1)
+		
+		self:moveEntity(BIKE_SHADOW_01, 0, 3, 0.6, "linear")
+		self:playSound("entities/bike_ride")
+		wait(0.2)
+		self:flashCamera(0.025)
+		wait(0.2)
+		self:moveEntity(BIKE_SHADOW_02, 0, 3, 0.6, "linear")
+		self:playSound("entities/bike_ride")
+		wait(0.2)
+		self:flashCamera(0.025)
+		wait(0.2)
+		self:moveEntity(BIKE_SHADOW_03, 0, 3, 0.6, "linear")
+		self:playSound("entities/bike_ride")
+		wait(0.2)
+		self:flashCamera(0.025)
+		wait(0.2)
+		
+		wait(1)
+		
+		self:createText("scene_02_02_02", wait)
+		
+		wait(0.5)
+		
+		self:playSound("weapons/flashbang")
+		self:fadeCamera({1, 1, 1, 1}, 0.2, wait)
+		
+		wait(1.75)
+		
+		self:playSound("weapons/pistol", 20, 0.1, wait)
+		
+		self:replaceEntity(LAYOUT, LAYOUT_BROKEN)
+		self:replaceEntity(SOLDIER, SOLDIER_DEAD)
+		self:stopShakeEntity(SCIENTIST)
+		
+		wait(1)
+		
+		self:fadeCamera({0, 0, 0, 0}, 5, wait)
+		
+		self:createText("scene_02_02_03", wait)
 		
 		wait(1)
 	

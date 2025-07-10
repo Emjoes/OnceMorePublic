@@ -82,13 +82,16 @@ function scene:script()
 		wait(3.5)
 		
 		self:moveEntity(BIKE_RIDER_02, 5, 8, 1, "out-back")
+		self:playSound("entities/bike_ride")
 		wait(1.75)
 		self:moveEntity(BIKE_RIDER_01, 6, 4, 1, "out-back")
+		self:playSound("entities/bike_ride")
 		wait(1.75)
 		self:moveEntity(BIKE_RIDER_03, 6, 12, 1, "out-back")
+		self:playSound("entities/bike_ride")
 		wait(3)
 	
-		self:createText("scene_02_01", wait)
+		self:createText("scene_02_01_01", wait)
 		
 		wait(1)
 		
@@ -105,7 +108,7 @@ function scene:script()
 		self:moveEntity(TRUCK, 4.5, 8, 2, "out-quad")
 		self:moveEntity(CAR, 5, 12, 2, "out-quad")
 		
-		wait(4)
+		wait(3)
 		
 		self:lockCamera(3, 8, 1.5)
 		self:zoomCamera(settings.ZOOM * 1.5, 1.5)

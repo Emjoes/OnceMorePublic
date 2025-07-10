@@ -93,7 +93,7 @@ function love.load()
 		end
 	end
 
-	local start = gamestates.scene_01_01
+	local start = gamestates.scene_02_01
 	
 	Gamestate.registerEvents()
 	Gamestate.switch(settings.DEBUG == 0 and gamestates.scene_01_01 or start, params)
@@ -117,7 +117,7 @@ function love.load()
 		
         local prevFont = love.graphics.getFont()
         love.graphics.setFont(fonts.pixel12)
-        love.graphics.setColor(1, 1, 1, 0.2)
+        love.graphics.setColor(0.5, 0.5, 0.5, 0.5)
 		
         love.graphics.print(love.timer.getFPS(), 10, 10)
 		
