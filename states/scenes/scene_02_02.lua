@@ -7,11 +7,12 @@ local settings = require "config.settings"
 local scene = GameManager:new("scene")
 
 function scene:load()
-	self:setNextState("scene_end")
+	self:setNextState("scene_02_03")
 	self:setContinueSkipping(true)
 end
 
 function scene:script()
+	self:setFadeOnLeave(true, 0.25, 0.1)
 	self:setDayTime(false)
 	
 	self:createLayout()
@@ -23,31 +24,31 @@ function scene:script()
 	self:setFillColor({0.05, 0.05, 0.05, 1})
 	
 	SOLDIER = { "soldier", { 
-		{ 1, 1, 4, 4 },
-	} }
+		{ 1, 17, 4, 4 },
+	}, 0.75, 0, -12, 3 }
 	SOLDIER_DEAD = {"soldier_dead", {
-		{ 5, 17, 4, 4 },
-	} }
+		{ 5, 13, 4, 4 },
+	}, 0.75, 0, -12, 3 }
 	
 	SCIENTIST = { "scientist", { 
-		{ 1, 5, 4, 4 },
-	} }
+		{ 1, 21, 4, 4 },
+	}, 0.75, 0, 12, 3 }
 	
 	LAYOUT = { "layout", { 
-		{ 5, 1, 4, 8 },
+		{ 5, 17, 4, 8 },
 	} }
 	LAYOUT_BROKEN = { "layout_broken", { 
-		{ 5, 9, 4, 8 },
+		{ 5, 25, 4, 8 },
 	} }
 	
 	BIKE_SHADOW_01 = {"bike_shadow_01", {
-		{ 1, 9, 4, 4 },
+		{ 1, 25, 4, 4 },
 	} }
 	BIKE_SHADOW_02 = {"bike_shadow_02", {
-		{ 1, 13, 4, 4 },
+		{ 1, 29, 4, 4 },
 	} }
 	BIKE_SHADOW_03 = {"bike_shadow_03", {
-		{ 1, 17, 4, 4 },
+		{ 1, 33, 4, 4 },
 	} }
 	
 	TRUCK_INSIDE = { LAYOUT, SOLDIER, SCIENTIST }
@@ -105,7 +106,7 @@ function scene:script()
 		
 		self:createText("scene_02_02_03", wait)
 		
-		wait(1)
+		wait(0.5)
 	
 		self:switchToNextState()
 	end)
@@ -137,7 +138,7 @@ end
 
 function scene:createLayout()
 	self:setMusic("assets/sfx/musics/scenes/scene_02_01.wav", true)
-	self:setSpriteSet("assets/gfx/imgs/scenes/scene_02_02_spriteset.png")
+	self:setSpriteSet("assets/gfx/imgs/scenes/scene_02_spriteset.png")
 end
 
 return scene

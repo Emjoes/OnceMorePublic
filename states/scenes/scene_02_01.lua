@@ -24,10 +24,10 @@ function scene:script()
 	}, 0.75, 0.075 }
 	RIDER_01 = { "rider_01", { 
 		{ 5, 1, 4, 4 },
-	}, 0.75 }
+	} }
 	RIDER_04 = { "rider_04", { 
 		{ 1, 9, 4, 4 },
-	}, 0.75 }
+	}, 0.75, 0, 0, 8 }
 	BIKE_RIDER_01 = { BIKE_01, RIDER_04, RIDER_01 }
 	
 	BIKE_02 = { "bike_02", { 
@@ -36,7 +36,7 @@ function scene:script()
 	}, 0.75, 0.075 }
 	RIDER_02 = { "rider_02", { 
 		{ 5, 5, 4, 4 },
-	}, 0.75 }
+	} }
 	BIKE_RIDER_02 = { BIKE_02, RIDER_02 }
 	
 	BIKE_03 = { "bike_03", { 
@@ -45,23 +45,23 @@ function scene:script()
 	}, 0.75, 0.075 }
 	RIDER_03 = { "rider_03", { 
 		{ 5, 9, 4, 4 },
-	}, 0.75 }
+	} }
 	RIDER_05 = { "rider_05", { 
 		{ 1, 13, 4, 4 },
-	}, 0.75 }
+	}, 0.75, 0, 0, 8 }
 	BIKE_RIDER_03 = { BIKE_03, RIDER_05, RIDER_03 }
 	
 	TRUCK = { "truck", {
 		{ 9, 1, 9, 4 },
 		{ 9, 5, 9, 4 },
 		{ 9, 9, 9, 4 },
-	}, 0.75, 0.04}
+	}, 0.75, 0.04 }
 	
 	CAR = { "car", {
 		{ 9, 13, 9, 4 },
 		{ 9, 17, 9, 4 },
 		{ 9, 21, 9, 4 },
-	}, 0.75, 0.04}
+	}, 0.75, 0.04 }
 	
 	self:createEntity(BIKE_RIDER_01, 9, 4)
 	self:startShakeEntity(BIKE_RIDER_01, "y", 0.03, 0.25)
@@ -82,13 +82,13 @@ function scene:script()
 		wait(3.5)
 		
 		self:moveEntity(BIKE_RIDER_02, 5, 8, 1, "out-back")
-		self:playSound("entities/bike_ride")
+		self:playSound("entities/bike_start")
 		wait(1.75)
 		self:moveEntity(BIKE_RIDER_01, 6, 4, 1, "out-back")
-		self:playSound("entities/bike_ride")
+		self:playSound("entities/bike_start")
 		wait(1.75)
 		self:moveEntity(BIKE_RIDER_03, 6, 12, 1, "out-back")
-		self:playSound("entities/bike_ride")
+		self:playSound("entities/bike_start")
 		wait(3)
 	
 		self:createText("scene_02_01_01", wait)
@@ -145,8 +145,8 @@ end
 
 function scene:createLayout()
 	self:setMusic("assets/sfx/musics/scenes/scene_02_01.wav", true)
-    self:setTileSet("assets/gfx/imgs/scenes/scene_02_01_tileset.png")
-	self:setSpriteSet("assets/gfx/imgs/scenes/scene_02_01_spriteset.png")
+    self:setTileSet("assets/gfx/imgs/scenes/scene_02_tileset.png")
+	self:setSpriteSet("assets/gfx/imgs/scenes/scene_02_spriteset.png")
 	
 	self:setTileOffset(-2, 1)
 	

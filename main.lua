@@ -29,6 +29,7 @@ function love.load()
 		scene_01_01 = require "states.scenes.scene_01_01",
 		scene_02_01 = require "states.scenes.scene_02_01",
 		scene_02_02 = require "states.scenes.scene_02_02",
+		scene_02_03 = require "states.scenes.scene_02_03",
 		
 		scene_restart = require "states.scenes.scene_restart",
 		scene_complete = require "states.scenes.scene_complete",

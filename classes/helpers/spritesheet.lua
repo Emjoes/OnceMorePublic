@@ -38,7 +38,7 @@ function SpriteSheet:update(dt)
 	end
 end
 
-function SpriteSheet:draw(nameTable, row, col, mx, my, rotation)
+function SpriteSheet:draw(nameTable, row, col, mx, my, rotation, offsetX, offsetY)
 	local name = nameTable[1]
 	local frames = nameTable[2]
 	local scale = nameTable[3] or 0.75
@@ -46,7 +46,7 @@ function SpriteSheet:draw(nameTable, row, col, mx, my, rotation)
 
 	local x = col * self.tileWidth + (mx or 0)
 	local y = row * self.tileHeight + (my or 0)
-	rotation = rotation or 0
+	rotation = math.rad(rotation or 0)
 
 	if not self.animations[name] then
 		local anim = {
@@ -83,7 +83,7 @@ function SpriteSheet:draw(nameTable, row, col, mx, my, rotation)
 	local firstFrame = frames[1]
 	local w = firstFrame[4] or 1
 	local h = firstFrame[3] or 1
-	love.graphics.draw(self.image, quad, x, y, rotation, scale, scale, w * self.tileWidth / 2, h * self.tileHeight / 2)
+	love.graphics.draw(self.image, quad, x + offsetX, y + offsetY, rotation, scale, scale, w * self.tileWidth / 2, h * self.tileHeight / 2)
 end
 
 return SpriteSheet

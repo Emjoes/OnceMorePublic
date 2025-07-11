@@ -387,7 +387,7 @@ function GameManager:setBigText(text)
 	self.bigText = text
 end
 
-function GameManager:createEntity(data, r, c)
+function GameManager:createEntity(data, r, c, rotation)
 	if type(data[1]) == "table" and type(data[1][1]) == "string" then
 		for _, entry in ipairs(data) do
 			self:createEntity(entry, r, c)
@@ -399,11 +399,14 @@ function GameManager:createEntity(data, r, c)
 		name = data[1],
 		frames = data[2],
 		scale = data[3], 
-		frameDuration = data[4], 
+		frameDuration = data[4],
+		offsetX = data[5] or 0,
+		offsetY = data[6] or 0,
 		r = r or 0,
 		c = c or 0,
 		mx = 0,
 		my = 0,
+		rotation = rotation or 0
 	}
 	
 	table.insert(self.entities, entity)
@@ -504,7 +507,10 @@ function GameManager:drawEntities(camera)
 			entity.r,
 			entity.c,
 			entity.mx,
-			entity.my
+			entity.my,
+			entity.rotation,
+			entity.offsetX,
+			entity.offsetY
 		)
 	end
 	
