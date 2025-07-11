@@ -644,23 +644,55 @@ function World:queryPolygonArea(vertices, collision_class_names, draw)
     end
     local colliders = self:_queryBoundingBox(cx-d_max, cy-d_max, cx+d_max, cy+d_max)
     local outs = {}
-    for _, collider in ipairs(colliders) do
-        if self:collisionClassInCollisionClassesList(collider.collision_class, collision_class_names) then
-            for _, fixture in ipairs(collider.body:getFixtures()) do
-                if fixture:getShape().getPoints then
-                  if self.wf.Math.polygon.isPolygonInside(vertices, {collider.body:getWorldPoints(fixture:getShape():getPoints())}) then
-                    table.insert(outs, collider)
-                    break
-                  end
-                else--if queried collider is a circle
-                  if self.wf.Math.polygon.isPolygonInside(vertices, {collider.body:getWorldPoints(fixture:getShape():getPoint())}) then
-                    table.insert(outs, collider)
-                    break
-                  end
-                end
-            end
-        end
-    end
+	
+    local function pointInPolygon(x, y, polygon)
+		return self.wf.Math.polygon.isPolygonInside({x, y}, polygon)
+	end
+
+	local function distPointSegment(px, py, x1, y1, x2, y2)
+		local dx, dy = x2 - x1, y2 - y1
+		local t = ((px - x1) * dx + (py - y1) * dy) / (dx*dx + dy*dy)
+		t = math.max(0, math.min(1, t))
+		local projX, projY = x1 + t * dx, y1 + t * dy
+		local dxp, dyp = px - projX, py - projY
+		return math.sqrt(dxp*dxp + dyp*dyp)
+	end
+
+	for _, collider in ipairs(colliders) do
+		if self:collisionClassInCollisionClassesList(collider.collision_class, collision_class_names) then
+			for _, fixture in ipairs(collider.body:getFixtures()) do
+				local shape = fixture:getShape()
+
+				if shape.getPoints then
+					local worldPts = { collider.body:getWorldPoints(shape:getPoints()) }
+					if self.wf.Math.polygon.isPolygonInside(vertices, worldPts) then
+						table.insert(outs, collider)
+						break
+					end
+				else
+					local cx, cy = collider.body:getWorldPoints(shape:getPoint())
+					local radius = shape:getRadius()
+					
+					if pointInPolygon(cx, cy, vertices) then
+						table.insert(outs, collider)
+						break
+					end
+					
+					for j = 1, #vertices, 2 do
+						local x1, y1 = vertices[j],     vertices[j+1]
+						local x2, y2 = vertices[(j+2-1) % #vertices +1], vertices[(j+2) % #vertices +1]
+						if distPointSegment(cx, cy, x1, y1, x2, y2) <= radius then
+							table.insert(outs, collider)
+							break
+						end
+					end
+					
+					if outs[#outs] == collider then break end
+				end
+			end
+		end
+	end
+
     return outs
 end
 

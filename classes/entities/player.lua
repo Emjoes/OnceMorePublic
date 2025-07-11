@@ -62,6 +62,8 @@ function Player:update(camera, world, dt)
 		if love.keyboard.isDown(options.controls.down) then moveY = moveY + 1 end
 		if love.keyboard.isDown(options.controls.left) then moveX = moveX - 1 end
 		if love.keyboard.isDown(options.controls.right) then moveX = moveX + 1 end
+		
+		self.collider:setType(moveX == 0 and moveY == 0 and "static" or "dynamic")
 
 		local length = math.sqrt(moveX * moveX + moveY * moveY)
 		local isMoving = length > 0

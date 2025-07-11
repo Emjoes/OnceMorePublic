@@ -9,9 +9,7 @@ function BulletManager:update(dt)
     for i = #self.bullets, 1, -1 do
         local collider = self.bullets[i]
 
-        if collider:isDestroyed() then
-            table.remove(self.bullets, i)
-        else
+        if not collider:isDestroyed() then
             local cx, cy = collider:getPosition()
             local vx, vy = collider:getLinearVelocity()
             local speed = math.sqrt(vx * vx + vy * vy)
@@ -32,7 +30,7 @@ function BulletManager:update(dt)
 
             local polygon = { p1x, p1y, p2x, p2y, p3x, p3y, p4x, p4y }
             local hits = collider.world:queryPolygonArea(polygon, {
-                "Enemy", "Player", "Bullet_Enemy", "Wall", "Glass", "Door"
+                "Enemy", "Player", "Bullet_Player", "Bullet_Enemy", "Wall", "Glass", "Door"
             })
 
             local closest, minDist2 = nil, math.huge
