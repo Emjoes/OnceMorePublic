@@ -75,6 +75,7 @@ function GameManager:defaultEnter(old_state, params)
 end
 
 function GameManager:defaultUpdate(dt, params)
+	self.params.world:update(dt)
 	bm:update(dt)
 	tm.update(dt)
 
@@ -116,15 +117,11 @@ function GameManager:defaultUpdate(dt, params)
 			end
 			
 			self.params.camera:follow(self.player.x, self.player.y)
-			
-			self.params.world:update(dt)
 		elseif self.state == "scene" then
 			self:updateLines(dt)
 			
 			local screenW, screenH = love.graphics.getDimensions()
 			self:setCameraPosition(screenW / (2 * settings.ZOOM), screenH / (2 * settings.ZOOM))
-			
-			self.params.world:update(dt)
 		end
 	end
 end

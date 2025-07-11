@@ -1,5 +1,5 @@
 return {
-	VERSION = "0.0.0.19",
+	VERSION = "0.0.0.20",
 	LANGUAGE = "russian",
 	
 	DEBUG = 0,
@@ -29,6 +29,8 @@ return {
 	ENEMY_TRIGGER_TIME = 3,
 
     BULLET_SPEED = 600,
+	BULLET_RADIUS = 1,
+	BULLET_IMPULSE = 50,
 
     WEAPON_ICON_PADDING = {42, 32},
 	WEAPON_TEXT_PADDING = 24,

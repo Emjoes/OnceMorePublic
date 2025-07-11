@@ -55,14 +55,14 @@ function love.load()
     world:setQueryDebugDrawing(true)
 	
 	world:addCollisionClass("Exit")
+	world:addCollisionClass("Bullet_Player")
+	world:addCollisionClass("Bullet_Enemy")
 	world:addCollisionClass("Wall", { ignores = { "Wall", "Exit" } })
 	world:addCollisionClass("Anchor", { ignores = { "Wall", "Exit" } })
 	world:addCollisionClass("Player", { ignores = { "Anchor", "Exit" } })
 	world:addCollisionClass("Door", { ignores = { "Wall", "Anchor", "Door", "Exit" } })
 	world:addCollisionClass("Glass", { ignores = { "Exit" } })
 	world:addCollisionClass("Enemy", { ignores = { "Anchor", "Player", "Enemy", "Wall", "Glass", "Door", "Exit" } })
-	world:addCollisionClass("Bullet_Player", { ignores = { "Player", "Bullet_Player", "Anchor", "Exit" } })
-	world:addCollisionClass("Bullet_Enemy", { ignores = { "Player", "Enemy", "Bullet_Player", "Bullet_Enemy", "Anchor", "Exit" } })
 
 	effect = moonshine(moonshine.effects.scanlines).chain(moonshine.effects.vignette)
 	effect.scanlines.opacity = 0.1
@@ -94,7 +94,7 @@ function love.load()
 		end
 	end
 
-	local start = gamestates.scene_02_01
+	local start = gamestates.scene_01_01
 	
 	Gamestate.registerEvents()
 	Gamestate.switch(settings.DEBUG == 0 and gamestates.scene_01_01 or start, params)
