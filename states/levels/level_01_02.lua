@@ -11,7 +11,7 @@ function level:script()
 	
 	self:createLayout()
 	
-	self:createPlayer(12, 10)
+	self:createPlayer(12.5, 10.5)
 	self:setLastWeaponToPlayer()
 	
 	self:createEnemy(1, 3, 3, {

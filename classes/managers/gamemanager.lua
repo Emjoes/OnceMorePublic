@@ -69,7 +69,7 @@ function GameManager:defaultEnter(old_state, params)
 	
 	self:playMusic()
 	
-	if self.state == "level" and settings.GOD_MODE == 1 then
+	if self.player and settings.GOD_MODE == 1 then
 		self.player:setNewWeapon("minigun")
 	end
 end
@@ -87,6 +87,8 @@ function GameManager:defaultUpdate(dt, params)
 	
 	if not self.leaving then
 		if self.state == "level" then
+			self:updateLines(dt)
+			
 			if love.mouse.isDown(1) then
 				if self.player:isAlive() and self.player.weapon and self.player.weapon.isAutomatic then
 					self.player:tryShoot(self.params.camera, self.params.world)
@@ -158,6 +160,8 @@ function GameManager:defaultDraw(params)
 			
 		self.params.camera:draw()
 		
+		self:drawLines()
+		
 		self:debugdraw()
 		
 		self.params.cursor:draw()
@@ -165,6 +169,8 @@ function GameManager:defaultDraw(params)
 		love.graphics.clear(self.fillColor or self.fill or settings.FILL_COLOR_DAY)
 		
 		self:drawDown(self.params.camera)
+		
+		wm:drawDroppedWeapons(self.params.camera)
 		
 		self:drawEntities(self.params.camera)
 		
@@ -215,7 +221,7 @@ function GameManager:defaultKeypressed(key)
 			end
 		end
 	elseif self.state == "scene" then
-		if key == options.controls.skip then
+		if key == options.controls.skip and not self.blockSkipping then
 			if self.nextState and not self.leaving then
 				return self:switchToNextState(true)
 			end
@@ -875,6 +881,24 @@ function GameManager:playSound(sound, count, delay, wait)
 			end
 		end
 	end
+end
+
+function GameManager:changeStateTo(state)
+	self.state = state
+end
+
+function GameManager:setMouse(r, c)
+	local tileWidth = self.tileset and self.tileset.tileWidth or self.spriteset and self.spriteset.tileWidth or 16
+	local tileHeight = self.tileset and self.tileset.tileHeight or self.spriteset and self.spriteset.tileHeight or 16
+
+	local x = c * tileWidth * settings.ZOOM - self.params.camera.x * settings.ZOOM + love.graphics.getWidth() / 2
+	local y = r * tileHeight * settings.ZOOM - self.params.camera.y * settings.ZOOM + love.graphics.getHeight() / 2
+
+	love.mouse.setPosition(x, y)
+end
+
+function GameManager:setBlockSkipping(skip)
+	self.blockSkipping = skip
 end
 
 return GameManager

@@ -176,8 +176,10 @@ function Enemy:pathfind(start, goal)
             best = j
             j = j + 1
         end
-
-        table.insert(optimized, path[best])
+		
+		if path[best] then
+			table.insert(optimized, path[best])
+		end
         i = best
     end
 
@@ -237,6 +239,7 @@ function Enemy:makeWalk(current)
 
         if dist < 1 then
             self.collider:setLinearVelocity(0, 0)
+			self.collider:setType("static")
 			self.collider:setPosition(targetX, targetY)
             self.step = self.step + 1
             self.path = nil
@@ -245,6 +248,7 @@ function Enemy:makeWalk(current)
             local vx = dx / dist * speed
             local vy = dy / dist * speed
             self.collider:setLinearVelocity(vx, vy)
+			self.collider:setType("dynamic")
             self:animateLegs(vx, vy)
             self.rotation = math.atan2(dy, dx) + math.pi / 2
         end
@@ -267,6 +271,7 @@ function Enemy:makeWalk(current)
             local vx = dx / dist * speed
             local vy = dy / dist * speed
             self.collider:setLinearVelocity(vx, vy)
+			self.collider:setType("dynamic")
             self:animateLegs(vx, vy)
             self.rotation = math.atan2(dy, dx) + math.pi / 2
         end
@@ -321,7 +326,6 @@ function Enemy:makeStay(current, dt)
     end
 end
 
-
 function Enemy:checkHearingBullet()
 	local x, y = self.collider:getPosition()
 	local collisions = self.collider.world:queryCircleArea(x, y, self.hearBulletRadius, { "Bullet_Player" })
@@ -342,8 +346,9 @@ function Enemy:checkHearingBullet()
 			return 1
 		end)
 		
-		if (self.triggerType ~= "Player" or self.triggerReachedTime ~= nil) and self.lastHeardBullet ~= col and not blocked then
-			self.triggerPos = { x = tx, y = ty }
+		if (self.triggerType ~= "Player" or self.triggerReachedTime ~= nil) and self.lastHeardBullet ~= col and (not blocked or math.random(100) < settings.ENEMY_HEAR_CHANCE) then
+			local cx, cy = self:convertToCenter(tx, ty)
+			self.triggerPos = { x = cx, y = cy }
 			self.triggerType = "Bullet_Player"
 			self.lastHeardBullet = col
 			self.targetPos = nil
@@ -379,7 +384,8 @@ function Enemy:checkHearingPlayer()
 		end)
 		
 		if (vx ~= 0 or vy ~= 0) and not blocked then
-			self.triggerPos = { x = tx, y = ty }
+			local cx, cy = self:convertToCenter(tx, ty)
+			self.triggerPos = { x = cx, y = cy }
 			self.triggerType = "Player"
 			self.lastHeardBullet = nil
 			self.targetPos = nil
@@ -394,7 +400,17 @@ function Enemy:checkHearingPlayer()
 	end
 end
 
+function Enemy:convertToCenter(cx, cy)
+	local cellX = math.floor(cx / self.tileWidth) + 0.5
+	local cellY = math.floor(cy / self.tileHeight) + 0.5
+	local centerX = cellX * self.tileWidth
+	local centerY = cellY * self.tileHeight	
+	return centerX, centerY
+end
+
 function Enemy:checkVision()
+	self.canShootPlayer = false
+
 	local x, y = self.collider:getPosition()
 	local viewAngle = self.rotation - math.pi / 2
 	local halfFov = self.visionAngle / 2
@@ -424,16 +440,21 @@ function Enemy:checkVision()
 
 			if not blocked then
 				if col.collision_class == "Player" then
-					closestPlayer = { x = cx, y = cy }
+					local tx, ty = self:convertToCenter(cx, cy)
+					closestPlayer = { x = tx, y = ty }
 					break
 				elseif col.collision_class == "Bullet_Player" and not closestPlayer and col ~= self.lastHeardBullet then
-					closestBullet = { x = cx, y = cy, col = col }
+					local tx, ty = self:convertToCenter(cx, cy)
+					closestBullet = { x = tx, y = ty, col = col }
 				end
 			end
 		end
 	end
 
 	if closestPlayer then
+		local dist = (self.x - closestPlayer.x) ^ 2 + (self.y - closestPlayer.y) ^ 2
+		self.canShootPlayer = dist <= settings.ENEMY_SHOOT_RADIUS ^ 2 
+	
 		self.triggerPos = closestPlayer
 		self.triggerType = "Player"
 		self.lastHeardBullet = nil
@@ -451,8 +472,6 @@ function Enemy:checkVision()
 			self.targetPos = nil
 		end
 	end
-	
-	return closestPlayer ~= nil
 end
 
 function Enemy:drawVisionCone(camera)
@@ -517,6 +536,7 @@ function Enemy:goToTrigger(dt)
             local vy = dy / dist * speed
 
             self.collider:setLinearVelocity(vx, vy)
+			self.collider:setType("dynamic")
             self.rotation = math.atan2(dy, dx) + math.pi / 2
             self:animateLegs(vx, vy)
 
@@ -548,6 +568,7 @@ function Enemy:goToTrigger(dt)
             local vy = dy / dist * speed
 
             self.collider:setLinearVelocity(vx, vy)
+			self.collider:setType("dynamic")
             self.rotation = math.atan2(dy, dx) + math.pi / 2
             self:animateLegs(vx, vy)
 
@@ -600,6 +621,7 @@ end
 
 function Enemy:stopMoving()
 	self.collider:setLinearVelocity(0, 0)
+	self.collider:setType("static")
 	self.legsAnimation.currentFrame = 1
 end
 
@@ -632,8 +654,9 @@ function Enemy:update(dt, player, params)
 		self:checkWeapon(dt)
 		
 		self:checkHearing()
+		self:checkVision()
 		
-		if self:checkVision() and self.weapon then
+		if self.canShootPlayer and self.weapon and not self.weapon:checkWall(params.world) then
 			return self:tryShoot(player, params.camera, params.world)
 		end
 		
@@ -743,8 +766,7 @@ function Enemy:tryShoot(player, camera, world)
 	if not self.weapon or not player or not player:isAlive() then return end
 
 	if self.weapon:canShoot(world) then
-		self.collider:setLinearVelocity(0, 0)
-		self.legsAnimation.currentFrame = 1
+		self:stopMoving()
 	
 		local px, py = player.collider:getPosition()
 		local ex, ey = self.collider:getPosition()
@@ -774,6 +796,34 @@ end
 
 function Enemy:isKilled()
 	return self.collider:isDestroyed()
+end
+
+function Enemy:trigger(r, c, tr)
+	local tx = (c - 0.5) * self.tileWidth
+	local ty = (r - 0.5) * self.tileHeight
+
+	local hasObstacle = false
+	self.collider.world:rayCast(self.x, self.y, tx, ty, function(fixture)
+		local class = fixture:getUserData() and fixture:getUserData().collision_class
+		if class == "Wall" or class == "Door" or class == "Glass" then
+			hasObstacle = true
+			return 0
+		end
+		return 1
+	end)
+
+	self.triggerPos = { x = tx, y = ty }
+	self.triggerType = tr
+	self.lastHeardBullet = nil
+	self.targetPos = nil
+	self.finalTarget = nil
+
+	if hasObstacle then
+		self.path = self:computePathTo(self.triggerPos)
+		self.pathStep = 2
+	else
+		self.targetPos = { x = tx, y = ty }
+	end
 end
 
 return Enemy

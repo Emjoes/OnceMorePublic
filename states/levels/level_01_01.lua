@@ -1,23 +1,44 @@
-local GameManager = require "classes.managers.gamemanager"
+local Timer = require "libraries.hump.timer"
 
-local level = GameManager:new("level")
+local GameManager = require "classes.managers.gamemanager"
+local wm = require "classes.managers.weaponmanager"
+
+local settings = require "config.settings"
+
+local level = GameManager:new("scene")
 
 function level:load()
 	self:setNextState("level_01_02")
 end
 
 function level:script()
+	self:setBlockSkipping(true)
+
 	self:createLayout()
 	
-	self:createPlayer(4.5, 4.5):setNewWeapon("pistol")
+	if self.state == "scene" then
+		self:attachLines(0)
+	end
 	
-	self:createEnemy(1, 3, 19, {
+	wm:createWeapon("pistol"):drop(2.5, 4.5)
+	
+	self:lockCamera(4, 4)
+	self:createPlayer(4.5, 4.5)
+	self.player.rotation = math.pi / 2
+	
+	enemy1 = self:createEnemy(1, 4.5, 19.5, {
 		{"walk", 6, 19},
 		{"walk", 6, 13},
 		{"walk", 3, 13},
 		{"walk", 3, 19},
+	})
+	enemy1:setNewWeapon("pistol")
+	enemy1:trigger(4.5, 4.5, "Player")
+	
+	self:createEnemy(1, 2.5, 18.5, {
+		{"stay", -1}
 	}):setNewWeapon("pistol")
-
+	
 	self:createEnemy(1, 14, 13, {
 		{"walk", 14, 19},
 		{"walk", 9, 19},
@@ -40,6 +61,16 @@ function level:script()
 	
 	self:setExitArrow(12.25, 10.5)
 	self:setExitCollider(10.5, 8, 2, 1)
+	
+	if self.state == "scene" then
+		Timer.script(function(wait) 
+			wait(2)
+			
+			self:setMouse(4, 9)
+			self:detachLines(0.5)
+			self:changeStateTo("level")
+		end)
+	end
 end
 
 function level:enter(old_state, params)

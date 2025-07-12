@@ -29,7 +29,8 @@ WeaponManager.__index = WeaponManager
 
 function WeaponManager:createWeapon(name, owner)
     local preset = self.weaponPresets[name]
-	local shift = self.weaponShifts[owner.number].name or self.weaponShifts[owner.number].pistol
+	local number = owner and owner.number or "player_01"
+	local shift = self.weaponShifts[number].name or self.weaponShifts[number].pistol
 
     return Weapon:new(name, preset[1], preset[2], preset[3], shift[1], shift[2], owner, self)
 end
@@ -39,6 +40,5 @@ function WeaponManager:drawDroppedWeapons(camera)
         weapon:drawDropped(camera)
     end
 end
-
 
 return WeaponManager

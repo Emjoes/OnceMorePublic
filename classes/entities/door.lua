@@ -8,7 +8,7 @@ Door.__index = Door
 function Door:new(world, ts, quad, row, col, direction, tileSize)
     local self = setmetatable({}, Door)
 	
-	self.limitAngle = math.rad(150)
+	self.limitAngle = math.rad(170)
 	
     self.image = ts.image
     self.quad = quad

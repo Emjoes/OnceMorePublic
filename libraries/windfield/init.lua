@@ -545,7 +545,7 @@ end
 function World:_queryBoundingBox(x1, y1, x2, y2)
     local colliders = {}
     local callback = function(fixture)
-        if not fixture:isSensor() then table.insert(colliders, fixture:getUserData()) end
+        table.insert(colliders, fixture:getUserData())
         return true
     end
     self.box2d_world:queryBoundingBox(x1, y1, x2, y2, callback)

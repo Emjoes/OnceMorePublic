@@ -87,18 +87,18 @@ function Weapon:tryShoot(camera, world)
 	bm:shoot(world, startX, startY, self.owner.rotation, self.owner.name)
 end
 
-function Weapon:drop()
-    if not self.owner then return end
-
-	if self.owner:isAlive() then
+function Weapon:drop(r, c, tw, th)
+	if self.owner and self.owner:isAlive() then
 		am:play("assets/sfx/sounds/weapons/drop.wav")
 	end
 	
-    self.dropX = self.owner.x
-    self.dropY = self.owner.y
+    self.dropX = self.owner and self.owner.x or (c - 0.5) * (tw or 16)
+    self.dropY = self.owner and self.owner.y or (r - 0.5) * (th or 16)
 
-    self.owner.weapon = nil
-    self.owner = nil
+	if self.owner then
+		self.owner.weapon = nil
+		self.owner = nil
+	end
 
 	table.insert(self.wm.droppedWeapons, self)
 end
