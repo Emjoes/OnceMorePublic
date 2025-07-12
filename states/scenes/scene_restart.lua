@@ -7,8 +7,6 @@ local settings = require "config.settings"
 local scene = GameManager:new("scene")
 
 function scene:script()
-	self:attachLines(0)
-	
 	self:setBigText("ONCE MORE")
 	
 	Timer.after(1, function()

@@ -34,6 +34,8 @@ function Player:new(world, x, y)
 	
 	self:setBodyType("unarmed")
 
+    self.tileWidth = 16
+    self.tileHeight = 16
     self.x = x
     self.y = y
     self.rotation = 0
@@ -52,42 +54,48 @@ function Player:new(world, x, y)
     return self
 end
 
-function Player:update(camera, world, dt)
+function Player:update(camera, world, state, dt)
 	if self:isAlive() then	
 		self.x, self.y = self.collider:getPosition()
-	
-		local moveX, moveY = 0, 0
 		
-		if love.keyboard.isDown(options.controls.up) then moveY = moveY - 1 end
-		if love.keyboard.isDown(options.controls.down) then moveY = moveY + 1 end
-		if love.keyboard.isDown(options.controls.left) then moveX = moveX - 1 end
-		if love.keyboard.isDown(options.controls.right) then moveX = moveX + 1 end
-		
-		self.collider:setType(moveX == 0 and moveY == 0 and "static" or "dynamic")
-
-		local length = math.sqrt(moveX * moveX + moveY * moveY)
-		local isMoving = length > 0
-
-		if isMoving then
-			self.legsAnimation.frameDuration = self.frameDurationWalk
-			moveX = moveX / length
-			moveY = moveY / length
-			self.legsRotation = math.atan2(moveY, moveX) + math.pi / 2
-			self.legsAnimation:update(dt)
-		else
-			self.legsAnimation.currentFrame = 1
-			self.legsAnimation.timer = 0
+		if self.manualTarget then
+			return self:manualMoving(dt)
 		end
+	
+		if state == "level" then
+			local moveX, moveY = 0, 0
+			
+			if love.keyboard.isDown(options.controls.up) then moveY = moveY - 1 end
+			if love.keyboard.isDown(options.controls.down) then moveY = moveY + 1 end
+			if love.keyboard.isDown(options.controls.left) then moveX = moveX - 1 end
+			if love.keyboard.isDown(options.controls.right) then moveX = moveX + 1 end
+			
+			self.collider:setType(moveX == 0 and moveY == 0 and "static" or "dynamic")
 
-		local speed = settings.PLAYER_WALK_SPEED
-		local vx, vy = moveX * speed, moveY * speed
-		self.collider:setLinearVelocity(vx, vy)
+			local length = math.sqrt(moveX * moveX + moveY * moveY)
+			local isMoving = length > 0
 
-		local mx, my = love.mouse.getPosition()
-		local worldX, worldY = camera:toWorldCoords(mx, my)
-		self.rotation = math.atan2(worldY - self.y, worldX - self.x) + math.pi / 2
-		
-		self:checkWeapon(dt)
+			if isMoving then
+				self.legsAnimation.frameDuration = self.frameDurationWalk
+				moveX = moveX / length
+				moveY = moveY / length
+				self.legsRotation = math.atan2(moveY, moveX) + math.pi / 2
+				self.legsAnimation:update(dt)
+			else
+				self.legsAnimation.currentFrame = 1
+				self.legsAnimation.timer = 0
+			end
+
+			local speed = settings.PLAYER_WALK_SPEED
+			local vx, vy = moveX * speed, moveY * speed
+			self.collider:setLinearVelocity(vx, vy)
+
+			local mx, my = love.mouse.getPosition()
+			local worldX, worldY = camera:toWorldCoords(mx, my)
+			self.rotation = math.atan2(worldY - self.y, worldX - self.x) + math.pi / 2
+			
+			self:checkWeapon(dt)
+		end
 	end
 end
 
@@ -298,6 +306,42 @@ end
 
 function Player:isKilled()
 	return self.collider:isDestroyed()
+end
+
+function Player:manualMove(r, c, speed, legsSpeed, wait)
+	local tx = (c - 0.5) * self.tileWidth
+	local ty = (r - 0.5) * self.tileHeight
+
+	self.manualTarget = { x = tx, y = ty }
+	self.manualSpeed = speed == "walk" and settings.PLAYER_WALK_SPEED or speed
+	
+	if legsSpeed then
+		self.legsAnimation.frameDuration = legsSpeed
+	end
+	
+	if wait then
+		wait(function() return self.manualTarget == nil end)
+	end
+end
+
+function Player:manualMoving(dt)
+	local dx = self.manualTarget.x - self.x
+	local dy = self.manualTarget.y - self.y
+	local distSq = dx * dx + dy * dy
+	local dist = math.sqrt(distSq)
+
+	if dist < 1 then
+		self.manualTarget = nil
+		self.collider:setLinearVelocity(0, 0)
+		self.legsAnimation.currentFrame = 1
+		self.legsAnimation.frameDuration = self.frameDurationWalk
+	else
+		local dirX, dirY = dx / dist, dy / dist
+		self.collider:setLinearVelocity(dirX * self.manualSpeed, dirY * self.manualSpeed)
+		self.legsRotation = math.atan2(dirY, dirX) + math.pi / 2
+		self.legsAnimation:update(dt)
+		self.rotation = math.atan2(dy, dx) + math.pi / 2
+	end
 end
 
 return Player

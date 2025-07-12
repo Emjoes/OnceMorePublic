@@ -347,7 +347,7 @@ function Enemy:checkHearingBullet()
 		end)
 		
 		if (self.triggerType ~= "Player" or self.triggerReachedTime ~= nil) and self.lastHeardBullet ~= col and (not blocked or math.random(100) < settings.ENEMY_HEAR_CHANCE) then
-			local cx, cy = self:convertToCenter(tx, ty)
+			local cx, cy = self:limitBounds(tx, ty)
 			self.triggerPos = { x = cx, y = cy }
 			self.triggerType = "Bullet_Player"
 			self.lastHeardBullet = col
@@ -384,28 +384,58 @@ function Enemy:checkHearingPlayer()
 		end)
 		
 		if (vx ~= 0 or vy ~= 0) and not blocked then
-			local cx, cy = self:convertToCenter(tx, ty)
+			local cx, cy = self:limitBounds(tx, ty)
 			self.triggerPos = { x = cx, y = cy }
 			self.triggerType = "Player"
 			self.lastHeardBullet = nil
 			self.targetPos = nil
 
-			local c, r = math.ceil(tx / self.tileWidth), math.ceil(ty / self.tileHeight)
-			if self.path and (self.path[#self.path][1] ~= r or self.path[#self.path][2] ~= c) then
-				self.path = nil
-				self.triggerReachedTime = nil
-				self.targetPos = nil
+			local c, r = math.ceil(self.triggerPos.x / self.tileWidth), math.ceil(self.triggerPos.y / self.tileHeight)
+			if self.path then
+				local last = self.path[#self.path]
+				local lastCol = math.ceil(last[1] / self.tileWidth)
+				local lastRow = math.ceil(last[2] / self.tileHeight)
+
+				if lastRow ~= r or lastCol ~= c then
+					self.path = nil
+					self.triggerReachedTime = nil
+					self.targetPos = nil
+				end
 			end
 		end
 	end
 end
 
-function Enemy:convertToCenter(cx, cy)
-	local cellX = math.floor(cx / self.tileWidth) + 0.5
-	local cellY = math.floor(cy / self.tileHeight) + 0.5
-	local centerX = cellX * self.tileWidth
-	local centerY = cellY * self.tileHeight	
-	return centerX, centerY
+function Enemy:limitBounds(cx, cy)
+	local padding = 8
+	
+	local col = math.floor(cx / self.tileWidth) + 1
+	local row = math.floor(cy / self.tileHeight) + 1
+
+	local cell = self.map[row] and self.map[row][col]
+	if not cell then return cx, cy end
+
+	local left = (col - 1) * self.tileWidth
+	local right = col * self.tileWidth
+	local top = (row - 1) * self.tileHeight
+	local bottom = row * self.tileHeight
+
+	local newX, newY = cx, cy
+
+	if not cell.left and newX < left + padding then
+		newX = left + padding
+	end
+	if not cell.right and newX > right - padding then
+		newX = right - padding
+	end
+	if not cell.up and newY < top + padding then
+		newY = top + padding
+	end
+	if not cell.down and newY > bottom - padding then
+		newY = bottom - padding
+	end
+
+	return newX, newY
 end
 
 function Enemy:checkVision()
@@ -440,11 +470,11 @@ function Enemy:checkVision()
 
 			if not blocked then
 				if col.collision_class == "Player" then
-					local tx, ty = self:convertToCenter(cx, cy)
+					local tx, ty = self:limitBounds(cx, cy)
 					closestPlayer = { x = tx, y = ty }
 					break
 				elseif col.collision_class == "Bullet_Player" and not closestPlayer and col ~= self.lastHeardBullet then
-					local tx, ty = self:convertToCenter(cx, cy)
+					local tx, ty = self:limitBounds(cx, cy)
 					closestBullet = { x = tx, y = ty, col = col }
 				end
 			end
@@ -466,10 +496,16 @@ function Enemy:checkVision()
 	
 	if self.triggerPos then
 		local c, r = math.ceil(self.triggerPos.x / self.tileWidth), math.ceil(self.triggerPos.y / self.tileHeight)
-		if self.path and (self.path[#self.path][1] ~= r or self.path[#self.path][2] ~= c) then
-			self.path = nil
-			self.triggerReachedTime = nil
-			self.targetPos = nil
+		if self.path then
+			local last = self.path[#self.path]
+			local lastCol = math.ceil(last[1] / self.tileWidth)
+			local lastRow = math.ceil(last[2] / self.tileHeight)
+
+			if lastRow ~= r or lastCol ~= c then
+				self.path = nil
+				self.triggerReachedTime = nil
+				self.targetPos = nil
+			end
 		end
 	end
 end
@@ -635,23 +671,15 @@ function Enemy:update(dt, player, params)
 		self.x, self.y = self.collider:getPosition()
 		
 		if self.collider:enter("Player") then
-			if options.video.shake == 1 then
-				params.camera:shake(6, 0.25, options.video.fps)
-			end
-			
-			am:play("assets/sfx/sounds/weapons/unarmed.wav")
-			
-			if settings.GOD_MODE == 1 then
-				return self:kill()
-			else 
-				local data = self.collider:getEnterCollisionData("Player")
-				if data.collider.owner:isAlive() then
-					data.collider.owner:kill()
-				end
-			end
+			self:killPlayer(params.camera)
+			if self:isKilled() then return end
 		end
 		
 		self:checkWeapon(dt)
+		
+		if self.manualTarget then
+			return self:manualMoving()
+		end
 		
 		self:checkHearing()
 		self:checkVision()
@@ -798,7 +826,7 @@ function Enemy:isKilled()
 	return self.collider:isDestroyed()
 end
 
-function Enemy:trigger(r, c, tr)
+function Enemy:manualTrigger(r, c, tr)
 	local tx = (c - 0.5) * self.tileWidth
 	local ty = (r - 0.5) * self.tileHeight
 
@@ -823,6 +851,51 @@ function Enemy:trigger(r, c, tr)
 		self.pathStep = 2
 	else
 		self.targetPos = { x = tx, y = ty }
+	end
+end
+
+function Enemy:manualMove(r, c, speed)
+	local tx = (c - 0.5) * self.tileWidth
+	local ty = (r - 0.5) * self.tileHeight
+
+	self.manualTarget = { x = tx, y = ty }
+	self.manualSpeed = speed == "run" and settings.ENEMY_RUN_SPEED or speed == "walk" and settings.ENEMY_WALK_SPEED or speed
+end
+
+function Enemy:manualMoving()
+	local tx, ty = self.manualTarget.x, self.manualTarget.y
+	local dx, dy = tx - self.x, ty - self.y
+	local dist = math.sqrt(dx * dx + dy * dy)
+
+	if dist > 1 then
+		local vx = dx / dist * self.manualSpeed
+		local vy = dy / dist * self.manualSpeed
+
+		self.collider:setLinearVelocity(vx, vy)
+		self.collider:setType("dynamic")
+		self.rotation = math.atan2(dy, dx) + math.pi / 2
+		self:animateLegs(vx, vy)
+	else
+		self:stopMoving()
+		self.manualTarget = nil
+		self.manualSpeed = nil
+	end
+end
+
+function Enemy:killPlayer(camera)
+	if options.video.shake == 1 then
+		camera:shake(6, 0.25, options.video.fps)
+	end
+	
+	am:play("assets/sfx/sounds/weapons/unarmed.wav")
+	
+	if settings.GOD_MODE == 1 then
+		return self:kill()
+	else 
+		local data = self.collider:getEnterCollisionData("Player")
+		if data.collider.owner:isAlive() then
+			data.collider.owner:kill()
+		end
 	end
 end
 

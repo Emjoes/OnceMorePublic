@@ -63,9 +63,9 @@ function BulletManager:update(dt)
                     end
                     shouldDestroy = true
 
-                elseif cls == "Bullet_Enemy" and collider.collision_class == "Bullet_Player" then
-                    if not closest:isDestroyed() then closest:destroy() end
-                    shouldDestroy = true
+                -- elseif cls == "Bullet_Enemy" and collider.collision_class == "Bullet_Player" then
+                    -- if not closest:isDestroyed() then closest:destroy() end
+                    -- shouldDestroy = true
 
                 elseif cls == "Wall" or cls == "Glass" then
                     shouldDestroy = true

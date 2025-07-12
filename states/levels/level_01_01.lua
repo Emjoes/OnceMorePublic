@@ -16,27 +16,32 @@ function level:script()
 
 	self:createLayout()
 	
-	if self.state == "scene" then
-		self:attachLines(0)
-	end
-	
-	wm:createWeapon("pistol"):drop(2.5, 4.5)
+	wm:createWeapon("pistol"):drop(2.5, 2.5)
 	
 	self:lockCamera(4, 4)
-	self:createPlayer(4.5, 4.5)
-	self.player.rotation = math.pi / 2
+	self:setMouse(4, 9)
+	
+	if self.state == "scene" then
+		player = self:createPlayer(2.5, 9.5)
+		self:lockCamera(2, 9)
+	else
+		player = self:createPlayer(4.5, 4.5)
+		player.rotation = math.pi * 3 / 2
+	end
 	
 	enemy1 = self:createEnemy(1, 4.5, 19.5, {
-		{"walk", 6, 19},
-		{"walk", 6, 13},
-		{"walk", 3, 13},
-		{"walk", 3, 19},
+		{"walk", 3, 3},
+		{"walk", 6, 3},
+		{"walk", 6, 10},
+		{"walk", 3, 10},
 	})
 	enemy1:setNewWeapon("pistol")
-	enemy1:trigger(4.5, 4.5, "Player")
+	enemy1:manualMove(4.5, 10, "run")
 	
 	self:createEnemy(1, 2.5, 18.5, {
-		{"stay", -1}
+		{"walk", 2.5, 18.5},
+		{"turn", 0},
+		{"stay", -1},
 	}):setNewWeapon("pistol")
 	
 	self:createEnemy(1, 14, 13, {
@@ -63,8 +68,23 @@ function level:script()
 	self:setExitCollider(10.5, 8, 2, 1)
 	
 	if self.state == "scene" then
-		Timer.script(function(wait) 
-			wait(2)
+		Timer.script(function(wait)
+			self:attachLines(0)
+			
+			wait(1)
+			
+			self:createText("level_01_01_01")
+			
+			self:setCameraFollowPlayer(true)
+			player:manualMove(2.5, 4.5, 20, 0.125, wait)
+			player:manualMove(4.5, 4.5, 20, 0.125, wait)
+			wait(0.25)
+			player.rotation = math.pi / 2
+			self:setCameraFollowPlayer(false)
+			
+			self:waitText(wait)
+			
+			wait(0.25)
 			
 			self:setMouse(4, 9)
 			self:detachLines(0.5)

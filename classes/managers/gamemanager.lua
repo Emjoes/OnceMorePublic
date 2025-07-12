@@ -67,11 +67,11 @@ function GameManager:defaultEnter(old_state, params)
 	self.params = params
 	self:script()
 	
-	self:playMusic()
-	
-	if self.player and settings.GOD_MODE == 1 then
+	if self.state == "level" and self.player and settings.GOD_MODE == 1 then
 		self.player:setNewWeapon("minigun")
 	end
+	
+	self:playMusic()
 end
 
 function GameManager:defaultUpdate(dt, params)
@@ -95,7 +95,7 @@ function GameManager:defaultUpdate(dt, params)
 				end
 			end
 			
-			self.player:update(self.params.camera, self.params.world, dt)
+			self.player:update(self.params.camera, self.params.world, self.state, dt)
 
 			for i = #self.enemies, 1, -1 do
 				local enemy = self.enemies[i]
@@ -122,8 +122,17 @@ function GameManager:defaultUpdate(dt, params)
 		elseif self.state == "scene" then
 			self:updateLines(dt)
 			
+			if self.player then
+				self.player:update(self.params.camera, self.params.world, self.state, dt)
+			end
+			
 			local screenW, screenH = love.graphics.getDimensions()
-			self:setCameraPosition(screenW / (2 * settings.ZOOM), screenH / (2 * settings.ZOOM))
+			
+			if self.cameraFollowPlayer then
+				self:setCameraPosition(self.player.x, self.player.y, true)
+			else
+				self:setCameraPosition(screenW / (2 * settings.ZOOM), screenH / (2 * settings.ZOOM))
+			end
 		end
 	end
 end
@@ -548,8 +557,8 @@ function GameManager:createPlayer(r, c)
 	return self.player
 end
 
-function GameManager:setCameraPosition(x, y)
-	if not self.cameraLockX and not self.cameraLockY then 
+function GameManager:setCameraPosition(x, y, force)
+	if not self.cameraLockX and not self.cameraLockY or force then 
 		self.params.camera.x = x
 		self.params.camera.y = y
 		self.params.camera.target_x = x
@@ -859,6 +868,12 @@ end
 
 function GameManager:createText(sceneName, wait)
 	tm.load(sceneName, self.params.lang, self)
+	if wait then
+		self:waitText(wait)
+	end
+end
+
+function GameManager:waitText(wait)
 	wait(function() return tm.isFinished() end)
 end
 
@@ -885,6 +900,9 @@ end
 
 function GameManager:changeStateTo(state)
 	self.state = state
+	if state == "level" and settings.GOD_MODE == 1 then
+		self.player:setNewWeapon("minigun")
+	end
 end
 
 function GameManager:setMouse(r, c)
@@ -899,6 +917,10 @@ end
 
 function GameManager:setBlockSkipping(skip)
 	self.blockSkipping = skip
+end
+
+function GameManager:setCameraFollowPlayer(follow)
+	self.cameraFollowPlayer = follow
 end
 
 return GameManager

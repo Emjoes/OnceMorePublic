@@ -10,8 +10,6 @@ function scene:script()
 	
 	self:createLayout()
 	
-	self:attachLines(0)
-	
 	self:setBigText("LEVEL\nCOMPLETED")
 end
 
