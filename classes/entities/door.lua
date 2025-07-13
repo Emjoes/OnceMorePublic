@@ -8,11 +8,16 @@ Door.__index = Door
 function Door:new(world, ts, quad, row, col, direction, tileSize)
     local self = setmetatable({}, Door)
 	
+	self.ts = ts
+    self.quad = quad
+    self.initRow = row
+    self.initCol = col
+    self.direction = direction
+    self.tileSize = tileSize or 16
+	
 	self.limitAngle = math.rad(170)
 	
     self.image = ts.image
-    self.quad = quad
-    self.tileSize = tileSize or 16
 
     self.bounds = hf.getQuadBounds(ts.imageData, quad)
 
@@ -100,6 +105,20 @@ function Door:draw(camera)
     )
 
     camera:detach()
+end
+
+function Door:reset(world)
+    if self.joint then
+        world:removeJoint(self.joint)
+    end
+    if self.anchor and not self.anchor:isDestroyed() then
+        self.anchor:destroy()
+    end
+    if self.collider and not self.collider:isDestroyed() then
+        self.collider:destroy()
+    end
+
+    return Door:new(world, self.ts, self.quad, self.initRow, self.initCol, self.direction, self.tileSize)
 end
 
 return Door

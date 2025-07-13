@@ -344,4 +344,18 @@ function Player:manualMoving(dt)
 	end
 end
 
+function Player:setPosition(r, c)
+    local x = (c - 0.5) * self.tileWidth
+    local y = (r - 0.5) * self.tileHeight
+
+    self.x = x
+    self.y = y
+	
+	if self:isAlive() then
+		self.collider:setPosition(x, y)
+        self.collider:setLinearVelocity(0, 0)
+        self.collider:setType("static")
+	end
+end
+
 return Player

@@ -353,11 +353,17 @@ function Enemy:checkHearingBullet()
 			self.lastHeardBullet = col
 			self.targetPos = nil
 
-			local c, r = math.ceil(tx / self.tileWidth), math.ceil(ty / self.tileHeight)
-			if self.path and (self.path[#self.path][1] ~= r or self.path[#self.path][2] ~= c) then
-				self.path = nil
-				self.triggerReachedTime = nil
-				self.targetPos = nil
+			local c, r = math.ceil(self.triggerPos.x / self.tileWidth), math.ceil(self.triggerPos.y / self.tileHeight)
+			if self.path and self.path[#self.path] then
+				local last = self.path[#self.path]
+				local lastCol = math.ceil(last[1] / self.tileWidth)
+				local lastRow = math.ceil(last[2] / self.tileHeight)
+
+				if lastRow ~= r or lastCol ~= c then
+					self.path = nil
+					self.triggerReachedTime = nil
+					self.targetPos = nil
+				end
 			end
 		end
 	end
@@ -391,7 +397,7 @@ function Enemy:checkHearingPlayer()
 			self.targetPos = nil
 
 			local c, r = math.ceil(self.triggerPos.x / self.tileWidth), math.ceil(self.triggerPos.y / self.tileHeight)
-			if self.path then
+			if self.path and self.path[#self.path] then
 				local last = self.path[#self.path]
 				local lastCol = math.ceil(last[1] / self.tileWidth)
 				local lastRow = math.ceil(last[2] / self.tileHeight)
@@ -496,7 +502,7 @@ function Enemy:checkVision()
 	
 	if self.triggerPos then
 		local c, r = math.ceil(self.triggerPos.x / self.tileWidth), math.ceil(self.triggerPos.y / self.tileHeight)
-		if self.path then
+		if self.path and self.path[#self.path] then
 			local last = self.path[#self.path]
 			local lastCol = math.ceil(last[1] / self.tileWidth)
 			local lastRow = math.ceil(last[2] / self.tileHeight)
@@ -666,7 +672,7 @@ function Enemy:waitTrigger()
 	self.triggerPos = {x = self.x, y = self.y}
 end
 
-function Enemy:update(dt, player, params)
+function Enemy:update(player, params, state, dt)
     if self:isAlive() then
 		self.x, self.y = self.collider:getPosition()
 		
@@ -681,41 +687,43 @@ function Enemy:update(dt, player, params)
 			return self:manualMoving()
 		end
 		
-		self:checkHearing()
-		self:checkVision()
-		
-		if self.canShootPlayer and self.weapon and not self.weapon:checkWall(params.world) then
-			return self:tryShoot(player, params.camera, params.world)
-		end
-		
-		if self.triggerPos then
-			if self.triggerType == "Player" and player:isKilled() then
-				self:clearTrigger()
-				self:clearTarget()
-				return self:waitTrigger()
-			else
-				return self:goToTrigger(dt)
+		if state == "level" then
+			self:checkHearing()
+			self:checkVision()
+			
+			if self.canShootPlayer and self.weapon and not self.weapon:checkWall(params.world) then
+				return self:tryShoot(player, params.camera, params.world)
 			end
-		end
-
-		local current = self.behavior[self.step]
-		if not current then
-			if self.cycle then
-				self:clearTarget()
-				current = self.behavior[self.step]
-			else
-				return
+			
+			if self.triggerPos then
+				if self.triggerType == "Player" and player:isKilled() then
+					self:clearTrigger()
+					self:clearTarget()
+					return self:waitTrigger()
+				else
+					return self:goToTrigger(dt)
+				end
 			end
-		end
 
-		local action = current[1]
+			local current = self.behavior[self.step]
+			if not current then
+				if self.cycle then
+					self:clearTarget()
+					current = self.behavior[self.step]
+				else
+					return
+				end
+			end
 
-		if action == "stay" then
-			self:makeStay(current, dt)
-		elseif action == "turn" then
-			self:makeTurn(current, dt)
-		elseif action == "walk" then
-			self:makeWalk(current)
+			local action = current[1]
+
+			if action == "stay" then
+				self:makeStay(current, dt)
+			elseif action == "turn" then
+				self:makeTurn(current, dt)
+			elseif action == "walk" then
+				self:makeWalk(current)
+			end
 		end
 	end
 end
@@ -854,12 +862,20 @@ function Enemy:manualTrigger(r, c, tr)
 	end
 end
 
-function Enemy:manualMove(r, c, speed)
+function Enemy:manualMove(r, c, speed, legsSpeed, wait)
 	local tx = (c - 0.5) * self.tileWidth
 	local ty = (r - 0.5) * self.tileHeight
 
 	self.manualTarget = { x = tx, y = ty }
 	self.manualSpeed = speed == "run" and settings.ENEMY_RUN_SPEED or speed == "walk" and settings.ENEMY_WALK_SPEED or speed
+	
+	if legsSpeed then
+		self.legsAnimation.frameDuration = legsSpeed
+	end
+	
+	if wait then
+		wait(function() return self.manualTarget == nil end)
+	end
 end
 
 function Enemy:manualMoving()
@@ -879,6 +895,7 @@ function Enemy:manualMoving()
 		self:stopMoving()
 		self.manualTarget = nil
 		self.manualSpeed = nil
+		self.legsAnimation.frameDuration = self.frameDurationWalk
 	end
 end
 
@@ -896,6 +913,20 @@ function Enemy:killPlayer(camera)
 		if data.collider.owner:isAlive() then
 			data.collider.owner:kill()
 		end
+	end
+end
+
+function Enemy:setPosition(r, c)
+    local x = (c - 0.5) * self.tileWidth
+    local y = (r - 0.5) * self.tileHeight
+
+    self.x = x
+    self.y = y
+	
+	if self:isAlive() then
+		self.collider:setPosition(x, y)
+        self.collider:setLinearVelocity(0, 0)
+        self.collider:setType("static")
 	end
 end
 

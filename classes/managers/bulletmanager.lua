@@ -129,6 +129,7 @@ function BulletManager:shoot(world, fromX, fromY, angle, owner)
     collider:setType("dynamic")
     collider:setGravityScale(0)
 	collider:setSensor(true)
+	collider:setBullet(true)
 	
     table.insert(self.bullets, collider)
 end

@@ -362,12 +362,16 @@ function Camera:flash(duration, color)
 end
 
 function Camera:fade(duration, color, action)
-    self.fade_duration = duration
-    self.base_fade_color = self.fade_color
-    self.target_fade_color = color 
-    self.fade_timer = 0
-    self.fade_action = action
-    self.fading = true
+	if duration == 0 then
+		self.fade_color = color
+	else 
+		self.fade_duration = duration
+		self.base_fade_color = self.fade_color
+		self.target_fade_color = color 
+		self.fade_timer = 0
+		self.fade_action = action
+		self.fading = true
+	end
 end
 
 return setmetatable({new = new}, {__call = function(_, ...) return new(...) end})

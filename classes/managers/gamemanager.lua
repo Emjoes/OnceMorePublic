@@ -67,42 +67,51 @@ function GameManager:defaultEnter(old_state, params)
 	self.params = params
 	self:script()
 	
-	if self.state == "level" and self.player and settings.GOD_MODE == 1 then
-		self.player:setNewWeapon("minigun")
+	if self.state == "level" then
+		if self.player and settings.GOD_MODE == 1 then
+			self.player:setNewWeapon("minigun")
+		end
 	end
 	
-	self:playMusic()
+	if not self.offStartMusic then
+		self:playMusic()
+	end
 end
 
 function GameManager:defaultUpdate(dt, params)
+	self.params.camera:update(dt)
 	self.params.world:update(dt)
 	bm:update(dt)
 	tm.update(dt)
-
-	self.params.camera:update(dt)
 	
 	if self.spriteset then
 		self.spriteset:update(dt)
 	end
 	
 	if not self.leaving then
-		if self.state == "level" then
-			self:updateLines(dt)
+		self:updateLines(dt)
+		
+		for i = #self.enemies, 1, -1 do
+			local enemy = self.enemies[i]
+			if enemy:isKilled() then
+				table.remove(self.enemies, i)
+			else
+				enemy:update(self.player, self.params, self.state, dt)
+			end
+		end
+		
+		if self.player then
+			self.player:update(self.params.camera, self.params.world, self.state, dt)
+		end
 			
+		for _, door in ipairs(self.doors) do
+			door:update(dt)
+		end
+		
+		if self.state == "level" then
 			if love.mouse.isDown(1) then
 				if self.player:isAlive() and self.player.weapon and self.player.weapon.isAutomatic then
 					self.player:tryShoot(self.params.camera, self.params.world)
-				end
-			end
-			
-			self.player:update(self.params.camera, self.params.world, self.state, dt)
-
-			for i = #self.enemies, 1, -1 do
-				local enemy = self.enemies[i]
-				if enemy:isKilled() then
-					table.remove(self.enemies, i)
-				else
-					enemy:update(dt, self.player, self.params)
 				end
 			end
 
@@ -110,22 +119,12 @@ function GameManager:defaultUpdate(dt, params)
 				self.exitArrow:update(dt)
 				if self.player.collider:enter("Exit") and not self.leaving then
 					self.params.lastWeapon = self.player.weapon
-					return self:switchToNextState()
+					self:switchToNextState()
 				end
-			end
-			
-			for _, door in ipairs(self.doors) do
-				door:update(dt)
 			end
 			
 			self.params.camera:follow(self.player.x, self.player.y)
 		elseif self.state == "scene" then
-			self:updateLines(dt)
-			
-			if self.player then
-				self.player:update(self.params.camera, self.params.world, self.state, dt)
-			end
-			
 			local screenW, screenH = love.graphics.getDimensions()
 			
 			if self.cameraFollowPlayer then
@@ -138,71 +137,56 @@ function GameManager:defaultUpdate(dt, params)
 end
 
 function GameManager:defaultDraw(params)
-	if self.state == "level" then
-		love.graphics.clear(self.fillColor or self.fill or settings.FILL_COLOR_DAY)
+	love.graphics.clear(self.fillColor or self.fill or settings.FILL_COLOR_DAY)
 		
-		self:drawDown(self.params.camera)
+	self:drawDown(self.params.camera)
 		
-		wm:drawDroppedWeapons(self.params.camera)
-		
-		self.player:drawLegs(self.params.camera)
-		
-		self:drawEnemiesLegs(self.params.camera)
+	wm:drawDroppedWeapons(self.params.camera)
 	
+	if self.player then
+		self.player:drawLegs(self.params.camera)
+	end
+	
+	self:drawEnemiesLegs(self.params.camera)
+	
+	if self.player then
 		self.player:drawBody(self.params.camera)
+	end
 		
-		self:drawEnemiesBodies(self.params.camera)
+	self:drawEnemiesBodies(self.params.camera)
 		
-		bm:draw(self.params.camera)
+	self:drawEntities(self.params.camera)
+	
+	bm:draw(self.params.camera)
+	
+	self:drawDoors(self.params.camera)
 		
-		self:drawDoors(self.params.camera)
-		
-		self:drawUp(self.params.camera)
-		
-		self:drawExit(self.params.camera)
-		
+	self:drawUp(self.params.camera)
+	
+	self:drawExit(self.params.camera)
+	
+	if self.bigText then
+		self:drawBigText()
+	end
+	
+	if self.player then
 		self.player:drawAmmo()
+	end
 		
-		if self.player:isKilled() then
-			self.player:drawRestartText(self.params.fonts)
-		end
+	if self.player and self.player:isKilled() then
+		self.player:drawRestartText(self.params.fonts)
+	end
 			
-		self.params.camera:draw()
-		
-		self:drawLines()
-		
-		self:debugdraw()
-		
+	self.params.camera:draw()
+	
+	self:drawLines()
+	
+	tm.draw()
+	
+	self:debugdraw()
+	
+	if self.state == "level" then
 		self.params.cursor:draw()
-	elseif self.state == "scene" then
-		love.graphics.clear(self.fillColor or self.fill or settings.FILL_COLOR_DAY)
-		
-		self:drawDown(self.params.camera)
-		
-		wm:drawDroppedWeapons(self.params.camera)
-		
-		self:drawEntities(self.params.camera)
-		
-		self:drawDoors(self.params.camera)
-		
-		self:drawUp(self.params.camera)
-		
-		if self.player then
-			self.player:drawLegs(self.params.camera)
-			self.player:drawBody(self.params.camera)
-		end
-		
-		if self.bigText then
-			self:drawBigText()
-		end
-			
-		self.params.camera:draw()
-		
-		self:drawLines()
-		
-		tm.draw()
-		
-		self:debugdraw()
 	end
 end
 
@@ -704,7 +688,9 @@ function GameManager:drawExit(camera)
     if #self.enemies == 0 then
 		camera:attach()
 		
-        self.exitArrow:draw(self.exitPos[1], self.exitPos[2])
+		if self.exitPos then
+			self.exitArrow:draw(self.exitPos[1], self.exitPos[2])
+		end
 		
 		camera:detach()
 	end
@@ -834,6 +820,7 @@ end
 function GameManager:setMusic(path, continue)
 	self.musicPath = path
 	self.musicContinueOnLeave = continue or false
+	return self
 end
 
 function GameManager:playMusic()
@@ -922,5 +909,16 @@ end
 function GameManager:setCameraFollowPlayer(follow)
 	self.cameraFollowPlayer = follow
 end
+
+function GameManager:setMusicOnStart(music)
+	self.offStartMusic = not music
+end
+
+function GameManager:closeDoors()
+    for i, door in ipairs(self.doors) do
+        self.doors[i] = door:reset(self.params.world)
+    end
+end
+
 
 return GameManager

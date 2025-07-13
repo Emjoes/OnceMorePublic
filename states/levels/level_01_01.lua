@@ -12,6 +12,7 @@ function level:load()
 end
 
 function level:script()
+	self:setMusicOnStart(false)
 	self:setBlockSkipping(true)
 
 	self:createLayout()
@@ -21,14 +22,6 @@ function level:script()
 	self:lockCamera(4, 4)
 	self:setMouse(4, 9)
 	
-	if self.state == "scene" then
-		player = self:createPlayer(2.5, 9.5)
-		self:lockCamera(2, 9)
-	else
-		player = self:createPlayer(4.5, 4.5)
-		player.rotation = math.pi * 3 / 2
-	end
-	
 	enemy1 = self:createEnemy(1, 4.5, 19.5, {
 		{"walk", 3, 3},
 		{"walk", 6, 3},
@@ -36,7 +29,15 @@ function level:script()
 		{"walk", 3, 10},
 	})
 	enemy1:setNewWeapon("pistol")
-	enemy1:manualMove(4.5, 10, "run")
+	
+	if self.state == "scene" then
+		player = self:createPlayer(2.5, 9.5)
+		self:lockCamera(2, 9)
+	else
+		player = self:createPlayer(4.5, 4.5)
+		player.rotation = math.pi * 3 / 2
+		enemy1:manualMove(4.5, 10, "run")
+	end
 	
 	self:createEnemy(1, 2.5, 18.5, {
 		{"walk", 2.5, 18.5},
@@ -70,6 +71,8 @@ function level:script()
 	if self.state == "scene" then
 		Timer.script(function(wait)
 			self:attachLines(0)
+			self:fadeCamera("in", 0)
+			self:fadeCamera("out", 1, wait)
 			
 			wait(1)
 			
@@ -78,7 +81,9 @@ function level:script()
 			self:setCameraFollowPlayer(true)
 			player:manualMove(2.5, 4.5, 20, 0.125, wait)
 			player:manualMove(4.5, 4.5, 20, 0.125, wait)
+			
 			wait(0.25)
+			
 			player.rotation = math.pi / 2
 			self:setCameraFollowPlayer(false)
 			
@@ -86,9 +91,36 @@ function level:script()
 			
 			wait(0.25)
 			
+			enemy1:manualMove(4.5, 10, "run", nil, wait)
+			
+			wait(0.75)
+			
+			self:playSound("weapons/pistol")
+			self:fadeCamera("in", 0)
+			
+			wait(3)
+			
+			self:createText("level_01_01_02", wait)
+			
+			enemy1:setPosition(4.5, 19.5)
+			self:closeDoors()
+			
+			wait(0.25)
+			
+			self:fadeCamera("out", 3, wait)
+			
+			wait(0.5)
+			
+			self:createText("level_01_01_03", wait)
+			
+			wait(0.25)
+			
+			enemy1:manualMove(4.5, 10, "run")
+			
 			self:setMouse(4, 9)
 			self:detachLines(0.5)
 			self:changeStateTo("level")
+			self:playMusic()
 		end)
 	end
 end
