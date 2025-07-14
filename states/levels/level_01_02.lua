@@ -4,6 +4,7 @@ local level = GameManager:new("level")
 
 function level:load()
 	self:setNextState("scene_02_01")
+	self:setMusicContinue(false)
 end
 
 function level:script()
@@ -13,6 +14,7 @@ function level:script()
 	
 	self:createPlayer(12.5, 10.5)
 	self:setLastWeaponToPlayer()
+	self:setMouse(9, 10)
 	
 	self:createEnemy(1, 3, 3, {
 		{"walk", 3, 6},
@@ -89,7 +91,7 @@ function level:leave()
 end
 
 function level:createLayout()
-	self:setMusic("assets/sfx/musics/levels/level_01_01.wav", false)
+	self:setMusic("levels/level_01_01_01")
     self:setTileSet("assets/gfx/imgs/levels/level_01_01_tileset.png")
 
     NAN = {0, 0}

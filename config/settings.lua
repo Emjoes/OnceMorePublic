@@ -1,12 +1,12 @@
 return {
-	VERSION = "0.0.0.24",
+	VERSION = "0.0.0.25",
 	LANGUAGE = "russian",
 	
 	DEBUG = 0,
 	
 	GOD_MODE = 1,
     SHOW_HITBOX = 0,
-	SHOW_GRID = 0,
+	SHOW_GRID = 1,
 	SHOW_AREAS = 0,
 	SHOW_PATHFIND = 0,
 	

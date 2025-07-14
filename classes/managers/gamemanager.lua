@@ -261,7 +261,7 @@ function GameManager:defaultLeave()
 	
 	wm.droppedWeapons = {}
 	
-	if self.musicPath and not self.musicContinueOnLeave then
+	if self.musicPath and self.musicStopOnLeave then
 		self:stopMusic()
 	end
 	
@@ -272,12 +272,12 @@ function GameManager:defaultLeave()
 end
 
 function GameManager:switchToRestart()
-	local continue = self.musicContinueOnLeave
-	self.musicContinueOnLeave = true
+	local stop = self.musicStopOnLeave
+	self.musicStopOnLeave = false
 	
 	self:leave()
 	
-	self.musicContinueOnLeave = continue
+	self.musicStopOnLeave = stop
 	
 	Gamestate.push(self.params.gamestates.scene_restart, self.params)
 end
@@ -709,6 +709,7 @@ function GameManager:switchToNextState(skipped)
 			current = current.nextState
 		end
 		self.nextState = current.nextState
+		self.musicStopOnLeave = current.musicStopOnLeave
 	end
 	
 	if self.fadeOnLeave then
@@ -817,10 +818,8 @@ function GameManager:drawLines()
 	end
 end
 
-function GameManager:setMusic(path, continue)
-	self.musicPath = path
-	self.musicContinueOnLeave = continue or false
-	return self
+function GameManager:setMusic(path)
+	self.musicPath = "assets/sfx/musics/" .. path .. ".wav"
 end
 
 function GameManager:playMusic()
@@ -914,11 +913,20 @@ function GameManager:setMusicOnStart(music)
 	self.offStartMusic = not music
 end
 
+function GameManager:setMusicContinue(music)
+	self.musicStopOnLeave = not music
+end
+
 function GameManager:closeDoors()
     for i, door in ipairs(self.doors) do
         self.doors[i] = door:reset(self.params.world)
     end
 end
 
+function GameManager:switchMusic(music)
+	self:stopMusic()
+	self:setMusic(music)
+	self:playMusic()
+end
 
 return GameManager

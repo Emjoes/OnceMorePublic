@@ -137,7 +137,7 @@ function scene:leave()
 end
 
 function scene:createLayout()
-	self:setMusic("assets/sfx/musics/scenes/scene_02_01.wav", true)
+	self:setMusic("scenes/scene_02_01_01")
 	self:setSpriteSet("assets/gfx/imgs/scenes/scene_02_spriteset.png")
 end
 

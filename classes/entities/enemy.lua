@@ -228,11 +228,11 @@ function Enemy:makeWalk(current)
             self.path = self:computePathTo({ x = targetX, y = targetY })
             self.pathStep = 2
         else
-            self.path = false
+            self.path = nil
         end
     end
 
-    if self.path == false then
+    if not self.path then
         local dx = targetX - self.x
         local dy = targetY - self.y
         local dist = math.sqrt(dx * dx + dy * dy)
@@ -278,7 +278,6 @@ function Enemy:makeWalk(current)
     else
         self.path = nil
         self.pathStep = nil
-        self.step = self.step + 1
     end
 end
 

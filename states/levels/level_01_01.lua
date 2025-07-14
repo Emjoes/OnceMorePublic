@@ -12,7 +12,6 @@ function level:load()
 end
 
 function level:script()
-	self:setMusicOnStart(false)
 	self:setBlockSkipping(true)
 
 	self:createLayout()
@@ -70,6 +69,8 @@ function level:script()
 	
 	if self.state == "scene" then
 		Timer.script(function(wait)
+			self:switchMusic("levels/level_01_01_02")
+			
 			self:attachLines(0)
 			self:fadeCamera("in", 0)
 			self:fadeCamera("out", 1, wait)
@@ -120,7 +121,7 @@ function level:script()
 			self:setMouse(4, 9)
 			self:detachLines(0.5)
 			self:changeStateTo("level")
-			self:playMusic()
+			self:switchMusic("levels/level_01_01_01")
 		end)
 	end
 end
@@ -150,7 +151,7 @@ function level:leave()
 end
 
 function level:createLayout()
-	self:setMusic("assets/sfx/musics/levels/level_01_01.wav", true)
+	self:setMusic("levels/level_01_01_01")
     self:setTileSet("assets/gfx/imgs/levels/level_01_01_tileset.png")
 
     NAN = {0, 0}

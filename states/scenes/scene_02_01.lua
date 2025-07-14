@@ -79,7 +79,7 @@ function scene:script()
 	self:startShakeEntity(CAR, "y", 0.03, 0.25)
 	
 	Timer.script(function(wait)
-		wait(3.5)
+		wait(3.25)
 		
 		self:moveEntity(BIKE_RIDER_02, 5, 8, 1, "out-back")
 		self:playSound("entities/bike_start")
@@ -144,7 +144,7 @@ function scene:leave()
 end
 
 function scene:createLayout()
-	self:setMusic("assets/sfx/musics/scenes/scene_02_01.wav", true)
+	self:setMusic("scenes/scene_02_01_01")
     self:setTileSet("assets/gfx/imgs/scenes/scene_02_tileset.png")
 	self:setSpriteSet("assets/gfx/imgs/scenes/scene_02_spriteset.png")
 	

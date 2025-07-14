@@ -9,6 +9,7 @@ local scene = GameManager:new("scene")
 function scene:load()
 	self:setNextState("scene_end")
 	self:setContinueSkipping(true)
+	self:setMusicContinue(false)
 end
 
 function scene:script()
@@ -105,7 +106,7 @@ function scene:leave()
 end
 
 function scene:createLayout()
-	self:setMusic("assets/sfx/musics/scenes/scene_02_01.wav", true)
+	self:setMusic("scenes/scene_02_01_01")
     self:setTileSet("assets/gfx/imgs/scenes/scene_02_tileset.png")
 	self:setSpriteSet("assets/gfx/imgs/scenes/scene_02_spriteset.png")
 	

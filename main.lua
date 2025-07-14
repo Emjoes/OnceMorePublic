@@ -93,7 +93,7 @@ function love.load()
 		end
 	end
 
-	local start = gamestates.level_01_01
+	local start = gamestates.level_01_02
 	
 	Gamestate.registerEvents()
 	Gamestate.switch(settings.DEBUG == 0 and gamestates.level_01_01 or start, params)

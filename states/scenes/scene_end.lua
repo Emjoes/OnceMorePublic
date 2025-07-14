@@ -4,10 +4,14 @@ local settings = require "config.settings"
 
 local scene = GameManager:new("scene")
 
+function scene:load()
+	self:setMusicContinue(false)
+end
+
 function scene:script()
 	self:setDayTime(false)
 	
-	self:attachLines(0)
+	self:createLayout()
 	
 	self:setBigText("THE END")
 end
@@ -26,6 +30,10 @@ end
 
 function scene:leave()
 	self:defaultLeave()
+end
+
+function scene:createLayout()
+	self:setMusic("scenes/scene_end")
 end
 
 return scene
