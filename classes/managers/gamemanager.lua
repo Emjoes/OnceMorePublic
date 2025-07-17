@@ -50,7 +50,7 @@ function GameManager:reset()
 	
 	self.fadeOnLeave = true
 	self.fadeOnLeaveTime = 0.2
-	self.fadeOnLeaveWait = 0
+	self.fadeOnLeaveWait = 0.1
 	self.leaving = false
 	
 	self.switchedComplete = false
@@ -83,9 +83,13 @@ function GameManager:defaultEnter(old_state, params)
 end
 
 function GameManager:defaultUpdate(dt, params)
+	if self.timer then
+		self.timer:update(dt)
+	end
+
 	self.params.camera:update(dt)
 	self.params.world:update(dt)
-	bm:update(dt)
+	bm:update(self.params.camera, dt)
 	tm.update(dt)
 	
 	if self.spriteset then
@@ -266,6 +270,14 @@ function GameManager:defaultLeave()
 		end
 		if door.anchor and not door.anchor:isDestroyed() then
 			door.anchor:destroy()
+		end
+	end
+	
+	if self.invisibleWalls then
+		for _, collider in ipairs(self.invisibleWalls) do
+			if not collider:isDestroyed() then
+				collider:destroy()
+			end
 		end
 	end
 	
@@ -724,6 +736,10 @@ end
 function GameManager:switchToNextState(skipped)
 	self.leaving = true
 	
+	if self.player and self.player:isAlive() then
+		self.player:stopMoving()
+	end
+	
 	if skipped then
 		self.fadeOnLeave = true
 		self.fadeOnLeaveTime = 0.2
@@ -972,6 +988,63 @@ end
 
 function GameManager:closeDoor(ind)
 	self.doors[ind] = self.doors[ind]:close()
+end
+
+function GameManager:setInvisibleWalls(r, c, h, w)
+    local tileW = self.tileset.tileWidth
+    local tileH = self.tileset.tileHeight
+    local world = self.params.world
+
+    self.invisibleWalls = self.invisibleWalls or {}
+
+    for i = 0, w - 1 do
+        local x = (c + i) * tileW + tileW / 2
+        local y = r * tileH + tileH / 2
+        local collider = world:newRectangleCollider(x, y, tileW, tileH)
+        collider:setType("static")
+        collider:setCollisionClass("InvWall")
+        table.insert(self.invisibleWalls, collider)
+
+        y = (r + h - 1) * tileH + tileH / 2
+        collider = world:newRectangleCollider(x, y, tileW, tileH)
+        collider:setType("static")
+        collider:setCollisionClass("InvWall")
+        table.insert(self.invisibleWalls, collider)
+    end
+
+    for j = 1, h - 2 do
+        local x = c * tileW + tileW / 2
+        local y = (r + j) * tileH + tileH / 2
+        local collider = world:newRectangleCollider(x, y, tileW, tileH)
+        collider:setType("static")
+        collider:setCollisionClass("InvWall")
+        table.insert(self.invisibleWalls, collider)
+
+        x = (c + w - 1) * tileW + tileW / 2
+        collider = world:newRectangleCollider(x, y, tileW, tileH)
+        collider:setType("static")
+        collider:setCollisionClass("InvWall")
+        table.insert(self.invisibleWalls, collider)
+    end
+end
+
+function GameManager:setGlobalTimer(func)
+    if not self.timer then
+        self.timer = Timer.new()
+    end
+    self:cancelGlobalTimer()
+    self.globalTimer = self.timer:script(func)
+end
+
+function GameManager:cancelGlobalTimer()
+    if self.timer then
+        self.timer:clear()
+    end
+    self.globalTimer = nil
+end
+
+function GameManager:clearText()
+	tm.clear()
 end
 
 return GameManager

@@ -364,6 +364,12 @@ end
 function Camera:fade(duration, color, action)
 	if duration == 0 then
 		self.fade_color = color
+		self.fade_duration = duration
+		self.base_fade_color = self.fade_color
+		self.target_fade_color = color 
+		self.fade_timer = 0
+		self.fade_action = action
+		self.fading = false
 	else 
 		self.fade_duration = duration
 		self.base_fade_color = self.fade_color

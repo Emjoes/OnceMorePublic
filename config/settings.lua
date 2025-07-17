@@ -1,5 +1,5 @@
 return {
-	VERSION = "0.0.0.26",
+	VERSION = "0.0.0.27",
 	LANGUAGE = "russian",
 	
 	DEBUG = 0,

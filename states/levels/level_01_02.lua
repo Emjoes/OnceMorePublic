@@ -15,7 +15,7 @@ function level:script()
 	
 	self:createLayout()
 	
-	self:closeDoor(11)
+	--self:closeDoor(11)
 	self:closeDoor(12)
 	
 	self:createPlayer(12.5, 10.5)
@@ -74,14 +74,14 @@ function level:script()
 	
 	self.addEnemies = {}
 	
-	table.insert(self.addEnemies, self:createEnemy(1, -7.5, 8.5, {
+	table.insert(self.addEnemies, self:createEnemy(1, -8.5, 8.5, {
 		{"walk", 3, 6},
 		{"walk", 6, 6},
 		{"walk", 6, 3},
 		{"walk", 3, 3},
 	}):setNewWeapon("rifle"):setFrozen(true))
 	
-	table.insert(self.addEnemies, self:createEnemy(1, -7.5, 10.5, {
+	table.insert(self.addEnemies, self:createEnemy(1, -8.5, 10.5, {
 		{"walk", 6, 19},
 		{"walk", 14, 19},
 		{"walk", 3, 19},
@@ -89,7 +89,7 @@ function level:script()
 		{"walk", 6, 13},
 	}):setNewWeapon("rifle"):setFrozen(true))
 	
-	table.insert(self.addEnemies, self:createEnemy(1, -6.5, 9.5, {
+	table.insert(self.addEnemies, self:createEnemy(1, -7, 9.5, {
 		{"walk", 14, 6},
 		{"walk", 14, 3},
 		{"walk", 9, 3},
@@ -128,7 +128,7 @@ function level:update(dt)
 			
 			self:setCameraFollowPlayer(true)
 		
-			wait(1.5)
+			wait(1)
 			
 			self:setCameraFollowPlayer(false)
 			
@@ -142,11 +142,11 @@ function level:update(dt)
 				end
 			end
 			
-			self.addEnemies[1]:manualMove(-4.5, 8.5, 20, 0.03)
-			self.addEnemies[2]:manualMove(-4.5, 10.5, 20, 0.03)
-			self.addEnemies[3]:manualMove(-3.5, 9.5, 20, 0.03)
+			self.addEnemies[1]:manualMove(-4, 8.5, 20, 0.03)
+			self.addEnemies[2]:manualMove(-4, 10.5, 20, 0.03)
+			self.addEnemies[3]:manualMove(-2.5, 9.5, 20, 0.03)
 			
-			wait(3)
+			wait(3.75)
 			
 			self:createText("level_01_02_01", wait)
 			
@@ -370,6 +370,8 @@ function level:createLayout()
 	self:createDoor(D13, 14, 17, 1)
 	self:createDoor(D11, 1, 8, -1)
 	self:createDoor(D11, 1, 9, 1)
+	
+	self:setInvisibleWalls(-3, -3, 21, 26)
 end
 
 return level

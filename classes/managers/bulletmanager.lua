@@ -5,7 +5,7 @@ local BulletManager = {
 }
 BulletManager.__index = BulletManager
 
-function BulletManager:update(dt)
+function BulletManager:update(camera, dt)
     for i = #self.bullets, 1, -1 do
         local collider = self.bullets[i]
 
@@ -79,7 +79,7 @@ function BulletManager:update(dt)
                 end
             end
 
-            local dx, dy = cx - love.graphics.getWidth() / 2, cy - love.graphics.getHeight() / 2
+            local dx, dy = cx - camera.x, cy - camera.y
             if dx * dx + dy * dy > 1000 * 1000 then
                 shouldDestroy = true
             end
@@ -90,7 +90,6 @@ function BulletManager:update(dt)
             end
         end
     end
-	print(#self.bullets)
 end
 
 function BulletManager:draw(camera)

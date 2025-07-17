@@ -4,6 +4,9 @@ local GameManager = require "classes.managers.gamemanager"
 local wm = require "classes.managers.weaponmanager"
 
 local settings = require "config.settings"
+local options = require "config.options"
+
+options.load()
 
 local level = GameManager:new("level")
 
@@ -83,11 +86,14 @@ function level:script()
 	self:setExitCollider(10.5, 8, 2, 1)
 	
 	if self.state == "scene" then
-		Timer.script(function(wait)
+		self:setGlobalTimer(function(wait)
 			self:switchMusic("levels/level_01_01_02")
 			
 			self:attachLines(0)
 			self:fadeCamera("in", 0)
+			
+			wait(0.1)
+			
 			self:fadeCamera("out", 1, wait)
 			
 			wait(1)
@@ -160,6 +166,38 @@ function level:mousepressed(x, y, button)
 end
 
 function level:keypressed(key)
+	if key == options.controls.skip and self:getProgress() == 1 then
+		self:goProgress()
+		
+		Timer.script(function(wait)
+			self:fadeCamera("in", 0.2, wait)
+			wait(0.1)
+			
+			self:cancelGlobalTimer()
+			
+			self:setState("level")
+			
+			self:switchMusic("levels/level_01_01_01")
+			
+			self:lockCamera(4, 4)
+			
+			self.player.manualTarget = nil
+			self.player:setPosition(4.5, 4.5)
+			self:setMouse(4, 9)
+			
+			enemy1.manualTarget = nil
+			enemy1:setPosition(4.5, 19.5)
+			enemy1:manualMove(4.5, 10, "run")
+			
+			self:clearText()
+			
+			self:detachLines(0)
+			
+			wait(0.1)
+			self:fadeCamera("out", 0.2)
+		end)
+    end
+
 	self:defaultKeypressed(key)
 end
 
@@ -347,6 +385,8 @@ function level:createLayout()
 	self:createDoor(D13, 10, 7, 1)
 	self:createDoor(D11, 7, 17, -1)
 	self:createDoor(D11, 7, 18, 1)
+	
+	self:setInvisibleWalls(-3, -3, 21, 26)
 end
 
 return level
