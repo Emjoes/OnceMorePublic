@@ -90,6 +90,7 @@ function BulletManager:update(dt)
             end
         end
     end
+	print(#self.bullets)
 end
 
 function BulletManager:draw(camera)

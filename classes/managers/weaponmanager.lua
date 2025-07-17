@@ -7,6 +7,7 @@ local WeaponManager = {
 
     weaponPresets = {
         pistol = { 0.4, false, 8 },
+        rifle = { 0.09, true, 24 },
         minigun = { 0.025, true, 999 },
     },
 

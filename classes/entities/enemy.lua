@@ -38,6 +38,8 @@ function Enemy:new(world, number, r, c, map, behavior, cycle, rotation, tileWidt
     self.rotation = rotation or 0
     self.legsRotation = 0
 	
+	self.walkSpeed = settings.ENEMY_WALK_SPEED
+	self.runSpeed = settings.ENEMY_RUN_SPEED
 	self.hearPlayerRadius = settings.ENEMY_HEAR_PLAYER_RADIUS
 	self.hearBulletRadius = settings.ENEMY_HEAR_BULLET_RADIUS
 	self.visionRadius = settings.ENEMY_VISION_RADIUS
@@ -76,6 +78,22 @@ end
 
 function Enemy:pathfind(start, goal)
     local map = self.map
+	
+	local function isInsideMap(r, c)
+        return map[r] and map[r][c]
+    end
+
+    local startInside = isInsideMap(start[1], start[2])
+    local realStart = start
+
+    if not startInside then
+        local nearest = self:findNearestMapBorderCell(start[1], start[2])
+        if nearest then
+            realStart = nearest
+        else
+            return {}
+        end
+    end
 
     local directions = {
         { dr = -1, dc = 0, dir = "up", opp = "down" },
@@ -101,12 +119,12 @@ function Enemy:pathfind(start, goal)
         return row .. "," .. col
     end
 
-    local frontier = { start }
+    local frontier = { realStart }
     local cameFrom = {}
     local visited = {}
 
-    cameFrom[hash(start[1], start[2])] = nil
-    visited[hash(start[1], start[2])] = true
+    cameFrom[hash(realStart[1], realStart[2])] = nil
+    visited[hash(realStart[1], realStart[2])] = true
 
     while #frontier > 0 do
         local current = table.remove(frontier, 1)
@@ -132,12 +150,16 @@ function Enemy:pathfind(start, goal)
         current = cameFrom[hash(current[1], current[2])]
     end
 
-    if #path == 0 or path[1][1] ~= start[1] or path[1][2] ~= start[2] then
+    if #path == 0 or path[1][1] ~= realStart[1] or path[1][2] ~= realStart[2] then
         return {}
     end
 
     local function cellCenter(row, col)
         return (col - 0.5) * self.tileWidth, (row - 0.5) * self.tileHeight
+    end
+	
+	if not startInside then
+        table.insert(path, 1, start)
     end
 
     local optimized = {}
@@ -182,8 +204,30 @@ function Enemy:pathfind(start, goal)
 		end
         i = best
     end
-
+	
     return optimized
+end
+
+function Enemy:findNearestMapBorderCell(row, col)
+    local bestDist = math.huge
+    local bestCell = nil
+
+    for r = 1, #self.map do
+        for c = 1, #self.map[1] do
+            if self.map[r][c] then
+                if r == 1 or r == #self.map or c == 1 or c == #self.map[1] then
+                    local dx = c - col
+                    local dy = r - row
+                    local dist = dx * dx + dy * dy
+                    if dist < bestDist then
+                        bestDist = dist
+                        bestCell = { r, c }
+                    end
+                end
+            end
+        end
+    end
+    return bestCell
 end
 
 function Enemy:animateLegs(vx, vy)
@@ -244,7 +288,7 @@ function Enemy:makeWalk(current)
             self.step = self.step + 1
             self.path = nil
         else
-            local speed = current[4] or settings.ENEMY_WALK_SPEED
+            local speed = current[4] or self.walkSpeed
             local vx = dx / dist * speed
             local vy = dy / dist * speed
             self.collider:setLinearVelocity(vx, vy)
@@ -267,7 +311,7 @@ function Enemy:makeWalk(current)
 			self:stopMoving()
             self.pathStep = self.pathStep + 1
         else
-            local speed = current[4] or settings.ENEMY_WALK_SPEED
+            local speed = current[4] or self.walkSpeed
             local vx = dx / dist * speed
             local vy = dy / dist * speed
             self.collider:setLinearVelocity(vx, vy)
@@ -572,7 +616,7 @@ function Enemy:goToTrigger(dt)
         local dist = math.sqrt(dx * dx + dy * dy)
 
         if dist > 1 then
-            local speed = settings.ENEMY_RUN_SPEED
+            local speed = self.runSpeed
             local vx = dx / dist * speed
             local vy = dy / dist * speed
 
@@ -604,7 +648,7 @@ function Enemy:goToTrigger(dt)
         if dist < 1 then
             self.pathStep = self.pathStep + 1
         else
-            local speed = settings.ENEMY_RUN_SPEED
+            local speed = self.runSpeed
             local vx = dx / dist * speed
             local vy = dy / dist * speed
 
@@ -686,7 +730,7 @@ function Enemy:update(player, params, state, dt)
 			return self:manualMoving()
 		end
 		
-		if state == "level" then
+		if state == "level" and not self.frozen then
 			self:checkHearing()
 			self:checkVision()
 			
@@ -795,6 +839,8 @@ function Enemy:setNewWeapon(name)
 	else
 		self:setWeapon(wm:createWeapon(name, self))
 	end
+	
+	return self
 end
 
 function Enemy:tryShoot(player, camera, world)
@@ -866,7 +912,7 @@ function Enemy:manualMove(r, c, speed, legsSpeed, wait)
 	local ty = (r - 0.5) * self.tileHeight
 
 	self.manualTarget = { x = tx, y = ty }
-	self.manualSpeed = speed == "run" and settings.ENEMY_RUN_SPEED or speed == "walk" and settings.ENEMY_WALK_SPEED or speed
+	self.manualSpeed = speed == "run" and self.runSpeed or speed == "walk" and self.walkSpeed or speed
 	
 	if legsSpeed then
 		self.legsAnimation.frameDuration = legsSpeed
@@ -927,6 +973,23 @@ function Enemy:setPosition(r, c)
         self.collider:setLinearVelocity(0, 0)
         self.collider:setType("static")
 	end
+end
+
+function Enemy:setSpeed(walk, run)
+	if walk then
+		self.walkSpeed = walk
+	end
+	if run then
+		self.runSpeed = run
+	end
+	
+	return self
+end
+
+function Enemy:setFrozen(frozen)
+	self.frozen = frozen
+	
+	return self
 end
 
 return Enemy

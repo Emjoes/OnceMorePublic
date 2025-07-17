@@ -5,7 +5,7 @@ local wm = require "classes.managers.weaponmanager"
 
 local settings = require "config.settings"
 
-local level = GameManager:new("scene")
+local level = GameManager:new("level")
 
 function level:load()
 	self:setNextState("level_01_02")
@@ -29,10 +29,12 @@ function level:script()
 	})
 	enemy1:setNewWeapon("pistol")
 	
-	if self.state == "scene" then
+	if self:getProgress() == 1 then
+		self:setState("scene")
 		player = self:createPlayer(2.5, 9.5)
 		self:lockCamera(2, 9)
-	else
+	elseif self:getProgress() == 2 then
+		self:setState("level")
 		player = self:createPlayer(4.5, 4.5)
 		player.rotation = math.pi * 3 / 2
 		enemy1:manualMove(4.5, 10, "run")
@@ -42,13 +44,19 @@ function level:script()
 		{"walk", 2.5, 18.5},
 		{"turn", 0},
 		{"stay", -1},
-	}):setNewWeapon("pistol")
+	})
 	
-	self:createEnemy(1, 14, 13, {
-		{"walk", 14, 19},
-		{"walk", 9, 19},
+	self:createEnemy(1, 11.5, 19.5, {
+		{"walk", 11.5, 19.5},
+		{"turn", 90},
+		{"stay", -1},
+	})
+	
+	self:createEnemy(1, 14, 16, {
+		{"walk", 9, 16},
 		{"walk", 9, 13},
 		{"walk", 14, 13},
+		{"walk", 14, 16},
 	}):setNewWeapon("pistol")
 	
 	self:createEnemy(1, 14, 3, {
@@ -56,6 +64,13 @@ function level:script()
 		{"walk", 9, 6},
 		{"walk", 9, 3},
 		{"walk", 14, 3},
+	}):setNewWeapon("pistol")
+	
+	self:createEnemy(1, 9, 6, {
+		{"walk", 9, 3},
+		{"walk", 14, 3},
+		{"walk", 14, 6},
+		{"walk", 9, 6},
 	}):setNewWeapon("pistol")
 	
 	self:createEnemy(1, 14.5, 8.5, {
@@ -104,7 +119,7 @@ function level:script()
 			self:createText("level_01_01_02", wait)
 			
 			enemy1:setPosition(4.5, 19.5)
-			self:closeDoors()
+			self:resetAllDoors()
 			
 			wait(0.25)
 			
@@ -118,10 +133,12 @@ function level:script()
 			
 			enemy1:manualMove(4.5, 10, "run")
 			
+			self:goProgress()
+			
+			self:setState("level")
+			self:switchMusic("levels/level_01_01_01")
 			self:setMouse(4, 9)
 			self:detachLines(0.5)
-			self:changeStateTo("level")
-			self:switchMusic("levels/level_01_01_01")
 		end)
 	end
 end

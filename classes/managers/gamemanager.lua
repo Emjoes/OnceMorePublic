@@ -52,9 +52,13 @@ function GameManager:reset()
 	self.fadeOnLeaveTime = 0.2
 	self.fadeOnLeaveWait = 0
 	self.leaving = false
+	
+	self.switchedComplete = false
 end
 
 function GameManager:defaultEnter(old_state, params)
+	am:stop("assets/sfx/musics/levels/complete.wav")
+
 	if params.fade then
 		Timer.after(params.fadeWait, function()
 			params.camera:fade(params.fadeTime, {0, 0, 0, 0})
@@ -121,6 +125,11 @@ function GameManager:defaultUpdate(dt, params)
 					self.params.lastWeapon = self.player.weapon
 					self:switchToNextState()
 				end
+				if self.completeScene and not self.switchedComplete then
+					self.switchedComplete = true
+					self:playSound("other/complete")
+					self:switchMusic("levels/complete")
+				end
 			end
 			
 			self.params.camera:follow(self.player.x, self.player.y)
@@ -169,12 +178,23 @@ function GameManager:defaultDraw(params)
 		self:drawBigText()
 	end
 	
-	if self.player then
+	if self.player and self.state == "level" then
 		self.player:drawAmmo()
 	end
 		
 	if self.player and self.player:isKilled() then
-		self.player:drawRestartText(self.params.fonts)
+		local text = string.upper(string.format("Press %s to restart", options.controls.restart))
+		self.player:drawCornerText(text, self.params.fonts)
+	end
+	
+	if self.player and self.player:isAlive() and #self.enemies == 0 then
+		local text
+		if self.completeScene then
+			text = string.upper("Level completed")
+		else
+			text = string.upper("Stage completed")
+		end
+		self.player:drawCornerText(text, self.params.fonts)
 	end
 			
 	self.params.camera:draw()
@@ -550,7 +570,7 @@ function GameManager:setCameraPosition(x, y, force)
 	end
 end
 
-function GameManager:lockCamera(r, c, t)
+function GameManager:lockCamera(r, c, t, inCoords, wait)
 	if self.lastLockTimer then
 		Timer.cancel(self.lastLockTimer)
 	end
@@ -558,8 +578,8 @@ function GameManager:lockCamera(r, c, t)
 	local width = self.tileset and self.tileset.tileWidth or self.spriteset and self.spriteset.tileWidth or 16
 	local height = self.tileset and self.tileset.tileHeight or self.spriteset and self.spriteset.tileHeight or 16
 	
-	self.cameraLockX = c * width
-	self.cameraLockY = r * height
+	self.cameraLockX = inCoords and r or c * width
+	self.cameraLockY = inCoords and c or r * height
 	
 	if t and t ~= 0 then
 		self.lastLockTimer = Timer.tween(t, self.params.camera, {
@@ -568,6 +588,9 @@ function GameManager:lockCamera(r, c, t)
 			target_x = self.cameraLockX, 
 			target_y = self.cameraLockY, 
 		})
+		if wait then
+			wait(t)
+		end
 	else
 		self.params.camera.x = self.cameraLockX
 		self.params.camera.y = self.cameraLockY
@@ -644,6 +667,8 @@ function GameManager:createDoor(pos, r, c, direction)
 
     local door = Door:new(self.params.world, self.tileset, quad, r - 1, c - 1, direction)
     table.insert(self.doors, door)
+	
+	return door
 end
 
 function GameManager:drawDown(camera)
@@ -884,7 +909,7 @@ function GameManager:playSound(sound, count, delay, wait)
 	end
 end
 
-function GameManager:changeStateTo(state)
+function GameManager:setState(state)
 	self.state = state
 	if state == "level" and settings.GOD_MODE == 1 then
 		self.player:setNewWeapon("minigun")
@@ -917,16 +942,36 @@ function GameManager:setMusicContinue(music)
 	self.musicStopOnLeave = not music
 end
 
-function GameManager:closeDoors()
+function GameManager:switchMusic(music)
+	self:stopMusic()
+	self:setMusic(music)
+	self:playMusic()
+end
+
+function GameManager:setProgress(progress)
+	self.progress = progress
+end
+
+function GameManager:getProgress()
+	return self.progress or 1
+end
+
+function GameManager:goProgress()
+	self.progress = (self.progress or 1) + 1
+end
+
+function GameManager:resetAllDoors()
     for i, door in ipairs(self.doors) do
         self.doors[i] = door:reset(self.params.world)
     end
 end
 
-function GameManager:switchMusic(music)
-	self:stopMusic()
-	self:setMusic(music)
-	self:playMusic()
+function GameManager:openDoor(ind)
+	self.doors[ind] = self.doors[ind]:open()
+end
+
+function GameManager:closeDoor(ind)
+	self.doors[ind] = self.doors[ind]:close()
 end
 
 return GameManager

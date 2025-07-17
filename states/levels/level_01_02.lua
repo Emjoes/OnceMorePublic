@@ -1,3 +1,5 @@
+local Timer = require "libraries.hump.timer"
+
 local GameManager = require "classes.managers.gamemanager"
 
 local level = GameManager:new("level")
@@ -8,13 +10,23 @@ function level:load()
 end
 
 function level:script()
+	self:setBlockSkipping(true)
 	self:setLevelComplete(true)
 	
 	self:createLayout()
 	
+	self:closeDoor(11)
+	self:closeDoor(12)
+	
 	self:createPlayer(12.5, 10.5)
 	self:setLastWeaponToPlayer()
 	self:setMouse(9, 10)
+	
+	self:createEnemy(1, 2.5, 9.5, {
+		{"walk", 2.5, 9.5},
+		{"turn", 180},
+		{"stay", -1}
+	})
 	
 	self:createEnemy(1, 3, 3, {
 		{"walk", 3, 6},
@@ -38,29 +50,51 @@ function level:script()
 		{"walk", 6, 13},
 	}):setNewWeapon("pistol")
 	
-	self:createEnemy(1, 9.5, 13, {
-		{"walk", 9.5, 13},
+	self:createEnemy(1, 9.5, 15.5, {
+		{"walk", 9.5, 16.5},
+		{"stay", 1},
+		{"turn", 270},
+		{"stay", 1},
+		{"walk", 9.5, 12.5},
+		{"stay", 1},
 		{"turn", 90},
-		{"stay", -1},
+		{"stay", 1},
 	}):setNewWeapon("pistol")
 	
-	self:createEnemy(1, 13.5, 13, {
-		{"walk", 13.5, 13},
+	self:createEnemy(1, 13.5, 16.5, {
+		{"walk", 13.5, 12.5},
+		{"stay", 1},
 		{"turn", 90},
-		{"stay", -1},
+		{"stay", 1},
+		{"walk", 13.5, 16.5},
+		{"stay", 1},
+		{"turn", 270},
+		{"stay", 1},
 	}):setNewWeapon("pistol")
 	
-	self:createEnemy(1, 2.5, 8.5, {
-		{"walk", 2.5, 8.5},
-		{"turn", 180},
-		{"stay", -1},
-	})
+	self.addEnemies = {}
 	
-	self:createEnemy(1, 2.5, 10.5, {
-		{"walk", 2.5, 10.5},
-		{"turn", 180},
-		{"stay", -1},
-	})
+	table.insert(self.addEnemies, self:createEnemy(1, -7.5, 8.5, {
+		{"walk", 3, 6},
+		{"walk", 6, 6},
+		{"walk", 6, 3},
+		{"walk", 3, 3},
+	}):setNewWeapon("rifle"):setFrozen(true))
+	
+	table.insert(self.addEnemies, self:createEnemy(1, -7.5, 10.5, {
+		{"walk", 6, 19},
+		{"walk", 14, 19},
+		{"walk", 3, 19},
+		{"walk", 3, 13},
+		{"walk", 6, 13},
+	}):setNewWeapon("rifle"):setFrozen(true))
+	
+	table.insert(self.addEnemies, self:createEnemy(1, -6.5, 9.5, {
+		{"walk", 14, 6},
+		{"walk", 14, 3},
+		{"walk", 9, 3},
+		{"walk", 9, 6},
+	}):setNewWeapon("rifle"):setFrozen(true))
 	
 	self:setExitArrow(-1, 9.5)
 	self:setExitCollider(-2.5, 7, 2, 1)
@@ -72,6 +106,64 @@ end
 
 function level:update(dt)
 	self:defaultUpdate(dt)
+	
+	local addAlive = 0
+	for _, enemy in ipairs(self.addEnemies) do
+		if enemy:isAlive() then
+			addAlive = addAlive + 1
+		end
+	end
+	
+	if self:getProgress() == 1 and #self.enemies == #self.addEnemies and #self.addEnemies == addAlive then
+		self:goProgress()
+		
+		Timer.script(function(wait)
+			wait(1)
+			
+			self:setState("scene")
+			self:attachLines(0.5)
+			self.player:stopMoving()
+			
+			self:lockCamera(self.player.x, self.player.y, 0.5, true, wait)
+			
+			self:setCameraFollowPlayer(true)
+		
+			wait(1.5)
+			
+			self:setCameraFollowPlayer(false)
+			
+			self:lockCamera(-2, 9, 2)
+			
+			wait(2.5)
+			
+			for _, enemy in ipairs(self.addEnemies) do
+				if enemy:isAlive() then
+					enemy:setFrozen(false)
+				end
+			end
+			
+			self.addEnemies[1]:manualMove(-4.5, 8.5, 20, 0.03)
+			self.addEnemies[2]:manualMove(-4.5, 10.5, 20, 0.03)
+			self.addEnemies[3]:manualMove(-3.5, 9.5, 20, 0.03)
+			
+			wait(3)
+			
+			self:createText("level_01_02_01", wait)
+			
+			wait(0.5)
+			
+			self:lockCamera(self.player.x, self.player.y, 1, true)
+			
+			wait(1.5)
+			
+			self:goProgress()
+			
+			self:setState("level")
+			self:detachLines(0.5)
+			self:openDoor(11)
+			self:openDoor(12)
+		end)
+	end
 end
 
 function level:draw()
@@ -87,6 +179,10 @@ function level:keypressed(key)
 end
 
 function level:leave()
+	if self.player and self.player:isKilled() then
+		self:setProgress()
+	end
+	
 	self:defaultLeave()
 end
 

@@ -70,14 +70,16 @@ function Door:new(world, ts, quad, row, col, direction, tileSize)
 end
 
 function Door:update(dt)
-    local angle = self.collider:getAngle()
-    local aVel  = self.collider:getAngularVelocity()
-	
-	local K = 2000
-	local D = 1000
-	local torque = -angle * K - aVel * D
-	
-	self.collider:applyTorque(torque)
+	if not self.closed then
+		local angle = self.collider:getAngle()
+		local aVel  = self.collider:getAngularVelocity()
+		
+		local K = 2000
+		local D = 1000
+		local torque = -angle * K - aVel * D
+		
+		self.collider:applyTorque(torque)
+	end
 end
 
 function Door:draw(camera)
@@ -107,7 +109,9 @@ function Door:draw(camera)
     camera:detach()
 end
 
-function Door:reset(world)
+function Door:reset()
+	local world = self.collider.world
+
     if self.joint then
         world:removeJoint(self.joint)
     end
@@ -119,6 +123,21 @@ function Door:reset(world)
     end
 
     return Door:new(world, self.ts, self.quad, self.initRow, self.initCol, self.direction, self.tileSize)
+end
+
+function Door:close()
+	local door = self:reset()
+	
+	door.closed = true
+	door.collider:setType("static")
+	
+	return door
+end
+
+function Door:open()
+	local door = self:reset()
+	
+	return door
 end
 
 return Door

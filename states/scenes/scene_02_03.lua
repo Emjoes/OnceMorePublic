@@ -30,7 +30,7 @@ function scene:script()
 	}, 0.75 }
 	
 	RIDER_01 = { "rider_01", { 
-		{ 5, 1, 4, 4 },
+		{ 5, 33, 4, 4 },
 	}, 0.75 }
 	RIDER_02 = { "rider_02", { 
 		{ 5, 5, 4, 4 },
@@ -42,7 +42,7 @@ function scene:script()
 		{ 1, 9, 4, 4 },
 	}, 0.75 }
 	RIDER_05 = { "rider_05", { 
-		{ 1, 13, 4, 4 },
+		{ 5, 37, 4, 4 },
 	}, 0.75 }
 	
 	TRUCK = { "truck", {

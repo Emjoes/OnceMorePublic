@@ -93,9 +93,9 @@ function Player:update(camera, world, state, dt)
 			local mx, my = love.mouse.getPosition()
 			local worldX, worldY = camera:toWorldCoords(mx, my)
 			self.rotation = math.atan2(worldY - self.y, worldX - self.x) + math.pi / 2
-			
-			self:checkWeapon(dt)
 		end
+			
+		self:checkWeapon(dt)
 	end
 end
 
@@ -235,10 +235,7 @@ function Player:drawAmmo()
 	end
 end
 
-function Player:drawRestartText(fonts)
-	local restartKey = options.controls.restart
-	local text = string.upper(string.format("Press %s to restart", restartKey))
-	
+function Player:drawCornerText(text, fonts)
 	local prevFont = love.graphics.getFont()
 	love.graphics.setFont(fonts.pixel32)
 	
@@ -251,7 +248,7 @@ function Player:drawRestartText(fonts)
 
 	hf.drawOutlineText(
 		text,
-		settings.WEAPON_ICON_PADDING[1],
+		screenW - textW - settings.WEAPON_ICON_PADDING[1],
 		screenH - textH - settings.WEAPON_ICON_PADDING[2],
 		3
 	)
@@ -353,9 +350,14 @@ function Player:setPosition(r, c)
 	
 	if self:isAlive() then
 		self.collider:setPosition(x, y)
-        self.collider:setLinearVelocity(0, 0)
-        self.collider:setType("static")
+		self:stopMoving()
 	end
+end
+
+function Player:stopMoving()
+	self.collider:setType("static")
+	self.collider:setLinearVelocity(0, 0)
+	self.legsAnimation.currentFrame = 1
 end
 
 return Player
