@@ -31,14 +31,14 @@ function level:script()
 	})
 	enemy1:setNewWeapon("pistol")
 	
-	if self:getProgress() == 1 or self:getProgress() == 2 and options.game.skipSeen == 0 then
-		self:setState("scene")
+	if self:getProgress() == 1 and options.game.skipSeen ~= 2 or self:getProgress() == 2 and options.game.skipSeen == 0 then
 		player = self:createPlayer(2.5, 9.5)
+		self:setState("scene")
 		self:lockCamera(2, 9)
-	elseif self:getProgress() == 2 then
-		self:setState("level")
+	else
 		player = self:createPlayer(4.5, 4.5)
 		player.rotation = math.pi * 3 / 2
+		self:setState("level")
 		enemy1:manualMove(4.5, 10, "run")
 	end
 	
@@ -84,7 +84,7 @@ function level:script()
 	self:setExitArrow(12.25, 10.5)
 	self:setExitCollider(10.5, 8, 2, 1)
 	
-	if self:getProgress() == 1 or self:getProgress() == 2 and options.game.skipSeen == 0 then
+	if self:getProgress() == 1 and options.game.skipSeen ~= 2 or self:getProgress() == 2 and options.game.skipSeen == 0 then
 		self:setGlobalTimer(function(wait) self:loadScene1(wait) end)
 	end
 end
@@ -106,7 +106,7 @@ function level:mousepressed(x, y, button)
 end
 
 function level:keypressed(key)
-	if key == options.controls.skip and (self:getProgress() == 1 or self:getProgress() == 2 and options.game.skipSeen == 0) then
+	if key == options.controls.skip and (self:getProgress() == 1 and options.game.skipSeen ~= 2 or self:getProgress() == 2 and options.game.skipSeen == 0) then
 		self:goProgress()
 		
 		self:setGlobalTimer(function(wait) self:skipScene1(wait) end)

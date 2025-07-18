@@ -4,25 +4,28 @@ local options = {}
 
 local defaultSettings = {
     controls = {
-        up       = "w",
-        down     = "s",
-        left     = "a",
-        right    = "d",
-		restart  = "r",
-        skip     = "space"
+        up       = "w",      -- Move up
+        down     = "s",      -- Move down
+        left     = "a",      -- Move left
+        right    = "d",      -- Move right
+        restart  = "r",      -- Restart level
+        skip     = "space"   -- Skip scene
     },
     video = {
-        shake    = 1,
-		fps      = 60
+        shake    = 1,        -- Enable or disable screen shake effect
+        fps      = 60        -- Target frames per second
     },
-	audio = {
-		master   = 1,
-		music    = 1,
-		sound    = 1
-	},
-	game = {
-		skipSeen = 1
-	}
+    audio = {
+        master   = 1,        -- Master volume (0.0 - 1.0)
+        music    = 1,        -- Music volume (0.0 - 1.0)
+        sound    = 1         -- Sound effects volume (0.0 - 1.0)
+    },
+    game = {
+        skipSeen = 1         -- Cutscene in levels skip mode: 
+                             -- 0 = never skip scenes
+                             -- 1 = skip scenes after first view
+                             -- 2 = always skip scenes
+    }
 }
 
 local optionsFile = "options.json"

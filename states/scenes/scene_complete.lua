@@ -30,7 +30,7 @@ function scene:draw()
 end
 
 function scene:keypressed(key)
-	self:switchToNextState()
+	self:defaultKeypressed(key)
 end
 
 function scene:leave()

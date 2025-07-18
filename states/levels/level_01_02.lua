@@ -121,12 +121,16 @@ function level:update(dt)
 	if #self.enemies == #self.addEnemies and #self.addEnemies == addAlive then
 		if self:getProgress() == 1 then
 			self:goProgress()
-		
-			self:setGlobalTimer(function(wait) self:loadScene1(wait) end)
-		elseif self:getProgress() == 3 then
+			
+			if options.game.skipSeen == 2 then
+				self:setGlobalTimer(function(wait) self:loadShortScene1(wait) end)
+			else
+				self:setGlobalTimer(function(wait) self:loadScene1(wait) end)
+			end
+		elseif self:getProgress() == 4 then
 			self:goProgress()
 			
-			if options.game.skipSeen == 1 then
+			if options.game.skipSeen ~= 0 then
 				self:setGlobalTimer(function(wait) self:loadShortScene1(wait) end)
 			else
 				self:setGlobalTimer(function(wait) self:loadScene1(wait) end)
@@ -144,7 +148,8 @@ function level:mousepressed(x, y, button)
 end
 
 function level:keypressed(key)
-	if key == options.controls.skip and (self:getProgress() == 2 or self:getProgress() == 4 and options.game.skipSeen == 0) then
+	if key == options.controls.skip and (self:getProgress() == 3 or self:getProgress() == 6 and options.game.skipSeen == 0) then
+		self:goProgress()
 		self:goProgress()
 		
 		self:setGlobalTimer(function(wait) self:skipScene1(wait) end)
@@ -154,13 +159,15 @@ function level:keypressed(key)
 end
 
 function level:leave()
-	self:setProgress(math.min(self:getProgress(), 3))
+	self:setProgress(math.min(self:getProgress(), 4))
 
 	self:defaultLeave()
 end
 
 function level:loadScene1(wait)
 	wait(1)
+	
+	self:goProgress()
 			
 	self:setState("scene")
 	self:attachLines(0.5)
@@ -209,6 +216,8 @@ end
 function level:loadShortScene1(wait)
 	wait(1)
 	
+	self:goProgress()
+	
 	for _, enemy in ipairs(self.addEnemies) do
 		if enemy:isAlive() then
 			enemy:setFrozen(false)
@@ -217,6 +226,8 @@ function level:loadShortScene1(wait)
 	
 	self:openDoor(11)
 	self:openDoor(12)
+	
+	self:goProgress()
 end
 
 function level:skipScene1(wait)

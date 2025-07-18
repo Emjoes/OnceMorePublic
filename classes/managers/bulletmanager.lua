@@ -1,7 +1,8 @@
 local settings = require "config.settings"
 
 local BulletManager = {
-    bullets = {}
+    bullets = {},
+	bulletImage = love.graphics.newImage("assets/gfx/imgs/entities/bullet.png")
 }
 BulletManager.__index = BulletManager
 
@@ -95,23 +96,27 @@ end
 function BulletManager:draw(camera)
     camera:attach()
 
-    local maxDist = 1000
+    local imgW, imgH = self.bulletImage:getWidth(), self.bulletImage:getHeight()
 
     for i = #self.bullets, 1, -1 do
         local collider = self.bullets[i]
-        if collider:isDestroyed() then
-            table.remove(self.bullets, i)
-        else
+        if not collider:isDestroyed() then
             local x, y = collider:getPosition()
             local dx, dy = x - camera.x, y - camera.y
             local dist = math.sqrt(dx * dx + dy * dy)
 
-            if dist > maxDist then
-                collider:destroy()
-                table.remove(self.bullets, i)
-            else
-                love.graphics.circle("fill", x, y, settings.BULLET_RADIUS)
-            end
+			local vx, vy = collider:getLinearVelocity()
+			local angle = math.atan2(vy, vx) + math.pi / 2
+			
+			love.graphics.setColor(1, 1, 1, 1)
+			love.graphics.draw(
+				self.bulletImage,
+				x, y,
+				angle,
+				0.3, 0.6,
+				imgW / 2, imgH / 2
+			)
+			love.graphics.setColor(1, 1, 1, 1)
         end
     end
 
