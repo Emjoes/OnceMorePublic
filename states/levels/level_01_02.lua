@@ -2,6 +2,10 @@ local Timer = require "libraries.hump.timer"
 
 local GameManager = require "classes.managers.gamemanager"
 
+local options = require "config.options"
+
+options.load()
+
 local level = GameManager:new("level")
 
 function level:load()
@@ -15,7 +19,7 @@ function level:script()
 	
 	self:createLayout()
 	
-	--self:closeDoor(11)
+	self:closeDoor(11)
 	self:closeDoor(12)
 	
 	self:createPlayer(12.5, 10.5)
@@ -109,60 +113,25 @@ function level:update(dt)
 	
 	local addAlive = 0
 	for _, enemy in ipairs(self.addEnemies) do
-		if enemy:isAlive() then
+		if enemy:isAlive() and enemy.frozen == true then
 			addAlive = addAlive + 1
 		end
 	end
 	
-	if self:getProgress() == 1 and #self.enemies == #self.addEnemies and #self.addEnemies == addAlive then
-		self:goProgress()
+	if #self.enemies == #self.addEnemies and #self.addEnemies == addAlive then
+		if self:getProgress() == 1 then
+			self:goProgress()
 		
-		Timer.script(function(wait)
-			wait(1)
-			
-			self:setState("scene")
-			self:attachLines(0.5)
-			self.player:stopMoving()
-			
-			self:lockCamera(self.player.x, self.player.y, 0.5, true, wait)
-			
-			self:setCameraFollowPlayer(true)
-		
-			wait(1)
-			
-			self:setCameraFollowPlayer(false)
-			
-			self:lockCamera(-2, 9, 2)
-			
-			wait(2.5)
-			
-			for _, enemy in ipairs(self.addEnemies) do
-				if enemy:isAlive() then
-					enemy:setFrozen(false)
-				end
-			end
-			
-			self.addEnemies[1]:manualMove(-4, 8.5, 20, 0.03)
-			self.addEnemies[2]:manualMove(-4, 10.5, 20, 0.03)
-			self.addEnemies[3]:manualMove(-2.5, 9.5, 20, 0.03)
-			
-			wait(3.75)
-			
-			self:createText("level_01_02_01", wait)
-			
-			wait(0.5)
-			
-			self:lockCamera(self.player.x, self.player.y, 1, true)
-			
-			wait(1.5)
-			
+			self:setGlobalTimer(function(wait) self:loadScene1(wait) end)
+		elseif self:getProgress() == 3 then
 			self:goProgress()
 			
-			self:setState("level")
-			self:detachLines(0.5)
-			self:openDoor(11)
-			self:openDoor(12)
-		end)
+			if options.game.skipSeen == 1 then
+				self:setGlobalTimer(function(wait) self:loadShortScene1(wait) end)
+			else
+				self:setGlobalTimer(function(wait) self:loadScene1(wait) end)
+			end
+		end
 	end
 end
 
@@ -175,15 +144,107 @@ function level:mousepressed(x, y, button)
 end
 
 function level:keypressed(key)
+	if key == options.controls.skip and (self:getProgress() == 2 or self:getProgress() == 4 and options.game.skipSeen == 0) then
+		self:goProgress()
+		
+		self:setGlobalTimer(function(wait) self:skipScene1(wait) end)
+    end
+
 	self:defaultKeypressed(key)
 end
 
 function level:leave()
-	if self.player and self.player:isKilled() then
-		self:setProgress()
+	self:setProgress(math.min(self:getProgress(), 3))
+
+	self:defaultLeave()
+end
+
+function level:loadScene1(wait)
+	wait(1)
+			
+	self:setState("scene")
+	self:attachLines(0.5)
+	self.player:stopMoving()
+	
+	self:lockCamera(self.player.x, self.player.y, 0.5, true, wait)
+	
+	self:setCameraFollowPlayer(true)
+
+	wait(1)
+	
+	self:setCameraFollowPlayer(false)
+	
+	self:lockCamera(-2, 9, 2)
+	
+	wait(2.5)
+	
+	for _, enemy in ipairs(self.addEnemies) do
+		if enemy:isAlive() then
+			enemy:setFrozen(false)
+		end
 	end
 	
-	self:defaultLeave()
+	self.addEnemies[1]:manualMove(-4, 8.5, 20, 0.03)
+	self.addEnemies[2]:manualMove(-4, 10.5, 20, 0.03)
+	self.addEnemies[3]:manualMove(-2.5, 9.5, 20, 0.03)
+	
+	wait(3.75)
+	
+	self:createText("level_01_02_01", wait)
+	
+	wait(0.5)
+	
+	self:lockCamera(self.player.x, self.player.y, 1, true)
+	
+	wait(1.5)
+	
+	self:goProgress()
+	
+	self:setState("level")
+	self:detachLines(0.5)
+	self:openDoor(11)
+	self:openDoor(12)
+end
+
+function level:loadShortScene1(wait)
+	wait(1)
+	
+	for _, enemy in ipairs(self.addEnemies) do
+		if enemy:isAlive() then
+			enemy:setFrozen(false)
+		end
+	end
+	
+	self:openDoor(11)
+	self:openDoor(12)
+end
+
+function level:skipScene1(wait)
+	self:fadeCamera("in", 0.2, wait)
+	wait(0.1)
+	
+	self:clearText()
+	self:cancelGlobalTimer()
+	
+	self:setState("level")
+	self:detachLines(0)
+	
+	for _, enemy in ipairs(self.addEnemies) do
+		if enemy:isAlive() then
+			enemy.manualTarget = nil
+			enemy:setFrozen(false)
+		end
+	end
+	
+	self.addEnemies[1]:setPosition(-8.5, 8.5)
+	self.addEnemies[2]:setPosition(-8.5, 10.5)
+	self.addEnemies[3]:setPosition(-7, 9.5)
+	
+	self:openDoor(11)
+	self:openDoor(12)
+	
+	wait(0.1)
+	self:fadeCamera("out", 0.2)
 end
 
 function level:createLayout()

@@ -4,21 +4,24 @@ local options = {}
 
 local defaultSettings = {
     controls = {
-        up      = "w",
-        down    = "s",
-        left    = "a",
-        right   = "d",
-		restart = "r",
-        skip    = "space"
+        up       = "w",
+        down     = "s",
+        left     = "a",
+        right    = "d",
+		restart  = "r",
+        skip     = "space"
     },
     video = {
-        shake   = 1,
-		fps     = 60
+        shake    = 1,
+		fps      = 60
     },
 	audio = {
-		master  = 1,
-		music   = 1,
-		sound   = 1
+		master   = 1,
+		music    = 1,
+		sound    = 1
+	},
+	game = {
+		skipSeen = 1
 	}
 }
 

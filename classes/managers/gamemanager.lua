@@ -200,12 +200,12 @@ function GameManager:defaultDraw(params)
 		end
 		self.player:drawCornerText(text, self.params.fonts)
 	end
-			
-	self.params.camera:draw()
 	
 	self:drawLines()
 	
 	tm.draw()
+			
+	self.params.camera:draw()
 	
 	self:debugdraw()
 	
@@ -567,7 +567,7 @@ function GameManager:createPlayer(r, c)
 	self.player = Player:new(self.params.world, (c - 0.5) * width, (r - 0.5) * height)
 	
 	if self.state == "level" then
-		self:setCameraPosition((c - 0.5) * width, (r - 0.5) * height)
+		self:setCameraPosition((c - 0.5) * width, (r - 0.5) * height, true)
 	end
 	
 	return self.player
