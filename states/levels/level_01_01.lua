@@ -40,6 +40,7 @@ function level:script()
 		player.rotation = math.pi * 3 / 2
 		self:setState("level")
 		enemy1:manualMove(4.5, 10, "run")
+		enemy1:manualTrigger(4.5, 4.5, "Player", false)
 	end
 	
 	self:createEnemy(1, 2.5, 18.5, {
@@ -59,13 +60,6 @@ function level:script()
 		{"walk", 9, 13},
 		{"walk", 14, 13},
 		{"walk", 14, 16},
-	}):setNewWeapon("pistol")
-	
-	self:createEnemy(1, 14, 3, {
-		{"walk", 14, 6},
-		{"walk", 9, 6},
-		{"walk", 9, 3},
-		{"walk", 14, 3},
 	}):setNewWeapon("pistol")
 	
 	self:createEnemy(1, 9, 6, {
@@ -173,6 +167,7 @@ function level:loadScene1(wait)
 	wait(0.25)
 	
 	enemy1:manualMove(4.5, 10, "run")
+	enemy1:manualTrigger(4.5, 4.5, "Player", false)
 	
 	self:goProgress()
 	
@@ -202,6 +197,7 @@ function level:skipScene1(wait)
 	enemy1.manualTarget = nil
 	enemy1:setPosition(4.5, 19.5)
 	enemy1:manualMove(4.5, 10, "run")
+	enemy1:manualTrigger(4.5, 4.5, "Player", false)
 	
 	self:detachLines(0)
 	

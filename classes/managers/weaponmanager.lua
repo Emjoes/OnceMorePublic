@@ -14,14 +14,20 @@ local WeaponManager = {
     weaponShifts = {
         player_01 = {
             pistol = { -2, -22 },
+			rifle = { -1.4, -18 },
+			minigun = { -1.4, -18 },
         },
         enemy_01 = {
             pistol = { 2, -23 },
+			rifle = { 1.4, -18 },
+			minigun = { 1.4, -18 },
         },
     },
 	
 	weaponIcons = {
 		pistol = { 1, 1 },
+		rifle = { 1, 2 },
+		minigun = { 1, 2 },
 	},
 	
 	droppedWeapons = {}
@@ -31,8 +37,8 @@ WeaponManager.__index = WeaponManager
 function WeaponManager:createWeapon(name, owner)
     local preset = self.weaponPresets[name]
 	local number = owner and owner.number or "player_01"
-	local shift = self.weaponShifts[number].name or self.weaponShifts[number].pistol
-
+	local shift = self.weaponShifts[number][name] or self.weaponShifts[number].pistol
+	
     return Weapon:new(name, preset[1], preset[2], preset[3], shift[1], shift[2], owner, self)
 end
 

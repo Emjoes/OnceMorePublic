@@ -60,6 +60,7 @@ function Enemy:new(world, number, r, c, map, behavior, cycle, rotation, tileWidt
 	
 	self.triggerPos = nil
     self.targetPos = nil
+	self.goToTriggerDelay = settings.ENEMY_REACTION_TIME
 	
     self.prevX = self.x
     self.prevY = self.y
@@ -628,7 +629,11 @@ function Enemy:goToTrigger(dt)
             self.triggerReachedTime = nil
         else
             self:stopMoving()
-
+			
+			if self.triggerReachedTime == nil then
+				self.goToTriggerDelay = settings.ENEMY_REACTION_TIME
+			end
+			
             self.triggerReachedTime = (self.triggerReachedTime or 0) + dt
 
             if self.triggerReachedTime >= settings.ENEMY_TRIGGER_TIME then
@@ -683,9 +688,9 @@ function Enemy:checkWeapon(dt)
 		self.weapon:update(dt)
 		
 		if not self.weapon:checkWall(world) then
-			self.bodyPos = settings.BODY_POSES[self.weapon.name] or settings.BODY_POSES.pistol
+			self:setBodyType(self.weapon.name)
 		else
-			self.bodyPos = settings.BODY_POSES.unarmed
+			self:setBodyType("unarmed")
 		end
 	end
 end
@@ -731,20 +736,35 @@ function Enemy:update(player, params, state, dt)
 		end
 		
 		if state == "level" and not self.frozen then
+			local lastTrigger = self.triggerPos
+		
 			self:checkHearing()
 			self:checkVision()
 			
 			if self.canShootPlayer and self.weapon and not self.weapon:checkWall(params.world) then
+				self.goToTriggerDelay = 0
 				return self:tryShoot(player, params.camera, params.world)
 			end
 			
 			if self.triggerPos then
-				if self.triggerType == "Player" and player:isKilled() then
-					self:clearTrigger()
-					self:clearTarget()
-					return self:waitTrigger()
+				if lastTrigger == nil then
+					self.goToTriggerDelay = settings.ENEMY_REACTION_TIME
+				end
+				
+				local tx, ty = self.triggerPos.x, self.triggerPos.y
+				local dx, dy = tx - self.x, ty - self.y
+				local dist = math.sqrt(dx * dx + dy * dy)
+				
+				if self.goToTriggerDelay > 0 and dist > 1 then
+					self.goToTriggerDelay = self.goToTriggerDelay - dt
 				else
-					return self:goToTrigger(dt)
+					if self.triggerType == "Player" and player:isKilled() then
+						self:clearTrigger()
+						self:clearTarget()
+						return self:waitTrigger()
+					else
+						return self:goToTrigger(dt)
+					end
 				end
 			end
 
@@ -879,7 +899,7 @@ function Enemy:isKilled()
 	return self.collider:isDestroyed()
 end
 
-function Enemy:manualTrigger(r, c, tr)
+function Enemy:manualTrigger(r, c, tr, reaction)
 	local tx = (c - 0.5) * self.tileWidth
 	local ty = (r - 0.5) * self.tileHeight
 
@@ -898,6 +918,10 @@ function Enemy:manualTrigger(r, c, tr)
 	self.lastHeardBullet = nil
 	self.targetPos = nil
 	self.finalTarget = nil
+	
+	if not reaction then
+		self.goToTriggerDelay = 0
+	end
 
 	if hasObstacle then
 		self.path = self:computePathTo(self.triggerPos)
@@ -989,6 +1013,11 @@ end
 function Enemy:setFrozen(frozen)
 	self.frozen = frozen
 	
+	return self
+end
+
+function Enemy:setBodyType(body)
+	self.bodyPos = settings.BODY_POSES[body] or settings.BODY_POSES.pistol
 	return self
 end
 

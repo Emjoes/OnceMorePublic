@@ -1,5 +1,5 @@
 return {
-	VERSION = "0.0.0.29",
+	VERSION = "0.0.0.30",
 	LANGUAGE = "russian",
 	
 	DEBUG = 0,
@@ -29,6 +29,7 @@ return {
 	ENEMY_VISION_ANGLE = 120,
 	ENEMY_TRIGGER_TIME = 3,
 	ENEMY_HEAR_CHANCE = -1,
+	ENEMY_REACTION_TIME = 0.5,
 
     BULLET_SPEED = 600,
 	BULLET_RADIUS = 1,
@@ -49,5 +50,7 @@ return {
 		unarmed = {1, 1},
 		pistol = {1, 2},
 		bike = {1, 3},
+		rifle = {1, 4},
+		minigun = {1, 4},
 	},
 }

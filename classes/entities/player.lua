@@ -220,7 +220,7 @@ function Player:drawAmmo()
 		love.graphics.draw(
 			wm.weaponSheet.image, 
 			wm.weaponSheet.tiles[row][col], 
-			settings.WEAPON_ICON_PADDING[1], screenH - settings.WEAPON_ICON_PADDING[2],
+			settings.WEAPON_ICON_PADDING[1] - bounds.x * scale, screenH - settings.WEAPON_ICON_PADDING[2] + bounds.y * scale,
 			0,
 			scale, scale,
 			0, self.height
