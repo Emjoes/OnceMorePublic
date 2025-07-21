@@ -3,6 +3,7 @@ local Timer = require "libraries.hump.timer"
 
 local Player = require "classes.entities.player"
 local Enemy = require "classes.entities.enemy"
+local Glass = require "classes.entities.glass"
 local Door = require "classes.entities.door"
 
 local TileSheet = require "classes.helpers.tilesheet"
@@ -40,6 +41,7 @@ function GameManager:reset()
 	self.upLayers = {}
 	self.enemies = {}
 	self.doors = {}
+	self.glasses = {}
 	
 	self.entities = {}
 	self.linesActive = false
@@ -173,6 +175,8 @@ function GameManager:defaultDraw(params)
 	bm:draw(self.params.camera)
 	
 	self:drawDoors(self.params.camera)
+	
+	self:drawGlasses(self.params.camera)
 		
 	self:drawUp(self.params.camera)
 	
@@ -270,6 +274,12 @@ function GameManager:defaultLeave()
 		end
 		if door.anchor and not door.anchor:isDestroyed() then
 			door.anchor:destroy()
+		end
+	end
+	
+	for _, glass in ipairs(self.glasses) do
+		if glass.collider and not glass.collider:isDestroyed() then
+			glass.collider:destroy()
 		end
 	end
 	
@@ -557,6 +567,7 @@ function GameManager:addToLayer(layer, map, hitboxes, class)
 	if hitboxes then
 		self:buildPathMap(map, hitboxes)
 	end
+	
 	table.insert(layer, TileLayer:new(self.params.world, self.tileset, map, hitboxes, class))
 end
 
@@ -683,6 +694,29 @@ function GameManager:createDoor(pos, r, c, direction)
 	return door
 end
 
+function GameManager:createGlass(pos, r, c)
+	local quad1 = self.tileset.tiles[pos[1]][pos[2]]
+	local quad2 = nil
+    local imageData = self.tileset.imageData
+    local tileWidth = self.tileset.tileWidth
+    local tileHeight = self.tileset.tileHeight
+
+    local glass = Glass:new(self.params.world, self.tileset, quad1, quad2, r - 1, c - 1)
+    table.insert(self.glasses, glass)
+	
+	if self.pathMap then
+		if glass.orientation == "vertical" then
+			self.pathMap[r][c].right = false
+			self.pathMap[r][c + 1].left = false
+		else
+			self.pathMap[r][c + 1].down = false
+			self.pathMap[r + 1][c + 1].up = false
+		end
+	end
+	
+	return glass
+end
+
 function GameManager:drawDown(camera)
 	camera:attach()
 	
@@ -718,6 +752,12 @@ end
 function GameManager:drawDoors(camera)
     for _, door in ipairs(self.doors) do
         door:draw(self.params.camera)
+	end
+end
+
+function GameManager:drawGlasses(camera)
+    for _, glass in ipairs(self.glasses) do
+        glass:draw(self.params.camera)
 	end
 end
 
@@ -1045,6 +1085,10 @@ end
 
 function GameManager:clearText()
 	tm.clear()
+end
+
+function GameManager:hasBullets(bulletType)
+	return bm:hasBullets(bulletType)
 end
 
 return GameManager

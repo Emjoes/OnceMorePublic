@@ -5,10 +5,13 @@ TileLayer.__index = TileLayer
 
 function TileLayer:new(world, tileSheet, mapData, hitboxDefs, colClass)
     local self = setmetatable({}, TileLayer)
+	
     self.tileSheet = tileSheet
     self.mapData = mapData
     self.hitboxDefs = hitboxDefs or {}
+	
     self.colliders = {}
+	self.colliderMap = {}
 
     self.height = #mapData
     self.width = #mapData[1]
@@ -27,16 +30,23 @@ function TileLayer:new(world, tileSheet, mapData, hitboxDefs, colClass)
                     local shapes = self.hitboxDefs[key](worldX, worldY)
                     for _, shape in ipairs(shapes) do
                         local collider
+						
                         if shape.r then
                             collider = world:newCircleCollider(shape.x, shape.y, shape.r)
                         else
                             collider = world:newRectangleCollider(shape.x, shape.y, shape.w, shape.h)
                         end
+						
                         collider:setType("static")
 						collider:setFriction(0)
+						
 						if colClass then
 							collider:setCollisionClass(colClass)
 						end
+        
+						self.colliderMap[y] = self.colliderMap[y] or {}
+						self.colliderMap[y][x] = collider
+						
                         table.insert(self.colliders, collider)
                     end
                 end
@@ -52,13 +62,16 @@ function TileLayer:draw(offsetRow, offsetCol)
         for x = 1, self.width do
             local row, col = self.mapData[y][x][1], self.mapData[y][x][2]
             if row ~= 0 and col ~= 0 then
-                local quad = self.tileSheet.tiles[row][col]
-                love.graphics.draw(
-                    self.tileSheet.image,
-                    quad,
-                    (x - 1 + offsetCol) * self.tileSheet.tileWidth,
-                    (y - 1 + offsetRow) * self.tileSheet.tileHeight
-                )
+                local collider = self.colliderMap[y] and self.colliderMap[y][x]
+                if not (collider and collider.broken) then
+                    local quad = self.tileSheet.tiles[row][col]
+                    love.graphics.draw(
+                        self.tileSheet.image,
+                        quad,
+                        (x - 1 + offsetCol) * self.tileSheet.tileWidth,
+                        (y - 1 + offsetRow) * self.tileSheet.tileHeight
+                    )
+                end
             end
         end
     end

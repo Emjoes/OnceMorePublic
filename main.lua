@@ -94,10 +94,10 @@ function love.load()
 		end
 	end
 
-	local start = gamestates.level_01_01
+	local debugStart = gamestates.level_01_01
 	
 	Gamestate.registerEvents()
-	Gamestate.switch(settings.DEBUG == 0 and gamestates.level_01_01 or start, params)
+	Gamestate.switch(settings.DEBUG == 0 and gamestates.level_01_01 or debugStart, params)
 	
 	local screenW, screenH = love.graphics.getDimensions()
 	canvas = love.graphics.newCanvas(screenW, screenH)
@@ -144,5 +144,11 @@ end
 function love.keypressed(key)
     if key == "escape" then
         love.event.quit()
+    end
+end
+
+function love.wheelmoved(x, y)
+    if settings.DEBUG == 1 then
+        camera.scale = math.max(1, math.min(6, camera.scale + (y > 0 and 1 or (y < 0 and -1 or 0))))
     end
 end

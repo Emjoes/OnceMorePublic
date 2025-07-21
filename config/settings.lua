@@ -1,13 +1,13 @@
 return {
-	VERSION = "0.0.0.30",
+	VERSION = "0.0.0.31",
 	LANGUAGE = "russian",
 	
 	DEBUG = 0,
 	
 	GOD_MODE = 1,
-    SHOW_HITBOX = 0,
+    SHOW_HITBOX = 1,
 	SHOW_GRID = 0,
-	SHOW_AREAS = 0,
+	SHOW_AREAS = 1,
 	SHOW_PATHFIND = 0,
 	
 	FILL_COLOR_DAY = {120 / 255, 47 / 255, 53 / 255, 1},

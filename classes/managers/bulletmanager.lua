@@ -1,3 +1,5 @@
+local am = require "classes.managers.audiomanager"
+
 local settings = require "config.settings"
 
 local BulletManager = {
@@ -53,10 +55,10 @@ function BulletManager:update(camera, dt)
                 local cls = closest.collision_class
 
                 if cls == "Enemy" and collider.collision_class == "Bullet_Player" then
-                    if closest.owner then 
+                    if closest.owner and not closest.owner.frozen then 
 						closest.owner:kill() 
+						shouldDestroy = true
 					end
-                    shouldDestroy = true
 
                 elseif cls == "Player" and collider.collision_class == "Bullet_Enemy" then
                     if settings.GOD_MODE == 0 and closest.owner then
@@ -68,8 +70,14 @@ function BulletManager:update(camera, dt)
                     -- if not closest:isDestroyed() then closest:destroy() end
                     -- shouldDestroy = true
 
-                elseif cls == "Wall" or cls == "Glass" then
+                elseif cls == "Wall" then
                     shouldDestroy = true
+					
+				elseif cls == "Glass" then
+					if closest.owner and not closest.owner.broken then 
+						closest.owner.broken = true
+						am:play("assets/sfx/sounds/entities/glass.wav")
+					end
 
                 elseif cls == "Door" then
                     if closest.body then
@@ -138,6 +146,25 @@ function BulletManager:shoot(world, fromX, fromY, angle, owner)
 	
     table.insert(self.bullets, collider)
 end
+
+function BulletManager:hasBullets(bulletType)
+	if not bulletType then
+		return #self.bullets ~= 0
+	end
+
+    local className = "Bullet_" .. bulletType
+	
+    for i = 1, #self.bullets do
+        local collider = self.bullets[i]
+		
+        if not collider:isDestroyed() and collider.collision_class == className then
+            return true
+        end
+    end
+	
+    return false
+end
+
 
 function BulletManager:destroy()
 	for i = #self.bullets, 1, -1 do

@@ -48,6 +48,7 @@ function Door:new(world, ts, quad, row, col, direction, tileSize)
 	self.collider:setRestitution(0.005)
     self.collider:setType("dynamic")
     self.collider:setFixedRotation(false)
+	self.collider.owner = self
 
     local hingeX, hingeY
     if self.orientation == "vertical" then

@@ -72,7 +72,7 @@ function level:script()
 	self:createEnemy(1, 14.5, 8.5, {
 		{"walk", 14.5, 8.5},
 		{"turn", 0},
-		{"stay", -1}
+		{"stay", -1},
 	})
 	
 	self:setExitArrow(12.25, 10.5)
@@ -292,22 +292,22 @@ function level:createLayout()
     G12 = {5, 11}
 
     local glassMap = {
-        {NAN, NAN, G05, G11, G11, G07, NAN, G05, G11, G11, G07, G05, G11, G11, G07, NAN, G05, G11, G11, G07, NAN},
-        {NAN, NAN, G06, G12, G12, G08, NAN, G06, G12, G12, G08, G06, G12, G12, G08, NAN, G06, G12, G12, G08, NAN},
+        {NAN, NAN, G05, NAN, NAN, G07, NAN, G05, NAN, NAN, G07, G05, NAN, NAN, G07, NAN, G05, NAN, NAN, G07, NAN},
+        {NAN, NAN, G06, NAN, NAN, G08, NAN, G06, NAN, NAN, G08, G06, NAN, NAN, G08, NAN, G06, NAN, NAN, G08, NAN},
         {G01, G02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, G01, G02},
-        {G09, G10, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, G09, G10},
-        {G09, G10, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, G09, G10},
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
         {G03, G04, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, G03, G04},
         {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
         {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
         {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
         {G01, G02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, G01, G02},
-        {G09, G10, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, G09, G10},
-        {G09, G10, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, G09, G10},
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
         {G03, G04, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, G03, G04},
         {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, NAN, G05, G11, G11, G07, NAN, G05, G11, G11, G07, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, NAN, G06, G12, G12, G08, NAN, G06, G12, G12, G08, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
+        {NAN, NAN, G05, NAN, NAN, G07, NAN, G05, NAN, NAN, G07, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
+        {NAN, NAN, G06, NAN, NAN, G08, NAN, G06, NAN, NAN, G08, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
     }
 
     D01 = {1, 8}
@@ -365,17 +365,31 @@ function level:createLayout()
 		[self:tk(W20)] = function(x, y) return { { x = x + 13, y = y, w = 3, h = 3 }, { x = x + 13, y = y + 13, w = 3, h = 3 } } end,
 	}
 	
-	local glassHitboxes = {
-		[self:tk(G09)] = function(x, y) return { { x = x + 14, y = y, w = 2, h = 16 } } end,
-		[self:tk(G10)] = function(x, y) return { { x = x, y = y, w = 2, h = 16 } } end,
-		[self:tk(G11)] = function(x, y) return { { x = x, y = y + 14, w = 16, h = 2 } } end,
-		[self:tk(G12)] = function(x, y) return { { x = x, y = y, w = 16, h = 2 } } end,
-	}
-
     self:addToLayer(self.downLayers, floorMap)
     self:addToLayer(self.upLayers, wallMap, wallHitboxes, "Wall")
-    self:addToLayer(self.upLayers, glassMap, glassHitboxes, "Glass")
+    self:addToLayer(self.upLayers, glassMap)
     self:addToLayer(self.upLayers, doorMap)
+	
+	self:createGlass(G11, 1, 3)
+	self:createGlass(G11, 1, 4)
+	self:createGlass(G11, 1, 8)
+	self:createGlass(G11, 1, 9)
+	self:createGlass(G11, 1, 12)
+	self:createGlass(G11, 1, 13)
+	self:createGlass(G11, 1, 17)
+	self:createGlass(G11, 1, 18)
+	self:createGlass(G11, 15, 3)
+	self:createGlass(G11, 15, 4)
+	self:createGlass(G11, 15, 8)
+	self:createGlass(G11, 15, 9)
+	self:createGlass(G09, 4, 1)
+	self:createGlass(G09, 5, 1)
+	self:createGlass(G09, 11, 1)
+	self:createGlass(G09, 12, 1)
+	self:createGlass(G09, 4, 20)
+	self:createGlass(G09, 5, 20)
+	self:createGlass(G09, 11, 20)
+	self:createGlass(G09, 12, 20)
 	
 	self:createDoor(D13, 4, 11, -1)
 	self:createDoor(D13, 5, 11, 1)

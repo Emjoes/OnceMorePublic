@@ -38,9 +38,16 @@ function Weapon:canShoot(world)
 	return not self:checkWall(world)
 end
 
-function Weapon:checkWall(world)
-	local cosR = math.cos(self.owner.rotation)
-	local sinR = math.sin(self.owner.rotation)
+function Weapon:checkWall(world, rotation)
+	local cosR, sinR
+	if rotation then
+		cosR = math.cos(rotation)
+		sinR = math.sin(rotation)
+	else
+		cosR = math.cos(self.owner.rotation)
+		sinR = math.sin(self.owner.rotation)
+	end
+	
 	local offsetX = self.offsetX * cosR - self.offsetY * sinR
 	local offsetY = self.offsetX * sinR + self.offsetY * cosR
 
