@@ -146,7 +146,7 @@ function Enemy:pathfind(start, goal)
         if nearest then
             realStart = nearest
         else
-            return {}
+            return nil
         end
     end
 	
@@ -158,7 +158,7 @@ function Enemy:pathfind(start, goal)
         if nearest then
             realGoal = nearest
         else
-            return {}
+            return nil
         end
     end
 
@@ -194,7 +194,7 @@ function Enemy:pathfind(start, goal)
     end
 	
     if #path == 0 or path[1][1] ~= realStart[1] or path[1][2] ~= realStart[2] then
-        return {}
+		return nil
     end
 	
 	if not startInside then
@@ -245,28 +245,21 @@ function Enemy:checkHearingBullet()
 		local class = col.collision_class
 		local vx, vy = col:getLinearVelocity()
 		local tx, ty = col:getPosition()
+		local cx, cy = self:limitBounds(tx, ty)
 		
-		if (self.triggerType ~= "Player" or self.triggerReachedTime ~= nil) and self.lastHeardBullet ~= col and (not self:hasObstacle(x, y, tx, ty) or math.random(100) < settings.ENEMY_HEAR_CHANCE) then
-			local cx, cy = self:limitBounds(tx, ty)
+		if (self.triggerType ~= "Player" or self.triggerReachedTime ~= nil) 
+		        and self.lastHeardBullet ~= col 
+		        and self:existsPath({ x = cx, y = cy })
+		        and (not self:hasObstacle(x, y, tx, ty) or math.random(100) < settings.ENEMY_HEAR_CHANCE) then
+			
 			self.triggerPos = { x = cx, y = cy }
 			self.triggerType = "Bullet_Player"
 			self.lastHeardBullet = col
 			self.targetPos = nil
-
-			local c, r = math.ceil(self.triggerPos.x / self.tileWidth), math.ceil(self.triggerPos.y / self.tileHeight)
-			if self.path and self.path[#self.path] then
-				local last = self.path[#self.path]
-				local lastCol = math.ceil(last[1] / self.tileWidth)
-				local lastRow = math.ceil(last[2] / self.tileHeight)
-
-				if lastRow ~= r or lastCol ~= c then
-					self.path = nil
-					self.triggerReachedTime = nil
-					self.targetPos = nil
-				end
-			end
 		end
 	end
+	
+	self:correctPath()
 end
 
 -- Check enemy hearing of player and set trigger if found
@@ -278,31 +271,23 @@ function Enemy:checkHearingPlayer()
 		local class = col.collision_class
 		local vx, vy = col:getLinearVelocity()
 		local tx, ty = col:getPosition()
+		local cx, cy = self:limitBounds(tx, ty)
 		
-		if (vx ~= 0 or vy ~= 0) and not self:hasObstacle(x, y, tx, ty) then
-			local cx, cy = self:limitBounds(tx, ty)
+		if (vx ~= 0 or vy ~= 0) 
+		        and not self:hasObstacle(x, y, tx, ty)
+				and self:existsPath({ x = cx, y = cy }) then
+			
 			self.triggerPos = { x = cx, y = cy }
 			self.triggerType = "Player"
 			self.lastHeardBullet = nil
 			self.targetPos = nil
-
-			local c, r = math.ceil(self.triggerPos.x / self.tileWidth), math.ceil(self.triggerPos.y / self.tileHeight)
-			if self.path and self.path[#self.path] then
-				local last = self.path[#self.path]
-				local lastCol = math.ceil(last[1] / self.tileWidth)
-				local lastRow = math.ceil(last[2] / self.tileHeight)
-
-				if lastRow ~= r or lastCol ~= c then
-					self.path = nil
-					self.triggerReachedTime = nil
-					self.targetPos = nil
-				end
-			end
 		end
 	end
+	
+	self:correctPath()
 end
 
--- Check enemy hearing of bullet and player and set trigger if found
+-- Check enemy hearing and set trigger if found
 function Enemy:checkHearing()
 	self:checkHearingBullet()
 	self:checkHearingPlayer()
@@ -310,6 +295,7 @@ end
 
 -- Check enemy vision and set trigger if found
 function Enemy:checkVision()
+	local lastCanShootPlayer = self.canShootPlayer
 	self.canShootPlayer = false
 
 	local x, y = self.collider:getPosition()
@@ -341,19 +327,46 @@ function Enemy:checkVision()
 
 	if closestPlayer then
 		local dist = (self.x - closestPlayer.x) ^ 2 + (self.y - closestPlayer.y) ^ 2
-		self.canShootPlayer = dist <= settings.ENEMY_SHOOT_RADIUS ^ 2 
 		
-		self.triggerPos = closestPlayer
-		self.triggerType = "Player"
-		self.lastHeardBullet = nil
-	elseif closestBullet then
+		local px, py = closestPlayer.x, closestPlayer.y
+		local dx, dy = px - self.x, py - self.y
+		local rotation = math.atan2(dy, dx) + math.pi / 2
+		
+		self.canShootPlayer = dist <= settings.ENEMY_SHOOT_RADIUS ^ 2 and self.weapon and not self.weapon:checkWall(params.world, rotation)
+		
+		if lastCanShootPlayer and not self.canShootPlayer then
+			self:waitTrigger()
+		end
+		
+		if self:existsPath(closestPlayer) then
+			self.triggerPos = closestPlayer
+			self.triggerType = "Player"
+			self.lastHeardBullet = nil
+		end
+	elseif closestBullet and self:existsPath(closestBullet) then
 		self.triggerPos = { x = closestBullet.x, y = closestBullet.y }
 		self.triggerType = "Bullet_Player"
 		self.lastHeardBullet = closestBullet.col
 	end
 	
+	self:correctPath()
+end
+
+-- Check if path to position exists
+function Enemy:existsPath(position)
+    if self:hasObstacle(self.x, self.y, position.x, position.y) then
+		if not self:computePathTo(position) then
+			return false
+		end
+	end
+	return true
+end 
+
+-- Generate new path if trigger position is in another cell
+function Enemy:correctPath()
 	if self.triggerPos then
 		local c, r = math.ceil(self.triggerPos.x / self.tileWidth), math.ceil(self.triggerPos.y / self.tileHeight)
+		
 		if self.path and self.path[#self.path] then
 			local last = self.path[#self.path]
 			local lastCol = math.ceil(last[1] / self.tileWidth)
@@ -391,11 +404,7 @@ function Enemy:update(player, params, state, dt)
 		
 			self:checkHearing()
 			
-			local px, py = player.x, player.y
-			local dx, dy = px - self.x, py - self.y
-			local rotation = math.atan2(dy, dx) + math.pi / 2
-			
-			if self.canShootPlayer and self.weapon and not self.weapon:checkWall(params.world, rotation) then
+			if self.canShootPlayer then
 				self.goToTriggerDelay = 0
 				return self:tryShoot(player, params.camera, params.world)
 			end
@@ -806,6 +815,7 @@ function Enemy:checkWeapon(dt)
 	end
 end
 
+-- Unset trigger position
 function Enemy:clearTrigger()
 	self.triggerPos = nil
 	self.triggerType = nil
@@ -814,12 +824,14 @@ function Enemy:clearTrigger()
 	self.pathStep = nil
 end
 
+-- Unset target position
 function Enemy:clearTarget()
 	self.targetPos = nil
 	self.step = 1
 	self.timer = 0
 end
 
+-- Set enemy to wait time after reaching trigger
 function Enemy:waitTrigger()
 	self:stopMoving()
 	self.triggerPos = {x = self.x, y = self.y}
