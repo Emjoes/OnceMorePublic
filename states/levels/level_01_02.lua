@@ -251,8 +251,7 @@ function level:loadShortScene1(wait)
 end
 
 function level:skipScene1(wait)
-	self:fadeCamera("in", 0.2, wait)
-	wait(0.1)
+	self:skipSceneStart(wait)
 	
 	self:clearText()
 	self:cancelGlobalTimer()
@@ -275,8 +274,7 @@ function level:skipScene1(wait)
 	self:openDoor(11)
 	self:openDoor(12)
 	
-	wait(0.1)
-	self:fadeCamera("out", 0.2)
+	self:skipSceneEnd(wait)
 end
 
 function level:createLayout()

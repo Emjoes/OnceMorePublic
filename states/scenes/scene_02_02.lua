@@ -69,18 +69,29 @@ function scene:script()
 		
 		self:moveEntity(BIKE_SHADOW_01, 0, 3, 0.6, "linear")
 		self:playSound("entities/bike_ride")
+		
 		wait(0.2)
-		self:flashCamera(0.025)
+		self:fadeCamera({1, 1, 1, 1}, 0)
+		wait(0.025)
+		self:fadeCamera({0, 0, 0, 0}, 0)
 		wait(0.2)
+		
 		self:moveEntity(BIKE_SHADOW_02, 0, 3, 0.6, "linear")
 		self:playSound("entities/bike_ride")
+		
 		wait(0.2)
-		self:flashCamera(0.025)
+		self:fadeCamera({1, 1, 1, 1}, 0)
+		wait(0.025)
+		self:fadeCamera({0, 0, 0, 0}, 0)
 		wait(0.2)
+		
 		self:moveEntity(BIKE_SHADOW_03, 0, 3, 0.6, "linear")
 		self:playSound("entities/bike_ride")
+		
 		wait(0.2)
-		self:flashCamera(0.025)
+		self:fadeCamera({1, 1, 1, 1}, 0)
+		wait(0.025)
+		self:fadeCamera({0, 0, 0, 0}, 0)
 		wait(0.2)
 		
 		wait(1)

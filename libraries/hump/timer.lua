@@ -30,24 +30,24 @@ Timer.__index = Timer
 local function _nothing_() end
 
 local function updateTimerHandle(handle, dt)
-		-- handle: {
-		--   time = <number>,
-		--   after = <function>,
-		--   during = <function>,
-		--   limit = <number>,
-		--   count = <number>,
-		-- }
-		handle.time = handle.time + dt
-		handle.during(dt, math.max(handle.limit - handle.time, 0))
+	-- handle: {
+	--   time = <number>,
+	--   after = <function>,
+	--   during = <function>,
+	--   limit = <number>,
+	--   count = <number>,
+	-- }
+	handle.time = handle.time + dt
+	handle.during(dt, math.max(handle.limit - handle.time, 0))
 
-		while handle.time >= handle.limit and handle.count > 0 do
-			if handle.after(handle.after) == false then
-				handle.count = 0
-				break
-			end
-			handle.time = handle.time - handle.limit
-			handle.count = handle.count - 1
+	while handle.time >= handle.limit and handle.count > 0 do
+		if handle.after() == false then
+			handle.count = 0
+			break
 		end
+		handle.time = handle.time - handle.limit
+		handle.count = handle.count - 1
+	end
 end
 
 function Timer:update(dt)

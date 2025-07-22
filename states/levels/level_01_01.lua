@@ -178,8 +178,7 @@ function level:loadScene1(wait)
 end
 
 function level:skipScene1(wait)
-	self:fadeCamera("in", 0.2, wait)
-	wait(0.1)
+	self:skipSceneStart(wait)
 	
 	self:cancelGlobalTimer()
 	self:clearText()
@@ -201,8 +200,7 @@ function level:skipScene1(wait)
 	
 	self:detachLines(0)
 	
-	wait(0.1)
-	self:fadeCamera("out", 0.2)
+	self:skipSceneEnd(wait)
 end
 
 function level:createLayout()

@@ -55,6 +55,8 @@ function GameManager:reset()
 	self.fadeOnLeaveWait = 0.1
 	self.leaving = false
 	
+	self.overlayColor = {0, 0, 0, 0}
+	
 	self.switchedComplete = false
 end
 
@@ -205,10 +207,12 @@ function GameManager:defaultDraw(params)
 		self.player:drawCornerText(text, self.params.fonts)
 	end
 	
+	self:drawOverlayColor()
+	
 	self:drawLines()
 	
 	tm.draw()
-			
+		
 	self.params.camera:draw()
 	
 	self:debugdraw()
@@ -311,6 +315,14 @@ function GameManager:defaultLeave()
 	tm.clear()
 	
 	self:reset()
+end
+
+function GameManager:drawOverlayColor()
+	if self.overlayColor then
+		love.graphics.setColor(self.overlayColor)
+		love.graphics.rectangle("fill", 0, 0, love.graphics.getWidth(), love.graphics.getHeight())
+		love.graphics.setColor(1, 1, 1, 1)
+	end
 end
 
 function GameManager:switchToRestart()
@@ -636,16 +648,31 @@ function GameManager:zoomCamera(z, t)
 	end
 end
 
-function GameManager:fadeCamera(d, t, wait)
-	local color = d[1] and d or d == "out" and {0, 0, 0, 0} or {0, 0, 0, 1}
-	self.params.camera:fade(t or 0.2, color)
-	if wait then
-		wait(t or 0.2)
-	end
-end
+function GameManager:fadeCamera(toColor, duration, wait, realCamera)
+    local toCol = toColor[1] and toColor or toColor == "out" and {0, 0, 0, 0} or {0, 0, 0, 1}
+	
+    if realCamera then
+        self.params.camera:fade(duration or 0.2, toCol)
+	else
+		if self.cameraTimer then
+			Timer.cancel(self.cameraTimer)
+		end
+	
+		local fromCol = { unpack(self.overlayColor) }
+		local t = 0
 
-function GameManager:flashCamera(t)
-	self.params.camera:flash(t or 0.2, {1, 1, 1, 1})
+		self.cameraTimer = Timer.during(duration or 0.2, function(dt)
+			t = t + dt
+			local s = math.min(t / (duration or 0.2), 1)
+			for i = 1, 4 do
+				self.overlayColor[i] = fromCol[i] + (toCol[i] - fromCol[i]) * s
+			end
+		end)
+    end
+
+    if wait then
+        wait(duration or 0.2)
+    end
 end
 
 function GameManager:setLastWeaponToPlayer()
@@ -1089,6 +1116,17 @@ end
 
 function GameManager:hasBullets(bulletType)
 	return bm:hasBullets(bulletType)
+end
+
+function GameManager:skipSceneStart(wait)
+	self:fadeCamera("in", 0.2, wait, true)
+	wait(0.1)
+end
+
+function GameManager:skipSceneEnd(wait)
+	self:fadeCamera("out", 0)
+	wait(0.1)
+	self:fadeCamera("out", 0.2, nil, true)
 end
 
 return GameManager
