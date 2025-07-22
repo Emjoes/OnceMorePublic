@@ -4,6 +4,7 @@ local AudioManager = {}
 AudioManager.__index = AudioManager
 
 local musicCache = {}
+local soundInstances = {}
 
 function AudioManager:getTypeFromPath(path)
 	if path:match("musics") then
@@ -46,6 +47,8 @@ function AudioManager:play(path, loop)
         s:setVolume(self:calculateVolume(atype))
         s:setLooping(loop or false)
         s:play()
+
+        soundInstances[#soundInstances + 1] = s
     elseif atype == "music" then
         source:setVolume(self:calculateVolume(atype))
         if not source:isPlaying() then
@@ -77,6 +80,13 @@ end
 
 function AudioManager:getVolume(type)
     return options.audio[type]
+end
+
+function AudioManager:stopAllSounds()
+    for i, s in ipairs(soundInstances) do
+        s:stop()
+    end
+    soundInstances = {}
 end
 
 return AudioManager

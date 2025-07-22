@@ -296,7 +296,9 @@ end
 -- Check enemy vision and set trigger if found
 function Enemy:checkVision()
 	local lastCanShootPlayer = self.canShootPlayer
+	
 	self.canShootPlayer = false
+	self.seeSomething = false
 
 	local x, y = self.collider:getPosition()
 	local viewAngle = self.rotation - math.pi / 2
@@ -342,11 +344,13 @@ function Enemy:checkVision()
 			self.triggerPos = closestPlayer
 			self.triggerType = "Player"
 			self.lastHeardBullet = nil
+			self.seeSomething = true
 		end
 	elseif closestBullet and self:existsPath(closestBullet) then
 		self.triggerPos = { x = closestBullet.x, y = closestBullet.y }
 		self.triggerType = "Bullet_Player"
 		self.lastHeardBullet = closestBullet.col
+		self.seeSomething = true
 	end
 	
 	self:correctPath()
@@ -398,11 +402,10 @@ function Enemy:update(player, params, state, dt)
 		end
 		
 		if state == "level" and not self.frozen then
-			self:checkVision()
-			
 			local lastTrigger = self.triggerPos
 		
 			self:checkHearing()
+			self:checkVision()
 			
 			if self.canShootPlayer then
 				self.goToTriggerDelay = 0
@@ -411,7 +414,7 @@ function Enemy:update(player, params, state, dt)
 			
 			if self.triggerPos then
 				if lastTrigger == nil then
-					self.goToTriggerDelay = settings.ENEMY_REACTION_TIME
+					self.goToTriggerDelay = self.seeSomething and 0 or settings.ENEMY_REACTION_TIME
 				end
 				
 				local tx, ty = self.triggerPos.x, self.triggerPos.y

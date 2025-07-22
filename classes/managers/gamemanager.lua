@@ -721,9 +721,9 @@ function GameManager:createDoor(pos, r, c, direction)
 	return door
 end
 
-function GameManager:createGlass(pos, r, c)
-	local quad1 = self.tileset.tiles[pos[1]][pos[2]]
-	local quad2 = nil
+function GameManager:createGlass(pos1, pos2, r, c)
+	local quad1 = self.tileset.tiles[pos1[1]][pos1[2]]
+	local quad2 = self.tileset.tiles[pos2[1]][pos2[2]]
     local imageData = self.tileset.imageData
     local tileWidth = self.tileset.tileWidth
     local tileHeight = self.tileset.tileHeight
@@ -829,15 +829,18 @@ function GameManager:switchToNextState(skipped)
 			if self.completeScene then
 				self.params.nextState = self.nextState
 				Timer.after(self.fadeOnLeaveWait, function() 
+					am:stopAllSounds()
 					Gamestate.switch(self.params.gamestates.scene_complete, self.params)
 				end)
 			else
 				Timer.after(self.fadeOnLeaveWait, function() 
+					am:stopAllSounds()
 					Gamestate.switch(self.nextState, self.params)
 				end)
 			end
 		end)
 	else
+		am:stopAllSounds()
 		if self.completeScene then
 			self.params.nextState = self.nextState
 			Gamestate.switch(self.params.gamestates.scene_complete, self.params)
@@ -1121,6 +1124,7 @@ end
 function GameManager:skipSceneStart(wait)
 	self:fadeCamera("in", 0.2, wait, true)
 	wait(0.1)
+	am:stopAllSounds()
 end
 
 function GameManager:skipSceneEnd(wait)

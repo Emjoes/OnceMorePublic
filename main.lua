@@ -94,7 +94,7 @@ function love.load()
 		end
 	end
 
-	local debugStart = gamestates.level_01_01
+	local debugStart = gamestates.scene_02_01
 	
 	Gamestate.registerEvents()
 	Gamestate.switch(settings.DEBUG == 0 and gamestates.level_01_01 or debugStart, params)
