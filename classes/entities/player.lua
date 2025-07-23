@@ -214,22 +214,22 @@ function Player:drawAmmo()
 		local textH = font:getHeight()
 		
 		local bounds = hf.getQuadBounds(wm.weaponSheet.imageData, wm.weaponSheet.tiles[row][col])
+		local qx, qy, qw, qh = wm.weaponSheet.tiles[row][col]:getViewport()
 		
 		local scale = self.scale * settings.ZOOM / 1.5
 		
 		love.graphics.draw(
 			wm.weaponSheet.image, 
 			wm.weaponSheet.tiles[row][col], 
-			settings.WEAPON_ICON_PADDING[1] - bounds.x * scale, screenH - settings.WEAPON_ICON_PADDING[2] + bounds.y * scale,
+			settings.WEAPON_ICON_PADDING[1] - bounds.x * scale, screenH - settings.WEAPON_ICON_PADDING[2] * 2 - textH - (qh + bounds.height) * scale / 2,
 			0,
-			scale, scale,
-			0, self.height
+			scale, scale
 		)
 
 		hf.drawOutlineText(
 			text,
-			settings.WEAPON_ICON_PADDING[1] + settings.WEAPON_TEXT_PADDING + bounds.width * scale, 
-			screenH - settings.WEAPON_ICON_PADDING[2] - textH / 2 - bounds.height * scale / 2,
+			settings.WEAPON_ICON_PADDING[1], 
+			screenH - settings.WEAPON_ICON_PADDING[2] - textH,
 			3
 		)
 	end

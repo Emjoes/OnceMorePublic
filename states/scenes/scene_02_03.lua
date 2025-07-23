@@ -7,7 +7,7 @@ local settings = require "config.settings"
 local scene = GameManager:new("scene")
 
 function scene:load()
-	self:setNextState("scene_end")
+	self:setNextState("level_02_01")
 	self:setContinueSkipping(true)
 	self:setMusicContinue(false)
 end

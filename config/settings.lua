@@ -1,5 +1,6 @@
 return {
-	VERSION = "0.0.0.34",
+	NAME = "Once More",
+	VERSION = "0.0.0.35",
 	LANGUAGE = "russian",
 	
 	DEBUG = 0,
@@ -36,7 +37,6 @@ return {
 	BULLET_IMPULSE = 50,
 
     WEAPON_ICON_PADDING = {42, 32},
-	WEAPON_TEXT_PADDING = 24,
 
     SCENE_LINES_HEIGHT = 96,
     SCENE_LINES_DURATION = 1,
@@ -53,4 +53,6 @@ return {
 		rifle = {1, 4},
 		minigun = {1, 4},
 	},
+	
+	LEVEL_COUNT = 2,
 }

@@ -13,6 +13,7 @@ local SpriteSheet = require "classes.helpers.spritesheet"
 
 local am = require "classes.managers.audiomanager"
 local bm = require "classes.managers.bulletmanager"
+local sm = require "classes.managers.savemanager"
 local tm = require "classes.managers.textmanager"
 local wm = require "classes.managers.weaponmanager"
 
@@ -28,6 +29,7 @@ function GameManager:new(state)
     local self = setmetatable({}, GameManager)
 	
 	self.state = state
+	self.startState = state
 	
 	self:reset()
 	
@@ -64,12 +66,31 @@ function GameManager:defaultEnter(old_state, params)
 	am:stop("assets/sfx/musics/levels/complete.wav")
 
 	if params.fade then
+		self.isStartFading = true
 		Timer.after(params.fadeWait, function()
 			params.camera:fade(params.fadeTime, {0, 0, 0, 0})
 			params.fade = nil
 			params.fadeTime = nil
 			params.fadeWait = nil
+			self.isStartFading = false
+			
+			self.params = params
+			if type(self.load) == "function" then
+				self:load()
+			end
+			self:script()
+			
+			if self.state == "level" then
+				if self.player and settings.GOD_MODE == 1 then
+					self.player:setNewWeapon("minigun")
+				end
+			end
+			
+			if not self.offStartMusic then
+				self:playMusic()
+			end
 		end)
+		return
 	end
 
 	self.params = params
@@ -87,171 +108,218 @@ function GameManager:defaultEnter(old_state, params)
 end
 
 function GameManager:defaultUpdate(dt, params)
-	if self.timer then
-		self.timer:update(dt)
-	end
-
 	self.params.camera:update(dt)
-	self.params.world:update(dt)
-	bm:update(self.params.camera, dt)
-	tm.update(dt)
 	
-	if self.spriteset then
-		self.spriteset:update(dt)
-	end
-	
-	if not self.leaving then
-		self:updateLines(dt)
-		
-		for i = #self.enemies, 1, -1 do
-			local enemy = self.enemies[i]
-			if enemy:isKilled() then
-				table.remove(self.enemies, i)
-			else
-				enemy:update(self.player, self.params, self.state, dt)
-			end
+	if not self.isStartFading then
+		if self.timer then
+			self.timer:update(dt)
 		end
-		
-		if self.player then
-			self.player:update(self.params.camera, self.params.world, self.state, dt)
-		end
-			
-		for _, door in ipairs(self.doors) do
-			door:update(dt)
-		end
-		
-		if self.state == "level" then
-			if love.mouse.isDown(1) then
-				if self.player:isAlive() and self.player.weapon and self.player.weapon.isAutomatic then
-					self.player:tryShoot(self.params.camera, self.params.world)
-				end
-			end
 
-			if #self.enemies == 0 then
-				self.exitArrow:update(dt)
-				if self.player.collider:enter("Exit") and not self.leaving then
-					self.params.lastWeapon = self.player.weapon
-					self:switchToNextState()
-				end
-				if self.completeScene and not self.switchedComplete then
-					self.switchedComplete = true
-					self:playSound("other/complete")
-					self:switchMusic("levels/complete")
+		self.params.world:update(dt)
+		bm:update(self.params.camera, dt)
+		tm.update(dt)
+		
+		if self.spriteset then
+			self.spriteset:update(dt)
+		end
+		
+		if not self.leaving then
+			self:updateLines(dt)
+			
+			for i = #self.enemies, 1, -1 do
+				local enemy = self.enemies[i]
+				if enemy:isKilled() then
+					table.remove(self.enemies, i)
+				else
+					enemy:update(self.player, self.params, self.state, dt)
 				end
 			end
 			
-			self.params.camera:follow(self.player.x, self.player.y)
-		elseif self.state == "scene" then
-			local screenW, screenH = love.graphics.getDimensions()
+			if self.player then
+				self.player:update(self.params.camera, self.params.world, self.state, dt)
+			end
+				
+			for _, door in ipairs(self.doors) do
+				door:update(dt)
+			end
 			
-			if self.cameraFollowPlayer then
-				self:setCameraPosition(self.player.x, self.player.y, true)
-			else
-				self:setCameraPosition(screenW / (2 * settings.ZOOM), screenH / (2 * settings.ZOOM))
+			if self.state == "level" then
+				if love.mouse.isDown(1) then
+					if self.player:isAlive() and self.player.weapon and self.player.weapon.isAutomatic then
+						self.player:tryShoot(self.params.camera, self.params.world)
+					end
+				end
+
+				if #self.enemies == 0 then
+					self.exitArrow:update(dt)
+					if self.player and self.player.collider:enter("Exit") and not self.leaving then
+						self.params.lastWeapon = self.player.weapon
+						self:switchToNextState()
+					end
+					if self.completeScene and not self.switchedComplete then
+						self.switchedComplete = true
+						self:playSound("other/complete")
+						self:switchMusic("levels/complete")
+					end
+				end
+				
+				if self.player then
+					self.params.camera:follow(self.player.x, self.player.y)
+				end
+			elseif self.state == "scene" then
+				local screenW, screenH = love.graphics.getDimensions()
+				
+				if self.cameraFollowPlayer then
+					self:setCameraPosition(self.player.x, self.player.y, true)
+				else
+					self:setCameraPosition(screenW / (2 * settings.ZOOM), screenH / (2 * settings.ZOOM))
+				end
+			elseif self.state == "ui" then
+				self:updateSelectedButton()
 			end
 		end
 	end
 end
 
 function GameManager:defaultDraw(params)
-	love.graphics.clear(self.fillColor or self.fill or settings.FILL_COLOR_DAY)
+	if not self.isStartFading then
+		love.graphics.clear(self.fillColor or self.fill or settings.FILL_COLOR_DAY)
 		
-	self:drawDown(self.params.camera)
-		
-	wm:drawDroppedWeapons(self.params.camera)
-	
-	if self.player then
-		self.player:drawLegs(self.params.camera)
-	end
-	
-	self:drawEnemiesLegs(self.params.camera)
-	
-	if self.player then
-		self.player:drawBody(self.params.camera)
-	end
-		
-	self:drawEnemiesBodies(self.params.camera)
-		
-	self:drawEntities(self.params.camera)
-	
-	bm:draw(self.params.camera)
-	
-	self:drawDoors(self.params.camera)
-	
-	self:drawGlasses(self.params.camera)
-		
-	self:drawUp(self.params.camera)
-	
-	self:drawExit(self.params.camera)
-	
-	if self.bigText then
-		self:drawBigText()
-	end
-	
-	if self.player and self.state == "level" then
-		self.player:drawAmmo()
-	end
-		
-	if self.player and self.player:isKilled() then
-		local text = string.upper(string.format("Press %s to restart", options.controls.restart))
-		self.player:drawCornerText(text, self.params.fonts)
-	end
-	
-	if self.player and self.player:isAlive() and #self.enemies == 0 then
-		local text
-		if self.completeScene then
-			text = string.upper("Level completed")
+		if self.state ~= "ui" then
+			self:drawDown(self.params.camera)
+				
+			wm:drawDroppedWeapons(self.params.camera)
+			
+			if self.player then
+				self.player:drawLegs(self.params.camera)
+			end
+			
+			self:drawEnemiesLegs(self.params.camera)
+			
+			if self.player then
+				self.player:drawBody(self.params.camera)
+			end
+				
+			self:drawEnemiesBodies(self.params.camera)
+				
+			self:drawEntities(self.params.camera)
+			
+			bm:draw(self.params.camera)
+			
+			self:drawDoors(self.params.camera)
+			
+			self:drawGlasses(self.params.camera)
+				
+			self:drawUp(self.params.camera)
+			
+			self:drawExit(self.params.camera)
+			
+			if self.bigText then
+				self:drawBigText()
+			end
+			
+			if self.player and self.state == "level" then
+				self.player:drawAmmo()
+			end
+				
+			if self.player and self.player:isKilled() then
+				local text = string.upper(string.format("Press %s to restart", options.controls.restart))
+				self.player:drawCornerText(text, self.params.fonts)
+			end
+			
+			if self.player and self.player:isAlive() and #self.enemies == 0 then
+				local text
+				if self.completeScene then
+					text = string.upper("Level completed")
+				else
+					text = string.upper("Stage completed")
+				end
+				self.player:drawCornerText(text, self.params.fonts)
+			end
+			
+			self:drawOverlayColor()
+			
+			self:drawLines()
+			
+			tm.draw()
 		else
-			text = string.upper("Stage completed")
+			self:drawCaption()
+			
+			self:drawButtons()
 		end
-		self.player:drawCornerText(text, self.params.fonts)
 	end
+			
+		self.params.camera:draw()
 	
-	self:drawOverlayColor()
+	if not self.isStartFading then
+		self:debugdraw()
 	
-	self:drawLines()
-	
-	tm.draw()
-		
-	self.params.camera:draw()
-	
-	self:debugdraw()
-	
-	if self.state == "level" then
-		self.params.cursor:draw()
+		if self.state ~= "scene" then
+			self.params.cursor:draw()
+		end
 	end
 end
 
 function GameManager:defaultMousepressed(x, y, button)
-	if self.state == "level" then
-		self.player:mousepressed(x, y, button, self.params)
-	elseif self.state == "scene" then
-		tm.mousepressed(x, y, button)
+	if not self.isStartFading then
+		if self.state == "level" then
+			self.player:mousepressed(x, y, button, self.params)
+		elseif self.state == "scene" then
+			tm.mousepressed(x, y, button)
+		elseif self.state == "ui" then
+			if button == 1 and self.buttons then
+				for i, buttonObj in ipairs(self.buttons) do
+					local bx, by, bw, bh = buttonObj.x, buttonObj.y, buttonObj.w, buttonObj.h
+					if x >= bx and x <= bx + bw and y >= by and y <= by + bh then
+						self.selected = i
+						buttonObj.action()
+						break
+					end
+				end
+			end
+		end
 	end
 end
 
 function GameManager:defaultKeypressed(key)
-	if self.state == "level" then
-		if key == options.controls.restart then
-			if self.player:isKilled() then
-				self:switchToRestart()
-			elseif self.player:isAlive() and settings.GOD_MODE == 1 then
-				if options.video.shake == 1 then
-					self.params.camera:shake(6, 0.25, options.video.fps)
-				end
-				
-				am:play("assets/sfx/sounds/weapons/unarmed.wav")
-				
-				self.player:kill()
-			end
+	if not self.isStartFading then
+		if key == "escape" and not self.leaving and self.identity ~= "main_menu" then
+			self:setLevelComplete(false)
+			self:setNextState("main_menu")
+			self:switchToNextState(true)
 		end
-	elseif self.state == "scene" then
-		if key == options.controls.skip and not self.blockSkipping then
-			if self.nextState and not self.leaving then
-				return self:switchToNextState(true)
+		
+		if self.state == "level" then
+			if key == options.controls.restart then
+				if self.player:isKilled() then
+					self:switchToRestart()
+				elseif self.player:isAlive() and settings.GOD_MODE == 1 then
+					if options.video.shake == 1 then
+						self.params.camera:shake(6, 0.25, options.video.fps)
+					end
+					
+					am:play("assets/sfx/sounds/weapons/unarmed.wav")
+					
+					self.player:kill()
+				end
 			end
-			if not self.leaving then
-				return self:switchToPrevState()
+		elseif self.state == "scene" then
+			if key == options.controls.skip and not self.blockSkipping then
+				if self.nextState and not self.leaving then
+					return self:switchToNextState(true)
+				end
+				if not self.leaving then
+					return self:switchToPrevState()
+				end
+			end
+		elseif self.state == "ui" then
+			if key == options.controls.up then
+				self.selected = math.max(1, self.selected - 1)
+			elseif key == options.controls.down then
+				self.selected = math.min(#self.buttons, self.selected + 1)
+			elseif key == options.controls.confirm then
+				local button = self.buttons[self.selected]
+				button.action()
 			end
 		end
 	end
@@ -803,6 +871,10 @@ end
 function GameManager:switchToNextState(skipped)
 	self.leaving = true
 	
+	if self.musicStopOnLeave or skipped then
+		self:stopMusic()
+	end
+	
 	if self.player and self.player:isAlive() then
 		self.player:stopMoving()
 	end
@@ -827,6 +899,7 @@ function GameManager:switchToNextState(skipped)
 		
 		self.params.camera:fade(self.fadeOnLeaveTime, {0, 0, 0, 1}, function()
 			if self.completeScene then
+				sm:set("level", math.min(sm:get("level") + 1, settings.LEVEL_COUNT))
 				self.params.nextState = self.nextState
 				Timer.after(self.fadeOnLeaveWait, function() 
 					am:stopAllSounds()
@@ -842,6 +915,7 @@ function GameManager:switchToNextState(skipped)
 	else
 		am:stopAllSounds()
 		if self.completeScene then
+			sm:set("level", sm:get("level") + 1)
 			self.params.nextState = self.nextState
 			Gamestate.switch(self.params.gamestates.scene_complete, self.params)
 		else
@@ -997,7 +1071,7 @@ end
 
 function GameManager:setState(state)
 	self.state = state
-	if state == "level" and settings.GOD_MODE == 1 then
+	if state == "level" and self.player and settings.GOD_MODE == 1 then
 		self.player:setNewWeapon("minigun")
 	end
 end
@@ -1122,6 +1196,7 @@ function GameManager:hasBullets(bulletType)
 end
 
 function GameManager:skipSceneStart(wait)
+	self.leaving = true
 	self:fadeCamera("in", 0.2, wait, true)
 	wait(0.1)
 	am:stopAllSounds()
@@ -1131,6 +1206,121 @@ function GameManager:skipSceneEnd(wait)
 	self:fadeCamera("out", 0)
 	wait(0.1)
 	self:fadeCamera("out", 0.2, nil, true)
+	self.leaving = false
+end
+
+function GameManager:setButtons(buttons, x, y)
+	self.buttons = buttons
+	self.selected = 1
+	self.buttonsPos = {x = x, y = y}
+
+	local font = love.graphics.getFont()
+	local paddingX = 10
+	local paddingY = 10
+	local spacing = 30
+
+	local maxTextWidth = 0
+	local textHeight = font:getHeight()
+
+	for _, button in ipairs(buttons) do
+		local text = button.label
+		local textWidth = font:getWidth(text)
+		if textWidth > maxTextWidth then
+			maxTextWidth = textWidth
+		end
+	end
+
+	local buttonWidth = maxTextWidth + paddingX * 2
+	local buttonHeight = textHeight
+	local totalHeight = (buttonHeight + spacing) * #self.buttons - spacing
+
+	for i, button in ipairs(buttons) do
+		button.x = x - buttonWidth / 2
+		button.y = y + (i - 1) * (buttonHeight + spacing) - totalHeight / 2 - paddingY
+		button.w = buttonWidth
+		button.h = buttonHeight + paddingY * 2
+	end
+end
+
+function GameManager:setCaption(caption, x, y)
+	self.caption = caption
+	self.captionPos = {x = x, y = y}
+end
+
+function GameManager:drawButtons()
+	if self.buttons then
+		local buttonCount = #self.buttons
+		local buttonHeight = love.graphics.getFont():getHeight()
+		local spacing = 30
+		local totalHeight = buttonCount * (buttonHeight + spacing) - spacing
+		local startY = self.buttonsPos.y - totalHeight / 2
+
+		for i, button in ipairs(self.buttons) do
+			local color = (i == self.selected) and {1, 1, 0} or {1, 1, 1}
+			love.graphics.setColor(color)
+
+			local textWidth = love.graphics.getFont():getWidth(button.label)
+			love.graphics.printf(
+				button.label,
+				self.buttonsPos.x - love.graphics.getWidth() / 2,
+				startY + (i - 1) * (buttonHeight + spacing),
+				love.graphics.getWidth(),
+				"center"
+			)
+		end
+
+		love.graphics.setColor(1, 1, 1)
+	end
+end
+
+function GameManager:drawCaption()
+	if self.caption then
+		local prevFont = love.graphics.getFont()
+		love.graphics.setFont(self.params.fonts.pixel96)
+
+		local font = love.graphics.getFont()
+		local textWidth = font:getWidth(self.caption)
+		local textHeight = font:getHeight()
+
+		local x = self.captionPos.x - textWidth / 2
+		local y = self.captionPos.y - textHeight / 2
+
+		love.graphics.print(self.caption, x, y)
+
+		love.graphics.setFont(prevFont)
+	end
+end
+
+function GameManager:setIdentity(identity)
+	self.identity = identity
+end
+
+function GameManager:reload()
+	self:setProgress()
+end
+
+function GameManager:reloadAllStates()
+	for _, state in pairs(self.params.gamestates) do
+		state:reload()
+		state:cancelGlobalTimer()
+		state:setState(state.startState)
+	end
+end
+
+function GameManager:updateSelectedButton()
+	if not self.buttons then return end
+
+	local mx, my = love.mouse.getPosition()
+
+	for i, button in ipairs(self.buttons) do
+		if button.x and button.y and button.w and button.h then
+			if mx >= button.x and mx <= button.x + button.w and
+			   my >= button.y and my <= button.y + button.h then
+				self.selected = i
+				return
+			end
+		end
+	end
 end
 
 return GameManager

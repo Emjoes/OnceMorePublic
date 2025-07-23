@@ -150,7 +150,11 @@ function level:mousepressed(x, y, button)
 end
 
 function level:keypressed(key)
-	if key == options.controls.skip and (self:getProgress() == 3 or self:getProgress() == 6 and options.game.skipSeen == 0) then
+	if not self.leaving 
+			and key == options.controls.skip 
+			and (self:getProgress() == 3 
+			or self:getProgress() == 6 and options.game.skipSeen == 0) then
+			
 		self:goProgress()
 		self:goProgress()
 		
@@ -273,6 +277,8 @@ function level:skipScene1(wait)
 	
 	self:openDoor(11)
 	self:openDoor(12)
+	
+	self:lockCamera(self.player.x, self.player.y, 0, true)
 	
 	self:skipSceneEnd(wait)
 end

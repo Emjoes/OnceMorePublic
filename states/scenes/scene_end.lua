@@ -5,6 +5,7 @@ local settings = require "config.settings"
 local scene = GameManager:new("scene")
 
 function scene:load()
+	self:setNextState("main_menu")
 	self:setMusicContinue(false)
 end
 
@@ -26,6 +27,10 @@ end
 
 function scene:draw()
 	self:defaultDraw()
+end
+
+function scene:keypressed(key)
+	self:defaultKeypressed(key)
 end
 
 function scene:leave()

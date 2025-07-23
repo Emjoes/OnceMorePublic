@@ -8,10 +8,14 @@ local Cursor = require "classes.entities.cursor"
 
 local hf = require "classes.helpers.helpfunctions"
 
+local sm = require "classes.managers.savemanager"
+
 local settings = require "config.settings"
 local options = require "config.options"
 
 local camera, cursor, player, fonts, gamestates
+
+sm:load()
 
 options.load()
 options.reset()
@@ -26,6 +30,8 @@ function love.load()
 	end
 
 	gamestates = {
+		main_menu = require "states.uis.main_menu",
+		
 		scene_02_01 = require "states.scenes.scene_02_01",
 		scene_02_02 = require "states.scenes.scene_02_02",
 		scene_02_03 = require "states.scenes.scene_02_03",
@@ -36,16 +42,19 @@ function love.load()
 		
 		level_01_01 = require "states.levels.level_01_01",
 		level_01_02 = require "states.levels.level_01_02",
+		level_02_01 = require "states.levels.level_02_01",
+		level_02_02 = require "states.levels.level_02_02",
 	}
 
 	fonts = {
 		pixel12 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 12),
 		pixel16 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 16),
 		pixel32 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 32),
+		pixel96 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 96),
 		pixel128 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 128),
 	}
 
-	love.filesystem.setIdentity("Once More")
+	love.filesystem.setIdentity(settings.NAME)
     love.graphics.setDefaultFilter("nearest", "nearest")
     love.mouse.setVisible(false)
 	love.graphics.setFont(fonts.pixel32)
@@ -87,17 +96,17 @@ function love.load()
 		lang = settings.LANGUAGE
 	}
 	
-	for name, state in pairs(gamestates) do
+	for _, state in pairs(gamestates) do
 		if type(state.load) == "function" then
 			state.params = params
 			state:load()
 		end
 	end
 
-	local debugStart = gamestates.scene_02_01
+	local debugStart = gamestates.main_menu
 	
 	Gamestate.registerEvents()
-	Gamestate.switch(settings.DEBUG == 0 and gamestates.level_01_01 or debugStart, params)
+	Gamestate.switch(settings.DEBUG == 0 and gamestates.main_menu or debugStart, params)
 	
 	local screenW, screenH = love.graphics.getDimensions()
 	canvas = love.graphics.newCanvas(screenW, screenH)
@@ -142,7 +151,7 @@ function love.update(dt)
 end
 
 function love.keypressed(key)
-    if key == "escape" then
+    if settings.DEBUG == 1 and key == "lshift" and love.keyboard.isDown("lctrl") then
         love.event.quit()
     end
 end

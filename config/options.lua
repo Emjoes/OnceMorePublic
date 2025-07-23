@@ -9,7 +9,8 @@ local defaultSettings = {
         left     = "a",      -- Move left
         right    = "d",      -- Move right
         restart  = "r",      -- Restart level
-        skip     = "space"   -- Skip scene
+        skip     = "space",  -- Skip scene
+		confirm  = "return"  -- Confirm choice
     },
     video = {
         shake    = 1,        -- Enable or disable screen shake effect

@@ -1,0 +1,38 @@
+local json = require "libraries.dkjson"
+
+local SaveManager = {}
+SaveManager.__index = SaveManager
+
+SaveManager.saveFile = "savefile.json"
+
+SaveManager.data = {
+    level = 1,
+}
+
+function SaveManager:save()
+    local encoded, err = json.encode(self.data, { indent = true })
+    if not encoded then return end
+
+    love.filesystem.write(self.saveFile, encoded)
+end
+
+function SaveManager:load()
+    if love.filesystem.getInfo(self.saveFile) then
+        local contents, size = love.filesystem.read(self.saveFile)
+        local decoded, pos, err = json.decode(contents, 1, nil)
+        if decoded then
+            self.data = decoded
+        end
+    end
+end
+
+function SaveManager:set(key, value)
+    self.data[key] = value
+	self:save()
+end
+
+function SaveManager:get(key, default)
+    return self.data[key] or default
+end
+
+return SaveManager

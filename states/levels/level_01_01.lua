@@ -100,7 +100,11 @@ function level:mousepressed(x, y, button)
 end
 
 function level:keypressed(key)
-	if key == options.controls.skip and (self:getProgress() == 1 and options.game.skipSeen ~= 2 or self:getProgress() == 2 and options.game.skipSeen == 0) then
+	if not self.leaving 
+			and key == options.controls.skip 
+			and (self:getProgress() == 1 and options.game.skipSeen ~= 2 
+			or self:getProgress() == 2 and options.game.skipSeen == 0) then
+		
 		self:goProgress()
 		
 		self:setGlobalTimer(function(wait) self:skipScene1(wait) end)
@@ -125,7 +129,7 @@ function level:loadScene1(wait)
 	
 	self:fadeCamera("out", 1, wait)
 	
-	wait(1)
+	wait(2)
 	
 	self:createText("level_01_01_01")
 	
