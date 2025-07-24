@@ -46,7 +46,7 @@ function level:script()
 		self:lockCamera(2, 9)
 	else
 		player = self:createPlayer(4.5, 4.5)
-		player.rotation = math.pi * 3 / 2
+		player.rotation = math.pi / 2
 		self:setState("level")
 		enemy1:manualMove(4.5, 10, "run")
 		enemy1:manualTrigger(4.5, 4.5, "Player", false)

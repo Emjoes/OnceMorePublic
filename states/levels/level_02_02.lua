@@ -9,7 +9,7 @@ options.load()
 local level = GameManager:new("level")
 
 function level:load()
-	self:setNextState("scene_end")
+	self:setNextState("main_menu")
 	self:setMusicContinue(false)
 end
 
@@ -284,7 +284,7 @@ function level:skipScene1(wait)
 end
 
 function level:createLayout()
-	self:setMusic("levels/level_01_01_01")
+	self:setMusic("levels/level_02_01_01")
     self:setTileSet("assets/gfx/imgs/levels/level_01_01_tileset.png")
 
     NAN = {0, 0}

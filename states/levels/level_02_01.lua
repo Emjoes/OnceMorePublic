@@ -33,17 +33,11 @@ function level:script()
 	})
 	enemy1:setNewWeapon("pistol")
 	
-	if self:getProgress() == 1 and options.game.skipSeen ~= 2 or self:getProgress() == 2 and options.game.skipSeen == 0 then
-		player = self:createPlayer(2.5, 9.5)
-		self:setState("scene")
-		self:lockCamera(2, 9)
-	else
-		player = self:createPlayer(4.5, 4.5)
-		player.rotation = math.pi * 3 / 2
-		self:setState("level")
-		enemy1:manualMove(4.5, 10, "run")
-		enemy1:manualTrigger(4.5, 4.5, "Player", false)
-	end
+	player = self:createPlayer(4.5, 4.5)
+	player.rotation = math.pi / 2
+	self:setState("level")
+	enemy1:manualMove(4.5, 10, "run")
+	enemy1:manualTrigger(4.5, 4.5, "Player", false)
 	
 	self:createEnemy(1, 2.5, 18.5, {
 		{"walk", 2.5, 18.5},
@@ -79,10 +73,6 @@ function level:script()
 	
 	self:setExitArrow(12.25, 10.5)
 	self:setExitCollider(10.5, 8, 2, 1)
-	
-	if self:getProgress() == 1 and options.game.skipSeen ~= 2 or self:getProgress() == 2 and options.game.skipSeen == 0 then
-		self:setGlobalTimer(function(wait) self:loadScene1(wait) end)
-	end
 end
 
 function level:enter(old_state, params)
@@ -102,16 +92,6 @@ function level:mousepressed(x, y, button)
 end
 
 function level:keypressed(key)
-	if not self.leaving 
-			and key == options.controls.skip 
-			and (self:getProgress() == 1 and options.game.skipSeen ~= 2 
-			or self:getProgress() == 2 and options.game.skipSeen == 0) then
-		
-		self:goProgress()
-		
-		self:setGlobalTimer(function(wait) self:skipScene1(wait) end)
-    end
-
 	self:defaultKeypressed(key)
 end
 
@@ -124,101 +104,11 @@ function level:keyreleased(key)
 end
 
 function level:leave()
-	self:setProgress(math.min(self:getProgress(), 2))
-
 	self:defaultLeave()
 end
 
-function level:loadScene1(wait)
-	self:switchMusic("levels/level_01_01_02")
-	
-	self:attachLines(0)
-	self:fadeCamera("in", 0)
-	
-	wait(0.1)
-	
-	self:fadeCamera("out", 1, wait)
-	
-	wait(2)
-	
-	self:createText("level_01_01_01")
-	
-	self:setCameraFollowPlayer(true)
-	player:manualMove(2.5, 4.5, 20, 0.125, wait)
-	player:manualMove(4.5, 4.5, 20, 0.125, wait)
-	
-	wait(0.25)
-	
-	player.rotation = math.pi / 2
-	self:setCameraFollowPlayer(false)
-	
-	self:waitText(wait)
-	
-	wait(0.25)
-	
-	enemy1:manualMove(4.5, 10, "run", nil, wait)
-	
-	wait(0.75)
-	
-	self:playSound("weapons/pistol")
-	self:fadeCamera("in", 0)
-	
-	wait(3)
-	
-	self:createText("level_01_01_02", wait)
-	
-	enemy1:setPosition(4.5, 19.5)
-	self:resetAllDoors()
-	
-	wait(0.25)
-	
-	self:fadeCamera("out", 3, wait)
-	
-	wait(0.5)
-	
-	self:createText("level_01_01_03", wait)
-	
-	wait(0.25)
-	
-	enemy1:manualMove(4.5, 10, "run")
-	enemy1:manualTrigger(4.5, 4.5, "Player", false)
-	
-	self:goProgress()
-	
-	self:setState("level")
-	self:switchMusic("levels/level_01_01_01")
-	self:setMouse(4, 9)
-	self:detachLines(0.5)
-end
-
-function level:skipScene1(wait)
-	self:skipSceneStart(wait)
-	
-	self:cancelGlobalTimer()
-	self:clearText()
-	
-	self:setState("level")
-	
-	self:switchMusic("levels/level_01_01_01")
-	
-	self:lockCamera(4, 4)
-	
-	self.player.manualTarget = nil
-	self.player:setPosition(4.5, 4.5)
-	self:setMouse(4, 9)
-	
-	enemy1.manualTarget = nil
-	enemy1:setPosition(4.5, 19.5)
-	enemy1:manualMove(4.5, 10, "run")
-	enemy1:manualTrigger(4.5, 4.5, "Player", false)
-	
-	self:detachLines(0)
-	
-	self:skipSceneEnd(wait)
-end
-
 function level:createLayout()
-	self:setMusic("levels/level_01_01_01")
+	self:setMusic("levels/level_02_01_01")
     self:setTileSet("assets/gfx/imgs/levels/level_01_01_tileset.png")
 
     NAN = {0, 0}

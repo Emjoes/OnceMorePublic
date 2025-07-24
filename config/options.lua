@@ -17,12 +17,12 @@ local defaultSettings = {
         fps      = 60        -- Target frames per second
     },
     audio = {
-        master   = 0.5,      -- Master volume (0.0 - 1.0)
-        music    = 0.5,      -- Music volume (0.0 - 1.0)
-        sound    = 0.5       -- Sound effects volume (0.0 - 1.0)
+        master   = 0.75,     -- Master volume (0.0 - 1.0)
+        music    = 0.75,     -- Music volume (0.0 - 1.0)
+        sound    = 0.75      -- Sound effects volume (0.0 - 1.0)
     },
     game = {
-        skipSeen = 2         -- Cutscene in levels skip mode: 
+        skipSeen = 1         -- Cutscene in levels skip mode: 
                              -- 0 = never skip scenes
                              -- 1 = skip scenes after first view
                              -- 2 = always skip scenes
