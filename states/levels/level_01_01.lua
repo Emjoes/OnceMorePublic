@@ -3,14 +3,21 @@ local Timer = require "libraries.hump.timer"
 local GameManager = require "classes.managers.gamemanager"
 local wm = require "classes.managers.weaponmanager"
 
+local settings = require "config.settings"
 local options = require "config.options"
 
 options.load()
 
 local level = GameManager:new("level")
 
+local p = {
+	START = 1,
+	AFTER_FIRST_SCENE = 2,
+}
+
 function level:load()
 	self:setNextState("level_01_02")
+	self:setStartName("HOME SWEET HOME", settings.FILL_COLOR_NIGHT)
 end
 
 function level:script()
@@ -31,7 +38,9 @@ function level:script()
 	})
 	enemy1:setNewWeapon("pistol")
 	
-	if self:getProgress() == 1 and options.game.skipSeen ~= 2 or self:getProgress() == 2 and options.game.skipSeen == 0 then
+	if self:getProgress() == p.START and options.game.skipSeen ~= 2 
+			or self:getProgress() == p.AFTER_FIRST_SCENE and options.game.skipSeen == 0 then
+			
 		player = self:createPlayer(2.5, 9.5)
 		self:setState("scene")
 		self:lockCamera(2, 9)
@@ -62,11 +71,11 @@ function level:script()
 		{"walk", 14, 16},
 	}):setNewWeapon("pistol")
 	
-	self:createEnemy(1, 9, 6, {
-		{"walk", 9, 3},
-		{"walk", 14, 3},
+	self:createEnemy(1, 14, 3, {
 		{"walk", 14, 6},
 		{"walk", 9, 6},
+		{"walk", 9, 3},
+		{"walk", 14, 3},
 	}):setNewWeapon("pistol")
 	
 	self:createEnemy(1, 14.5, 8.5, {
@@ -78,7 +87,9 @@ function level:script()
 	self:setExitArrow(12.25, 10.5)
 	self:setExitCollider(10.5, 8, 2, 1)
 	
-	if self:getProgress() == 1 and options.game.skipSeen ~= 2 or self:getProgress() == 2 and options.game.skipSeen == 0 then
+	if self:getProgress() == p.START and options.game.skipSeen ~= 2 
+			or self:getProgress() == p.AFTER_FIRST_SCENE and options.game.skipSeen == 0 then
+			
 		self:setGlobalTimer(function(wait) self:loadScene1(wait) end)
 	end
 end
@@ -100,10 +111,9 @@ function level:mousepressed(x, y, button)
 end
 
 function level:keypressed(key)
-	if not self.leaving 
-			and key == options.controls.skip 
-			and (self:getProgress() == 1 and options.game.skipSeen ~= 2 
-			or self:getProgress() == 2 and options.game.skipSeen == 0) then
+	if key == options.controls.skip 
+			and (self:getProgress() == p.START and options.game.skipSeen ~= 2 
+			or self:getProgress() == p.AFTER_FIRST_SCENE and options.game.skipSeen == 0) then
 		
 		self:goProgress()
 		
@@ -111,6 +121,14 @@ function level:keypressed(key)
     end
 
 	self:defaultKeypressed(key)
+end
+
+function level:mousereleased(x, y, button)
+	self:defaultMousereleased(x, y, button)
+end
+
+function level:keyreleased(key)
+	self:defaultKeyreleased(key)
 end
 
 function level:leave()

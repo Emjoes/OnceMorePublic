@@ -10,6 +10,7 @@ local TileSheet = require "classes.helpers.tilesheet"
 local TileLayer = require "classes.helpers.tilelayer"
 local SimpleAnimation = require "classes.helpers.simpleanimation"
 local SpriteSheet = require "classes.helpers.spritesheet"
+local hf = require "classes.helpers.helpfunctions"
 
 local am = require "classes.managers.audiomanager"
 local bm = require "classes.managers.bulletmanager"
@@ -109,12 +110,19 @@ end
 
 function GameManager:defaultUpdate(dt, params)
 	self.params.camera:update(dt)
+
+	if self.state == "level" and self.startAlpha then
+		if self.startAlpha == 1 then
+			self.blinkTimer = (self.blinkTimer or 0) + dt
+		end
+		self:updateStartAlpha(dt)
+	end
 	
 	if not self.isStartFading then
 		if self.timer then
 			self.timer:update(dt)
 		end
-
+		
 		self.params.world:update(dt)
 		bm:update(self.params.camera, dt)
 		tm.update(dt)
@@ -131,12 +139,12 @@ function GameManager:defaultUpdate(dt, params)
 				if enemy:isKilled() then
 					table.remove(self.enemies, i)
 				else
-					enemy:update(self.player, self.params, self.state, dt)
+					enemy:update(self.player, self.params, self.state, self.startName, dt)
 				end
 			end
 			
 			if self.player then
-				self.player:update(self.params.camera, self.params.world, self.state, dt)
+				self.player:update(self.params.camera, self.params.world, self.state, self.startName, dt)
 			end
 				
 			for _, door in ipairs(self.doors) do
@@ -144,9 +152,11 @@ function GameManager:defaultUpdate(dt, params)
 			end
 			
 			if self.state == "level" then
-				if love.mouse.isDown(1) then
-					if self.player:isAlive() and self.player.weapon and self.player.weapon.isAutomatic then
-						self.player:tryShoot(self.params.camera, self.params.world)
+				if not self.startName then
+					if love.mouse.isDown(1) then
+						if self.player:isAlive() and self.player.weapon and self.player.weapon.isAutomatic then
+							self.player:tryShoot(self.params.camera, self.params.world)
+						end
 					end
 				end
 
@@ -212,6 +222,8 @@ function GameManager:defaultDraw(params)
 				
 			self:drawUp(self.params.camera)
 			
+			self:drawStartName()
+
 			self:drawExit(self.params.camera)
 			
 			if self.bigText then
@@ -262,12 +274,12 @@ end
 
 function GameManager:defaultMousepressed(x, y, button)
 	if not self.isStartFading then
-		if self.state == "level" then
+		if self.state == "level" and not self.startName then
 			self.player:mousepressed(x, y, button, self.params)
 		elseif self.state == "scene" then
 			tm.mousepressed(x, y, button)
 		elseif self.state == "ui" then
-			if button == 1 and self.buttons then
+			if button == 1 and self.buttons and not self.globalTimer then
 				for i, buttonObj in ipairs(self.buttons) do
 					local bx, by, bw, bh = buttonObj.x, buttonObj.y, buttonObj.w, buttonObj.h
 					if x >= bx and x <= bx + bw and y >= by and y <= by + bh then
@@ -281,6 +293,14 @@ function GameManager:defaultMousepressed(x, y, button)
 	end
 end
 
+function GameManager:defaultMousereleased(x, y, button)
+    if self.state == "level" and self.startName then
+        self.startName = false
+		self:playSound("other/level_start")
+        return
+    end
+end
+
 function GameManager:defaultKeypressed(key)
 	if not self.isStartFading then
 		if key == "escape" and not self.leaving and self.identity ~= "main_menu" then
@@ -289,7 +309,7 @@ function GameManager:defaultKeypressed(key)
 			self:switchToNextState(true)
 		end
 		
-		if self.state == "level" then
+		if self.state == "level" and not self.startName then
 			if key == options.controls.restart then
 				if self.player:isKilled() then
 					self:switchToRestart()
@@ -313,16 +333,26 @@ function GameManager:defaultKeypressed(key)
 				end
 			end
 		elseif self.state == "ui" then
-			if key == options.controls.up then
-				self.selected = math.max(1, self.selected - 1)
-			elseif key == options.controls.down then
-				self.selected = math.min(#self.buttons, self.selected + 1)
-			elseif key == options.controls.confirm then
-				local button = self.buttons[self.selected]
-				button.action()
+			if not self.globalTimer then
+				if key == options.controls.up then
+					self.selected = (self.selected - 2) % #self.buttons + 1
+				elseif key == options.controls.down then
+					self.selected = self.selected % #self.buttons + 1
+				elseif key == options.controls.confirm then
+					local button = self.buttons[self.selected]
+					button.action()
+				end
 			end
 		end
 	end
+end
+
+function GameManager:defaultKeyreleased(key)
+    if self.state == "level" and self.startName then
+        self.startName = false
+		self:playSound("other/level_start")
+        return
+    end
 end
 
 function GameManager:defaultLeave()
@@ -1177,14 +1207,15 @@ function GameManager:setGlobalTimer(func)
         self.timer = Timer.new()
     end
     self:cancelGlobalTimer()
-    self.globalTimer = self.timer:script(func)
+    self.timer:script(func)
+	self.globalTimer = true
 end
 
 function GameManager:cancelGlobalTimer()
     if self.timer then
         self.timer:clear()
     end
-    self.globalTimer = nil
+    self.globalTimer = false
 end
 
 function GameManager:clearText()
@@ -1196,7 +1227,7 @@ function GameManager:hasBullets(bulletType)
 end
 
 function GameManager:skipSceneStart(wait)
-	self.leaving = true
+	self.skippingScene = true
 	self:fadeCamera("in", 0.2, wait, true)
 	wait(0.1)
 	am:stopAllSounds()
@@ -1205,8 +1236,8 @@ end
 function GameManager:skipSceneEnd(wait)
 	self:fadeCamera("out", 0)
 	wait(0.1)
-	self:fadeCamera("out", 0.2, nil, true)
-	self.leaving = false
+	self:fadeCamera("out", 0.2, wait, true)
+	self.skippingScene = false
 end
 
 function GameManager:setButtons(buttons, x, y)
@@ -1319,6 +1350,66 @@ function GameManager:updateSelectedButton()
 				self.selected = i
 				return
 			end
+		end
+	end
+end
+
+function GameManager:setStartName(text, color)
+	self.startName = true
+	self.startNameText = text
+	self.startNameColor = color or {0, 0, 0}
+	self.startAlpha = 0
+end
+
+function GameManager:drawStartName()
+	if self.state == "level" and self.startAlpha then
+		local prevFont = love.graphics.getFont()
+		local screenW, screenH = love.graphics.getDimensions()
+		local font1 = self.params.fonts.pixel72
+		local font2 = self.params.fonts.pixel32
+
+		local rectH = 250
+		local paddingY = 25
+
+		love.graphics.setColor(self.startNameColor[1], self.startNameColor[2], self.startNameColor[3], self.startAlpha)
+		love.graphics.rectangle("fill", 0, screenH / 2 - rectH / 2, screenW, rectH)
+
+		love.graphics.setColor(1, 1, 1, self.startAlpha)
+		love.graphics.setFont(font1)
+		local nameX = (screenW - font1:getWidth(self.startNameText)) / 2
+		local nameY = (screenH - font1:getHeight()) / 2 - paddingY
+		hf.drawOutlineText(self.startNameText, nameX, nameY, 0)
+
+		local text = "Press any key to start"
+		local showDuration = 0.8
+		local hideDuration = 0.4
+		local cycleDuration = showDuration + hideDuration
+		local phase = (self.blinkTimer or 0) % cycleDuration
+
+		if phase < showDuration or self.startAlpha ~= 1 then
+			love.graphics.setFont(font2)
+			local hintX = (screenW - font2:getWidth(text)) / 2
+			local hintY = nameY + font1:getHeight() + paddingY
+			hf.drawOutlineText(text, hintX, hintY, 0)
+		end
+
+		love.graphics.setColor(1, 1, 1)
+		love.graphics.setFont(prevFont)
+	end
+end
+
+function GameManager:updateStartAlpha(dt)
+	if self.startAlpha and not self.skippingScene then
+		local speed = 4
+
+		if self.startName then
+			self.startAlpha = math.min(1, self.startAlpha + dt * speed)
+		else
+			self.startAlpha = math.max(0, self.startAlpha - dt * speed)
+		end
+	
+		if self.startAlpha == 0 then
+			self.startAlpha = nil
 		end
 	end
 end

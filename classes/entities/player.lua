@@ -54,7 +54,7 @@ function Player:new(world, x, y)
     return self
 end
 
-function Player:update(camera, world, state, dt)
+function Player:update(camera, world, state, start, dt)
 	if self:isAlive() then	
 		self.x, self.y = self.collider:getPosition()
 		
@@ -65,10 +65,12 @@ function Player:update(camera, world, state, dt)
 		if state == "level" then
 			local moveX, moveY = 0, 0
 			
-			if love.keyboard.isDown(options.controls.up) then moveY = moveY - 1 end
-			if love.keyboard.isDown(options.controls.down) then moveY = moveY + 1 end
-			if love.keyboard.isDown(options.controls.left) then moveX = moveX - 1 end
-			if love.keyboard.isDown(options.controls.right) then moveX = moveX + 1 end
+			if not start then
+				if love.keyboard.isDown(options.controls.up) then moveY = moveY - 1 end
+				if love.keyboard.isDown(options.controls.down) then moveY = moveY + 1 end
+				if love.keyboard.isDown(options.controls.left) then moveX = moveX - 1 end
+				if love.keyboard.isDown(options.controls.right) then moveX = moveX + 1 end
+			end
 			
 			self.collider:setType(moveX == 0 and moveY == 0 and "static" or "dynamic")
 

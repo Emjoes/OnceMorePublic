@@ -386,7 +386,7 @@ function Enemy:correctPath()
 end
 
 -- Update logic
-function Enemy:update(player, params, state, dt)
+function Enemy:update(player, params, state, start, dt)
     if self:isAlive() then
 		self.x, self.y = self.collider:getPosition()
 		
@@ -397,11 +397,11 @@ function Enemy:update(player, params, state, dt)
 		
 		self:checkWeapon(dt)
 		
-		if self.manualTarget then
+		if self.manualTarget and (state == "scene" or not start) then
 			return self:goToManual()
 		end
 		
-		if state == "level" and not self.frozen then
+		if state == "level" and not self.frozen and not start then
 			local lastTrigger = self.triggerPos
 		
 			self:checkHearing()
@@ -433,7 +433,7 @@ function Enemy:update(player, params, state, dt)
 					end
 				end
 			end
-
+			
 			return self:goToTarget(dt)
 		end
 	end

@@ -52,7 +52,11 @@ function ui:script()
 	table.insert(buttons, {
 		label = "Exit",
 		action = function()
-			love.event.quit()
+			self:setGlobalTimer(function(wait)
+				self:fadeCamera("in", 0.2, wait, true)
+				wait(0.1)
+				love.event.quit()
+			end)
 		end
 	})
 	

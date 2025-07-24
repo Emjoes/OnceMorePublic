@@ -150,8 +150,7 @@ function level:mousepressed(x, y, button)
 end
 
 function level:keypressed(key)
-	if not self.leaving 
-			and key == options.controls.skip 
+	if key == options.controls.skip 
 			and (self:getProgress() == 3 
 			or self:getProgress() == 6 and options.game.skipSeen == 0) then
 			

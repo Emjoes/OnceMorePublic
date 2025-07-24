@@ -22,7 +22,7 @@ local defaultSettings = {
         sound    = 0.5       -- Sound effects volume (0.0 - 1.0)
     },
     game = {
-        skipSeen = 1         -- Cutscene in levels skip mode: 
+        skipSeen = 2         -- Cutscene in levels skip mode: 
                              -- 0 = never skip scenes
                              -- 1 = skip scenes after first view
                              -- 2 = always skip scenes

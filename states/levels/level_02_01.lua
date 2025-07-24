@@ -3,6 +3,7 @@ local Timer = require "libraries.hump.timer"
 local GameManager = require "classes.managers.gamemanager"
 local wm = require "classes.managers.weaponmanager"
 
+local settings = require "config.settings"
 local options = require "config.options"
 
 options.load()
@@ -11,6 +12,7 @@ local level = GameManager:new("level")
 
 function level:load()
 	self:setNextState("level_02_02")
+	self:setStartName("HARD HAT ZONE", settings.FILL_COLOR_NIGHT)
 end
 
 function level:script()
@@ -62,11 +64,11 @@ function level:script()
 		{"walk", 14, 16},
 	}):setNewWeapon("pistol")
 	
-	self:createEnemy(1, 9, 6, {
-		{"walk", 9, 3},
-		{"walk", 14, 3},
+	self:createEnemy(1, 14, 3, {
 		{"walk", 14, 6},
 		{"walk", 9, 6},
+		{"walk", 9, 3},
+		{"walk", 14, 3},
 	}):setNewWeapon("pistol")
 	
 	self:createEnemy(1, 14.5, 8.5, {
@@ -111,6 +113,14 @@ function level:keypressed(key)
     end
 
 	self:defaultKeypressed(key)
+end
+
+function level:mousereleased(x, y, button)
+	self:defaultMousereleased(x, y, button)
+end
+
+function level:keyreleased(key)
+	self:defaultKeyreleased(key)
 end
 
 function level:leave()
