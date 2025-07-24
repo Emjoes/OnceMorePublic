@@ -435,57 +435,62 @@ function GameManager:switchToRestart()
 	Gamestate.push(self.params.gamestates.scene_restart, self.params)
 end
 
-function GameManager:buildPathMap(wallMap, wallHitboxes)
-	local rows = #wallMap
-	local cols = #wallMap[1]
-	local tileSize = self.tileset.tileWidth
+local Help = require "classes.helpers.helpfunctions"
 
-	local function isBlocked(hitboxes, side)
-		for _, box in ipairs(hitboxes) do
-			if side == "left" and box.x == 0 and box.h == 16 then
-				return true
-			elseif side == "right" and box.x + box.w == 16 and box.h == 16 then
-				return true
-			elseif side == "top" and box.y == 0 and box.w == 16 then
-				return true
-			elseif side == "bottom" and box.y + box.h == 16 and box.w == 16 then
-				return true
-			end
-		end
-		return false
-	end
+function GameManager:buildPathMap(wallMap)
+    local rows = #wallMap
+    local cols = #wallMap[1]
+    local tileSize = self.tileset.tileWidth
+    local imageData = self.tileset.imageData
 
-	self.pathMap = self.pathMap or {}
+    local function isBlocked(hitboxes, side)
+        for _, box in ipairs(hitboxes) do
+            if side == "left"
+            and box.x == 0 and box.h == tileSize then
+                return true
+            elseif side == "right"
+            and box.x + box.w == tileSize and box.h == tileSize then
+                return true
+            elseif side == "top"
+            and box.y == 0 and box.w == tileSize then
+                return true
+            elseif side == "bottom"
+            and box.y + box.h == tileSize and box.w == tileSize then
+                return true
+            end
+        end
+        return false
+    end
 
-	for row = 1, rows do
-		self.pathMap[row] = self.pathMap[row] or {}
-		for col = 1, cols do
-			local tile = wallMap[row][col]
-			local key = self:tk(tile or {})
+    self.pathMap = {}
 
-			local hitboxes = wallHitboxes[key] and wallHitboxes[key](0, 0) or {}
+    for row = 1, rows do
+        self.pathMap[row] = {}
+        for col = 1, cols do
+            local coords = wallMap[row][col]
+            local up, down, left, right = true, true, true, true
 
-			local leftBlocked = isBlocked(hitboxes, "left")
-			local rightBlocked = isBlocked(hitboxes, "right")
-			local topBlocked = isBlocked(hitboxes, "top")
-			local bottomBlocked = isBlocked(hitboxes, "bottom")
+            if coords[1] ~= 0 and coords[2] ~= 0 then
+                local quad = self.tileset.tiles[coords[1]][coords[2]]
+                local mapper = hf.getEdgeRectsMapper(imageData, quad)
+                local hitboxes = mapper(0, 0)
 
-			local prev = self.pathMap[row][col] or {
-				up = true,
-				down = true,
-				left = true,
-				right = true,
-			}
+                left = not isBlocked(hitboxes, "left")
+                right = not isBlocked(hitboxes, "right")
+                up = not isBlocked(hitboxes, "top")
+                down = not isBlocked(hitboxes, "bottom")
+            end
 
-			self.pathMap[row][col] = {
-				up = prev.up and not topBlocked,
-				down = prev.down and not bottomBlocked,
-				left = prev.left and not leftBlocked,
-				right = prev.right and not rightBlocked,
-			}
-		end
-	end
+            self.pathMap[row][col] = {
+                up = up,
+                down = down,
+                left = left,
+                right = right,
+            }
+        end
+    end
 end
+
 
 function GameManager:tk(coord)
     return string.format("%d_%d", coord[1], coord[2])
@@ -674,12 +679,12 @@ function GameManager:setDayTime(day)
 	end
 end
 
-function GameManager:addToLayer(layer, map, hitboxes, class)
-	if hitboxes then
-		self:buildPathMap(map, hitboxes)
+function GameManager:addToLayer(layer, map, class)
+	if class == "Wall" then
+		self:buildPathMap(map)
 	end
 	
-	table.insert(layer, TileLayer:new(self.params.world, self.tileset, map, hitboxes, class))
+	table.insert(layer, TileLayer:new(self.params.world, self.tileset, map, class))
 end
 
 function GameManager:createPlayer(r, c)

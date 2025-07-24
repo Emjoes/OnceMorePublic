@@ -362,31 +362,8 @@ function level:createLayout()
         {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
     }
 	
-	local wallHitboxes = {
-		[self:tk(W01)] = function(x, y) return { { x = x + 13, y = y + 13, w = 3, h = 3 } } end,
-		[self:tk(W02)] = function(x, y) return { { x = x, y = y + 13, w = 16, h = 3 } } end,
-		[self:tk(W03)] = function(x, y) return { { x = x, y = y + 13, w = 3, h = 3 } } end,
-		[self:tk(W04)] = function(x, y) return { { x = x + 13, y = y, w = 3, h = 16 } } end,
-		[self:tk(W05)] = function(x, y) return { { x = x, y = y, w = 3, h = 16 }, { x = x, y = y, w = 16, h = 3 } } end,
-		[self:tk(W06)] = function(x, y) return { { x = x, y = y, w = 16, h = 3 } } end,
-		[self:tk(W07)] = function(x, y) return { { x = x, y = y, w = 16, h = 3 }, { x = x + 13, y = y, w = 3, h = 16 } } end,
-		[self:tk(W08)] = function(x, y) return { { x = x, y = y, w = 3, h = 16 } } end,
-		[self:tk(W09)] = function(x, y) return { { x = x, y = y, w = 3, h = 16 }, { x = x, y = y + 13, w = 16, h = 3 } } end,
-		[self:tk(W10)] = function(x, y) return { { x = x + 13, y = y, w = 3, h = 16 }, { x = x, y = y + 13, w = 16, h = 3 } } end,
-		[self:tk(W11)] = function(x, y) return { { x = x + 13, y = y, w = 3, h = 3 } } end,
-		[self:tk(W12)] = function(x, y) return { { x = x, y = y, w = 3, h = 3 } } end,
-		[self:tk(W13)] = function(x, y) return { { x = x, y = y, w = 3, h = 16 }, { x = x + 13, y = y, w = 3, h = 16 }, { x = x, y = y, w = 16, h = 3 } } end,
-		[self:tk(W14)] = function(x, y) return { { x = x, y = y, w = 3, h = 3 }, { x = x + 13, y = y, w = 3, h = 3 } } end,
-		[self:tk(W15)] = function(x, y) return { { x = x, y = y, w = 16, h = 3 }, { x = x, y = y + 13, w = 16, h = 3 }, { x = x, y = y, w = 3, h = 16 } } end,
-		[self:tk(W16)] = function(x, y) return { { x = x, y = y, w = 3, h = 3 }, { x = x, y = y + 13, w = 3, h = 3 } } end,
-		[self:tk(W17)] = function(x, y) return { { x = x, y = y, w = 3, h = 16 }, { x = x + 13, y = y, w = 3, h = 16 }, { x = x, y = y + 13, w = 16, h = 3 } } end,
-		[self:tk(W18)] = function(x, y) return { { x = x, y = y + 13, w = 3, h = 3 }, { x = x + 13, y = y + 13, w = 3, h = 3 } } end,
-		[self:tk(W19)] = function(x, y) return { { x = x, y = y, w = 16, h = 3 }, { x = x, y = y + 13, w = 16, h = 3 }, { x = x + 13, y = y, w = 3, h = 16 } } end,
-		[self:tk(W20)] = function(x, y) return { { x = x + 13, y = y, w = 3, h = 3 }, { x = x + 13, y = y + 13, w = 3, h = 3 } } end,
-	}
-	
     self:addToLayer(self.downLayers, floorMap)
-    self:addToLayer(self.upLayers, wallMap, wallHitboxes, "Wall")
+    self:addToLayer(self.upLayers, wallMap, "Wall")
     self:addToLayer(self.upLayers, glassMap)
     self:addToLayer(self.upLayers, doorMap)
 	

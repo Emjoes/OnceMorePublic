@@ -869,6 +869,13 @@ function Enemy:setNewWeapon(name)
 	return self
 end
 
+-- Set enemy rotation
+function Enemy:setRotation(rotation)
+	self.rotation = math.rad(rotation)
+	
+	return self
+end
+
 -- Try to shoot if weapon can shoot
 function Enemy:tryShoot(player, camera, world)
 	if not self.weapon or not player or not player:isAlive() then return end

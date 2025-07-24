@@ -43,7 +43,6 @@ function love.load()
 		level_01_01 = require "states.levels.level_01_01",
 		level_01_02 = require "states.levels.level_01_02",
 		level_02_01 = require "states.levels.level_02_01",
-		level_02_02 = require "states.levels.level_02_02",
 	}
 
 	fonts = {
@@ -149,12 +148,6 @@ end
 
 function love.update(dt)
 	Timer.update(dt)
-end
-
-function love.keypressed(key)
-    if settings.DEBUG == 1 and key == "lshift" and love.keyboard.isDown("lctrl") then
-        love.event.quit()
-    end
 end
 
 function love.wheelmoved(x, y)

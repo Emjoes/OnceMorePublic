@@ -97,4 +97,78 @@ function HelpFunctions.drawGrid(camera, tileSize)
 	love.graphics.setLineWidth(lw)
 end
 
+function HelpFunctions.getEdgeRectsMapper(imageData, quad, width)
+    local qx, qy, qw, qh = quad:getViewport()
+    width = width or 3
+
+    local sideCandidates = {
+        { name = "left", x = 0, y = 0, w = width, h = qh },
+        { name = "right", x = qw - width, y = 0, w = width, h = qh },
+        { name = "top", x = 0, y = 0, w = qw, h = width },
+        { name = "bottom", x = 0, y = qh - width,w = qw, h = width },
+    }
+    local sideSolid = {}
+
+    for _, rect in ipairs(sideCandidates) do
+        local isSolid = true
+        for dy = 0, rect.h - 1 do
+            for dx = 0, rect.w - 1 do
+                local _, _, _, a = imageData:getPixel(qx + rect.x + dx, qy + rect.y + dy)
+                if a == 0 then
+                    isSolid = false
+                    break
+                end
+            end
+            if not isSolid then break end
+        end
+        sideSolid[rect.name] = isSolid
+    end
+
+    local solidRects = {}
+    for _, rect in ipairs(sideCandidates) do
+        if sideSolid[rect.name] then
+            table.insert(solidRects, rect)
+        end
+    end
+
+    local cornerCandidates = {
+        { sides = {"left", "top"},    x = 0,          y = 0           },
+        { sides = {"right","top"},    x = qw - width, y = 0           },
+        { sides = {"left", "bottom"}, x = 0,          y = qh - width },
+        { sides = {"right","bottom"}, x = qw - width, y = qh - width },
+    }
+
+    for _, corner in ipairs(cornerCandidates) do
+        if not sideSolid[corner.sides[1]] and not sideSolid[corner.sides[2]] then
+            local isCornerSolid = true
+            for dy = 0, width - 1 do
+                for dx = 0, width - 1 do
+                    local _, _, _, a = imageData:getPixel(qx + corner.x + dx, qy + corner.y + dy)
+                    if a == 0 then
+                        isCornerSolid = false
+                        break
+                    end
+                end
+                if not isCornerSolid then break end
+            end
+            if isCornerSolid then
+                table.insert(solidRects, { x = corner.x, y = corner.y, w = width, h = width })
+            end
+        end
+    end
+
+    return function(baseX, baseY)
+        local out = {}
+        for _, r in ipairs(solidRects) do
+            table.insert(out, {
+                x = baseX + r.x,
+                y = baseY + r.y,
+                w = r.w,
+                h = r.h,
+            })
+        end
+        return out
+    end
+end
+
 return HelpFunctions
