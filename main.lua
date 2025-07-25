@@ -129,11 +129,13 @@ function love.load()
         love.graphics.setFont(fonts.pixel12)
         love.graphics.setColor(0.5, 0.5, 0.5, 0.5)
 		
-        love.graphics.print(love.timer.getFPS(), 10, 10)
+		if settings.DEBUG == 1 then
+			love.graphics.print(love.timer.getFPS(), 10, 10)
 		
-		local buildText = "Build " .. settings.VERSION
-		local textWidth = fonts.pixel12:getWidth(buildText)
-		love.graphics.print(buildText, love.graphics.getWidth() - textWidth - 10, 10)
+			local buildText = "Build " .. settings.VERSION
+			local textWidth = fonts.pixel12:getWidth(buildText)
+			love.graphics.print(buildText, love.graphics.getWidth() - textWidth - 10, 10)
+		end
 		
         love.graphics.setFont(prevFont)
         love.graphics.setColor(1, 1, 1)

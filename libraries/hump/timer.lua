@@ -41,7 +41,7 @@ local function updateTimerHandle(handle, dt)
 	handle.during(dt, math.max(handle.limit - handle.time, 0))
 
 	while handle.time >= handle.limit and handle.count > 0 do
-		if handle.after() == false then
+		if handle.after(handle.after) == false then
 			handle.count = 0
 			break
 		end
@@ -51,6 +51,19 @@ local function updateTimerHandle(handle, dt)
 end
 
 function Timer:update(dt)
+	if self.funcWaiters then
+        for i = #self.funcWaiters, 1, -1 do
+            local w = self.funcWaiters[i]
+            local curr = w.cond()
+            if not w.last and curr then
+                table.remove(self.funcWaiters, i)
+                w.co(w.waitArg)
+            else
+                w.last = curr
+            end
+        end
+    end
+
 	-- timers may create new timers, which leads to undefined behavior
 	-- in pairs() - so we need to put them in a different table first
 	local to_update = {}
@@ -101,13 +114,13 @@ function Timer:script(f)
 			self:after(t, co)
 			coroutine.yield()
 		elseif type(t) == "function" then
-			local check
-			check = self:every(0.01, function()
-				if t() then
-					self:cancel(check)
-					co()
-				end
-			end)
+			self.funcWaiters = self.funcWaiters or {}
+			table.insert(self.funcWaiters, {
+                co = co,
+                cond = t,
+                last = false,
+                waitArg = wait,
+            })
 			coroutine.yield()
 		end
 	end

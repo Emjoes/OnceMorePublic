@@ -267,6 +267,10 @@ function GameManager:defaultDraw(params)
 			self:drawCaption()
 			
 			self:drawButtons()
+			
+			if self.identity == "main_menu" then
+				self:drawBuildVersion()
+			end
 		end
 	end
 		
@@ -303,7 +307,7 @@ function GameManager:defaultMousepressed(x, y, button)
 end
 
 function GameManager:defaultMousereleased(x, y, button)
-    if self.state == "level" and self.startName and not self.isStartFading then
+    if self.state == "level" and self.startAlpha == 1 and not self.isStartFading then
         self.startName = false
 		self:playSound("other/level_start")
         return
@@ -357,7 +361,7 @@ function GameManager:defaultKeypressed(key)
 end
 
 function GameManager:defaultKeyreleased(key)
-    if self.state == "level" and self.startName and key ~= "escape" and not self.isStartFading then
+    if self.state == "level" and self.startAlpha == 1 and key ~= "escape" and not self.isStartFading then
         self.startName = false
 		self:playSound("other/level_start")
         return
@@ -1461,6 +1465,21 @@ function GameManager:updateStartAlpha(dt)
 		if self.startAlpha == 0 then
 			self.startAlpha = nil
 		end
+	end
+end
+
+function GameManager:drawBuildVersion()
+	if settings.DEBUG == 0 then
+		local prevFont = love.graphics.getFont()
+		love.graphics.setFont(self.params.fonts.pixel12)
+		love.graphics.setColor(0.5, 0.5, 0.5, 0.5)
+		
+		local buildText = "Build " .. settings.VERSION
+		local textWidth = self.params.fonts.pixel12:getWidth(buildText)
+		love.graphics.print(buildText, love.graphics.getWidth() - textWidth - 10, 10)
+		
+		love.graphics.setFont(prevFont)
+		love.graphics.setColor(1, 1, 1)
 	end
 end
 

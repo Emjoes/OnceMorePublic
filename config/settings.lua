@@ -1,6 +1,6 @@
 return {
 	NAME = "Once More",
-	VERSION = "0.0.0.39",
+	VERSION = "0.0.1.1",
 	LANGUAGE = "russian",
 	
 	DEBUG = 0,
