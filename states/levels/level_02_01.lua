@@ -96,7 +96,7 @@ end
 
 function level:createLayout()
 	self:setMusic("levels/level_02_01_01")
-        self:setTileSet("assets/gfx/imgs/levels/level_02_01_tileset.png")
+	self:setTileSet("assets/gfx/imgs/levels/level_02_01_tileset.png")
 
     NAN = {0, 0}
 
