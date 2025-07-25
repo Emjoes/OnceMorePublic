@@ -17,7 +17,7 @@ local p = {
 
 function level:load()
 	self:setNextState("level_01_02")
-	self:setStartName("HOME SWEET HOME", settings.FILL_COLOR_NIGHT)
+	self:setStartName(self:getGlobal("level_01"), settings.FILL_COLOR_NIGHT)
 end
 
 function level:script()
@@ -116,7 +116,7 @@ function level:keypressed(key)
 			or self:getProgress() == p.AFTER_FIRST_SCENE and options.game.skipSeen == 0) then
 		
 		self:goProgress()
-		
+	
 		self:setGlobalTimer(function(wait) self:skipScene1(wait) end)
     end
 
@@ -201,9 +201,6 @@ end
 
 function level:skipScene1(wait)
 	self:skipSceneStart(wait)
-	
-	self:cancelGlobalTimer()
-	self:clearText()
 	
 	self:setState("level")
 	

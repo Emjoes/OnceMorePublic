@@ -14,7 +14,7 @@ function scene:script()
 	
 	self:createLayout()
 	
-	self:setBigText("LEVEL\nCOMPLETED")
+	self:setBigText(self:getGlobal("big_level_completed"))
 end
 
 function scene:enter(old_state, params)

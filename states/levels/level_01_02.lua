@@ -260,9 +260,6 @@ end
 function level:skipScene1(wait)
 	self:skipSceneStart(wait)
 	
-	self:clearText()
-	self:cancelGlobalTimer()
-	
 	self:setState("level")
 	self:detachLines(0)
 	

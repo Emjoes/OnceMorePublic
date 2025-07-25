@@ -24,7 +24,7 @@ function ui:script()
 
 	if savedLevel ~= 1 then
 		table.insert(buttons, {
-			label = "Continue",
+			label = self:getGlobal("continue"),
 			action = function()
 				self:reloadAllStates() 
 				self:setNextState("level_" .. string.format("%02d", savedLevel) .. "_01")
@@ -34,7 +34,7 @@ function ui:script()
 	end
 	
     table.insert(buttons, {
-		label = "New Game",
+		label = self:getGlobal("new_game"),
 		action = function()
 			sm:set("level", 1)
 			self:reloadAllStates() 
@@ -43,14 +43,14 @@ function ui:script()
 	})
 	
 	table.insert(buttons, {
-		label = "Options",
+		label = self:getGlobal("options"),
 		action = function()
 			print("Options not implemented")
 		end
 	})
 	
 	table.insert(buttons, {
-		label = "Exit",
+		label = self:getGlobal("exit"),
 		action = function()
 			self:setGlobalTimer(function(wait)
 				self:fadeCamera("in", 0.2, wait, true)

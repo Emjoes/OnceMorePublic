@@ -1,10 +1,11 @@
 return {
 	NAME = "Once More",
-	VERSION = "0.0.1.1",
+	VERSION = "0.0.1.2",
 	LANGUAGE = "russian",
 	
 	DEBUG = 0,
 	
+	START_STATE = "main_menu",
 	GOD_MODE = 1,
     SHOW_HITBOX = 0,
 	SHOW_GRID = 0,

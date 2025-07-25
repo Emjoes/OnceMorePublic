@@ -11,7 +11,24 @@
         "scientist": { "name": "Учёный",   "color": "#CCCCFF" },
 		"alex":      { "name": "Алекс",    "color": "#FFD700" },
 		"bandit":    { "name": "Бандит",   "color": "#FFFFFF" }
-      }
+      },
+	  "globals": {
+		"continue": "Продолжить",
+	    "new_game": "Новая игра",
+		"options": "Настройки",
+		"exit": "Выйти",
+		
+		"big_level_completed": "Уровень\nпройден",
+		"big_end": "Конец",
+		
+		"any_key": "Нажмите любую клавишу, чтобы начать",
+		"stage_completed": "Этап пройден",
+		"level_completed": "Уровень пройден",
+		"restart": "Нажмите %s для перезапуска",
+		
+		"level_01": "Дом, милый дом",
+		"level_02": "Только в каске",
+	  }
     },
 	"level_01_01_01": [
       { "text": "Уф... голова кружится...", "char": "alex" },

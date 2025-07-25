@@ -22,6 +22,7 @@ options.reset()
 
 function love.load()
 	if settings.DEBUG == 0 then
+		settings.START_STATE = "main_menu"
 		settings.GOD_MODE = 0
 		settings.SHOW_HITBOX = 0
 		settings.SHOW_GRID = 0
@@ -102,11 +103,9 @@ function love.load()
 			state:load()
 		end
 	end
-
-	local debugStart = gamestates.main_menu
 	
 	Gamestate.registerEvents()
-	Gamestate.switch(settings.DEBUG == 0 and gamestates.main_menu or debugStart, params)
+	Gamestate.switch(gamestates[settings.START_STATE], params)
 	
 	local screenW, screenH = love.graphics.getDimensions()
 	canvas = love.graphics.newCanvas(screenW, screenH)

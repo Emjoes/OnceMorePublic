@@ -200,4 +200,36 @@ function TextManager.clear()
     if TextManager.doneCallback then TextManager.doneCallback() end
 end
 
+function TextManager:getGlobal(name)
+    if not self.globals then
+        local data = love.filesystem.read("config/dialogs.json")
+        local parsed = json.decode(data)
+        local lang = settings.LANGUAGE or "english"
+        self.globals = parsed[lang].meta.globals
+    end
+
+    return self.globals[name]
+end
+
+function TextManager.upper(str)
+	local lang = settings.LANGUAGE or "english"
+	
+    if lang == "russian" then
+        local map = {
+            ["а"]="А", ["б"]="Б", ["в"]="В", ["г"]="Г", ["д"]="Д", ["е"]="Е",
+            ["ё"]="Ё", ["ж"]="Ж", ["з"]="З", ["и"]="И", ["й"]="Й", ["к"]="К",
+            ["л"]="Л", ["м"]="М", ["н"]="Н", ["о"]="О", ["п"]="П", ["р"]="Р",
+            ["с"]="С", ["т"]="Т", ["у"]="У", ["ф"]="Ф", ["х"]="Х", ["ц"]="Ц",
+            ["ч"]="Ч", ["ш"]="Ш", ["щ"]="Щ", ["ъ"]="Ъ", ["ы"]="Ы", ["ь"]="Ь",
+            ["э"]="Э", ["ю"]="Ю", ["я"]="Я"
+        }
+
+        return (str:gsub("[%z\1-\127\194-\244][\128-\191]*", function(c)
+            return map[c] or string.upper(c)
+        end))
+    else
+        return string.upper(str)
+    end
+end
+
 return TextManager

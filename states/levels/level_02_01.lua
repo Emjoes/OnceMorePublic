@@ -12,7 +12,7 @@ local level = GameManager:new("level")
 
 function level:load()
 	self:setNextState("main_menu")
-	self:setStartName("HARD HAT ZONE", settings.FILL_COLOR_NIGHT)
+	self:setStartName(self:getGlobal("level_02"), settings.FILL_COLOR_NIGHT)
 end
 
 function level:script()

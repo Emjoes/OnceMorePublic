@@ -52,17 +52,19 @@ end
 
 function Timer:update(dt)
 	if self.funcWaiters then
-        for i = #self.funcWaiters, 1, -1 do
-            local w = self.funcWaiters[i]
-            local curr = w.cond()
-            if not w.last and curr then
-                table.remove(self.funcWaiters, i)
-                w.co(w.waitArg)
-            else
-                w.last = curr
-            end
-        end
-    end
+		for i = #self.funcWaiters, 1, -1 do
+			local w = self.funcWaiters[i]
+			local curr = w.cond()
+			if not w.last and curr then
+				table.remove(self.funcWaiters, i)
+				if coroutine.status(w.co) ~= "dead" then
+					coroutine.resume(w.co, w.waitArg)
+				end
+			else
+				w.last = curr
+			end
+		end
+	end
 
 	-- timers may create new timers, which leads to undefined behavior
 	-- in pairs() - so we need to put them in a different table first
@@ -104,28 +106,37 @@ end
 
 function Timer:clear()
 	self.functions = {}
+	self.funcWaiters = {}
+	self.currentScript = nil
 end
 
 function Timer:script(f)
-	local co = coroutine.wrap(f)
+	local co = coroutine.create(f)
+	self.currentScript = co
 
 	local function wait(t)
+		if self.currentScript ~= co then return end
+	
 		if type(t) == "number" then
-			self:after(t, co)
+			self:after(t, function()
+				if coroutine.status(co) ~= "dead" then
+					assert(coroutine.resume(co, wait))
+				end
+			end)
 			coroutine.yield()
 		elseif type(t) == "function" then
 			self.funcWaiters = self.funcWaiters or {}
 			table.insert(self.funcWaiters, {
-                co = co,
-                cond = t,
-                last = false,
-                waitArg = wait,
-            })
+				co = co,
+				cond = t,
+				last = false,
+				waitArg = wait,
+			})
 			coroutine.yield()
 		end
 	end
 
-	co(wait)
+	coroutine.resume(co, wait)
 end
 
 

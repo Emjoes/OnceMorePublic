@@ -14,7 +14,7 @@ function scene:script()
 	
 	self:createLayout()
 	
-	self:setBigText("THE END")
+	self:setBigText(self:getGlobal("big_end"))
 end
 
 function scene:enter(old_state, params)

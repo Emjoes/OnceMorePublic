@@ -242,16 +242,16 @@ function GameManager:defaultDraw(params)
 			end
 				
 			if self.player and self.player:isKilled() then
-				local text = string.upper(string.format("Press %s to restart", options.controls.restart))
+				local text = tm.upper(string.format(self:getGlobal("restart"), options.controls.restart))
 				self.player:drawCornerText(text, self.params.fonts)
 			end
 			
 			if self.player and self.player:isAlive() and #self.enemies == 0 then
 				local text
 				if self.completeScene then
-					text = string.upper("Level completed")
+					text = tm.upper(self:getGlobal("level_completed"))
 				else
-					text = string.upper("Stage completed")
+					text = tm.upper(self:getGlobal("stage_completed"))
 				end
 				self.player:drawCornerText(text, self.params.fonts)
 			end
@@ -279,7 +279,7 @@ function GameManager:defaultDraw(params)
 	if not self.isStartWaiting then
 		self:debugdraw()
 
-		if self.state ~= "scene" then
+		if self.state ~= "scene" and not self.startName then
 			self.params.cursor:draw()
 		end
 	end
@@ -550,7 +550,7 @@ function GameManager:setSpriteSet(path, tileW, tileH)
 end
 
 function GameManager:setBigText(text)
-	self.bigText = text
+	self.bigText = tm.upper(text)
 end
 
 function GameManager:createEntity(data, r, c, rotation)
@@ -1276,15 +1276,20 @@ end
 
 function GameManager:skipSceneStart(wait)
 	self.skippingScene = true
+	
 	self:fadeCamera("in", 0.2, wait, true)
 	wait(0.1)
+	
 	am:stopAllSounds()
+	self:clearText()
 end
 
 function GameManager:skipSceneEnd(wait)
 	self:fadeCamera("out", 0)
+	
 	wait(0.1)
 	self:fadeCamera("out", 0.2, wait, true)
+	
 	self.skippingScene = false
 end
 
@@ -1404,7 +1409,7 @@ end
 
 function GameManager:setStartName(text, color)
 	self.startName = true
-	self.startNameText = text
+	self.startNameText = tm.upper(text)
 	self.startNameColor = color or {0, 0, 0}
 	self.startAlpha = 0
 end
@@ -1420,7 +1425,7 @@ function GameManager:drawStartName()
 		local paddingY = 25
 		local blackPaddingY = 5
 		
-		love.graphics.setColor(0, 0, 0, self.startAlpha / 2)
+		love.graphics.setColor(0, 0, 0, self.startAlpha / 4 * 3)
 		love.graphics.rectangle("fill", 0, 0, screenW, screenH)
 		love.graphics.setColor(0, 0, 0, self.startAlpha)
 		love.graphics.rectangle("fill", 0, screenH / 2 - rectH / 2 - blackPaddingY, screenW, blackPaddingY)
@@ -1434,7 +1439,7 @@ function GameManager:drawStartName()
 		local nameY = (screenH - font1:getHeight()) / 2 - paddingY
 		hf.drawOutlineText(self.startNameText, nameX, nameY, 0)
 
-		local text = "Press any key to start"
+		local text = self:getGlobal("any_key")
 		local showDuration = 0.8
 		local hideDuration = 0.4
 		local cycleDuration = showDuration + hideDuration
@@ -1481,6 +1486,10 @@ function GameManager:drawBuildVersion()
 		love.graphics.setFont(prevFont)
 		love.graphics.setColor(1, 1, 1)
 	end
+end
+
+function GameManager:getGlobal(name)
+	return tm:getGlobal(name)
 end
 
 return GameManager
