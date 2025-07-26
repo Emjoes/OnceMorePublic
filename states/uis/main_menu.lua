@@ -16,63 +16,53 @@ function ui:script()
 	self:setDayTime(false)
 	
 	self:createLayout()
-	
-	local savedLevel = sm:get("level")
-	
-	local buttons, ind
-	if savedLevel ~= 1 then
-		buttons = {{}, {}, {}, {}}
-		ind = 1
-		
-		table.insert(buttons[1], {
-			label = self:getGlobal("continue"),
-			action = function()
-				self:setFadeOnLeave(true, 0.2, 1)
-				self:reloadAllStates() 
-				self:setNextState("level_" .. string.format("%02d", savedLevel) .. "_01")
-				self:switchToNextState()
-			end
-		})
-	else 
-		buttons = {{}, {}, {}}
-		ind = 0
-	end
-	
-    table.insert(buttons[ind + 1], {
-		label = self:getGlobal("new_game"),
-		action = function()
+
+	local buttons = {
+		{ "new_game", function()
 			self:setFadeOnLeave(true, 0.2, 1)
 			sm:set("level", 1)
 			self:reloadAllStates() 
 			self:setNextState("level_01_01")
 			self:switchToNextState()
-		end
-	})
-	
-	table.insert(buttons[ind + 2], {
-		label = self:getGlobal("options"),
-		action = function()
-			self:setFadeOnLeave(true, 0.2, 0.1)
-			self:setMusicContinue(true)
-			self:setNextState("options_menu")
-			self:switchToNextState()
-		end
-	})
-	
-	table.insert(buttons[ind + 3], {
-		label = self:getGlobal("exit"),
-		action = function()
+		end },
+		{ "options", function()
+			print("No options")
+		end },
+		{ "exit", function()
+			self.leaving = true
 			self:setGlobalTimer(function(wait)
 				self:fadeCamera("in", 0.2, wait, true)
 				wait(0.1)
 				love.event.quit()
 			end)
-		end
-	})
+		end }
+	}
 	
-    self:addButtons(buttons, love.graphics.getWidth() / 2, love.graphics.getHeight() / 2 + 160)
+	local savedLevel = sm:get("level")
+	if savedLevel ~= 1 then
+		table.insert(buttons, 1, { "continue", function()
+			self:setFadeOnLeave(true, 0.2, 1)
+			self:reloadAllStates()
+			self:setNextState("level_" .. string.format("%02d", savedLevel) .. "_01")
+			self:switchToNextState()
+		end })
+	end
+
+	local cx, cy = canvas:getWidth() / 2, canvas:getHeight() / 2
+	local lmt = 190
+	local bw, bh, bp, bmt = 400, 60, 20, 160
+	local totalH = #buttons * (bh + bp) - bp
+
+	for i, btn in ipairs(buttons) do
+		local name, callback = btn[1], btn[2]
+		self:createButton({
+			self:getGlobal(name),
+			cx - bw / 2, cy - totalH / 2 + (i - 1) * (bh + bp) + bmt,
+			bw, bh
+		}, callback)
+	end
 	
-	self:setCaption(string.upper(settings.NAME), love.graphics.getWidth() / 2, 240)
+	self:createLabel({settings.NAME, {align = "center"}, 0, lmt, cx * 2}, "pixel96", true)
 end
 
 function ui:enter(old_state, params)
@@ -80,6 +70,7 @@ function ui:enter(old_state, params)
 end
 
 function ui:update(dt)
+
     self:defaultUpdate(dt)
 end
 

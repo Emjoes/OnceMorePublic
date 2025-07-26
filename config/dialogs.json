@@ -25,7 +25,11 @@
 		"video":               "Графика",
 		"audio":               "Аудио",
 		"controls":            "Управление",
-		"back":                "Назад",          
+		"back":                "Назад",  
+		
+		"audio_master":        "Общая громкость", 
+		"audio_music":         "Громкость музыки",   
+		"audio_sound":         "Громкость звуков",             
 		
         "big_level_completed": "Уровень\nпройден",
         "big_end":             "Конец",
@@ -125,6 +129,10 @@
 		"audio":               "Audio",
 		"controls":            "Controls",
 		"back":                "Back", 
+		
+		"audio_master":        "Master volume",   
+		"audio_music":         "Music volume",   
+		"audio_sound":         "Sounds volume",   
 		
         "big_level_completed": "Level\nCompleted",
         "big_end":             "The End",

@@ -44,7 +44,7 @@ return function(moonshine)
     shader:send("width", tonumber(v) or defaults.width)
   end
   setters.frequency = function(v)
-    shader:send("width", love.graphics.getHeight()/(tonumber(v) or love.graphics.getHeight()))
+    shader:send("width", canvas:getHeight()/(tonumber(v) or canvas:getHeight()))
   end
   setters.phase = function(v)
     shader:send("phase", tonumber(v) or defaults.phase)

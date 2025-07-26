@@ -1,5 +1,6 @@
 local Gamestate = require "libraries.hump.gamestate"
 local Timer = require "libraries.hump.timer"
+local suit = require "libraries.suit"
 
 local Player = require "classes.entities.player"
 local Enemy = require "classes.entities.enemy"
@@ -63,6 +64,9 @@ function GameManager:reset()
 	self.overlayColor = {0, 0, 0, 0}
 	
 	self.switchedComplete = false
+	
+	self.buttons = {}
+	self.labels = {}
 end
 
 function GameManager:defaultEnter(old_state, params)
@@ -186,16 +190,31 @@ function GameManager:defaultUpdate(dt, params)
 					self.params.camera:follow(self.player.x, self.player.y)
 				end
 			elseif self.state == "scene" then
-				local screenW, screenH = love.graphics.getDimensions()
+				local screenW, screenH = canvas:getDimensions()
 				
 				if self.cameraFollowPlayer then
 					self:setCameraPosition(self.player.x, self.player.y, true)
 				else
 					self:setCameraPosition(screenW / (2 * settings.ZOOM), screenH / (2 * settings.ZOOM))
 				end
-			elseif self.state == "ui" then
-				self:updateSelectedButton()
 			end
+		end
+		
+		if self.state == "ui" then
+			for _, button in ipairs(self.buttons) do
+				if suit.Button(unpack(button.params)).hit and not self.leaving then
+					button.action()
+				end
+			end
+			
+			local prevFont = love.graphics.getFont()
+			
+			for _, label in ipairs(self.labels) do
+				love.graphics.setFont(self.params.fonts[label.font])
+				suit.Label(unpack(label.params))
+			end
+			
+			love.graphics.setFont(prevFont)
 		end
 	end
 end
@@ -264,9 +283,7 @@ function GameManager:defaultDraw(params)
 			
 			self:drawStartName()
 		else
-			self:drawCaption()
-			
-			self:drawButtons()
+			suit.draw()
 			
 			if self.identity == "main_menu" then
 				self:drawBuildVersion()
@@ -291,22 +308,6 @@ function GameManager:defaultMousepressed(x, y, button)
 			self.player:mousepressed(x, y, button, self.params)
 		elseif self.state == "scene" then
 			tm.mousepressed(x, y, button)
-		elseif self.state == "ui" then
-			if button == 1 and self.buttonGroups and not self.globalTimer then
-				local buttons = self.buttonGroups[self.activeGroup]
-				
-				for i = 1, #buttons do
-					for j = 1, #buttons[i] do
-						local buttonObj = buttons[i][j]
-						local bx, by, bw, bh = buttonObj.x, buttonObj.y, buttonObj.w, buttonObj.h
-						if x >= bx and x <= bx + bw and y >= by and y <= by + bh then
-							self.selected = {i, j}
-							buttonObj.action()
-							break
-						end
-					end
-				end
-			end
 		end
 	end
 end
@@ -353,42 +354,8 @@ function GameManager:defaultKeypressed(key)
 				end
 			end
 		elseif self.state == "ui" then
-			if not self.globalTimer and self.buttonGroups then
-				local buttons = self.buttonGroups[self.activeGroup]
-				local button = buttons[self.selected[1]][self.selected[2]]
-				
-				if key == options.controls.up then
-					if button.activeGroup and button.activeGroup.up then
-						self.activeGroup = button.activeGroup.up
-						self.selected = {1, 1}
-					else
-						self.selected[1] = (self.selected[1] - 2) % #buttons + 1
-					end
-				elseif key == options.controls.down then
-					if button.activeGroup and button.activeGroup.down then
-						self.activeGroup = button.activeGroup.down
-						self.selected = {1, 1}
-					else
-						self.selected[1] = self.selected[1] % #buttons + 1
-					end
-				elseif key == options.controls.left then
-					if button.activeGroup and button.activeGroup.left then
-						self.activeGroup = button.activeGroup.left
-						self.selected = {1, 1}
-					else
-						self.selected[2] = (self.selected[2] - 2) % #buttons[1] + 1
-					end
-				elseif key == options.controls.right then
-					if button.activeGroup and button.activeGroup.right then
-						self.activeGroup = button.activeGroup.right
-						self.selected = {1, 1}
-					else
-						self.selected[2] = self.selected[2] % #buttons[1] + 1
-					end
-				elseif key == options.controls.confirm then
-					local button = buttons[self.selected[1]][self.selected[2]]
-					button.action()
-				end
+			if not self.globalTimer then
+				suit.keypressed(key)
 			end
 		end
 	end
@@ -459,9 +426,8 @@ function GameManager:defaultLeave()
 	end
 	
 	Timer.clear()
-	tm.clear()
 	
-	self.buttonGroups = nil
+	tm.clear()
 	
 	self:reset()
 end
@@ -469,7 +435,7 @@ end
 function GameManager:drawOverlayColor()
 	if self.overlayColor then
 		love.graphics.setColor(self.overlayColor)
-		love.graphics.rectangle("fill", 0, 0, love.graphics.getWidth(), love.graphics.getHeight())
+		love.graphics.rectangle("fill", 0, 0, canvas:getWidth(), canvas:getHeight())
 		love.graphics.setColor(1, 1, 1, 1)
 	end
 end
@@ -549,8 +515,8 @@ function GameManager:drawBigText()
 	local prevFont = love.graphics.getFont()
 	local font = self.params.fonts.pixel128
 
-	local screenWidth = love.graphics.getWidth()
-	local screenHeight = love.graphics.getHeight()
+	local screenWidth = canvas:getWidth()
+	local screenHeight = canvas:getHeight()
 
 	local lines = {}
 	for line in self.bigText:gmatch("[^\n]+") do
@@ -1082,8 +1048,8 @@ end
 function GameManager:drawLines()
 	if self.linesHeight > 0 then
 		love.graphics.setColor(0, 0, 0, 1)
-		love.graphics.rectangle("fill", 0, 0, love.graphics.getWidth(), self.linesHeight)
-		love.graphics.rectangle("fill", 0, love.graphics.getHeight() - self.linesHeight, love.graphics.getWidth(), self.linesHeight)
+		love.graphics.rectangle("fill", 0, 0, canvas:getWidth(), self.linesHeight)
+		love.graphics.rectangle("fill", 0, canvas:getHeight() - self.linesHeight, canvas:getWidth(), self.linesHeight)
 		love.graphics.setColor(1, 1, 1, 1)
 	end
 end
@@ -1165,8 +1131,8 @@ function GameManager:setMouse(r, c)
 	local tileWidth = self.tileset and self.tileset.tileWidth or self.spriteset and self.spriteset.tileWidth or 16
 	local tileHeight = self.tileset and self.tileset.tileHeight or self.spriteset and self.spriteset.tileHeight or 16
 
-	local x = c * tileWidth * settings.ZOOM - self.params.camera.x * settings.ZOOM + love.graphics.getWidth() / 2
-	local y = r * tileHeight * settings.ZOOM - self.params.camera.y * settings.ZOOM + love.graphics.getHeight() / 2
+	local x = c * tileWidth * settings.ZOOM - self.params.camera.x * settings.ZOOM + canvas:getWidth() / 2
+	local y = r * tileHeight * settings.ZOOM - self.params.camera.y * settings.ZOOM + canvas:getHeight() / 2
 
 	love.mouse.setPosition(x, y)
 end
@@ -1330,130 +1296,6 @@ function GameManager:skipSceneEnd(wait)
 	self.skippingScene = false
 end
 
-function GameManager:addButtons(buttons, x, y, paddingX, paddingY, spacingX, spacingY, background)
-	paddingX = paddingX or 15
-	paddingY = paddingY or 15
-	
-	spacingX = spacingX or 10
-	spacingY = spacingY or 10
-	
-	background = background or false
-
-    local font = love.graphics.getFont()
-    local buttonW, buttonH = 0, font:getHeight()
-	
-    for i = 1, #buttons do
-		for j = 1, #buttons[i] do
-			local w = font:getWidth(buttons[i][j].label)
-			if w > buttonW then 
-				buttonW = w 
-			end
-		end
-    end
-	
-    local bw = buttonW + paddingX * 2
-    local bh = buttonH + paddingY * 2
-	local totalW = #buttons[1] * bw + (#buttons[1] - 1) * spacingX
-    local totalH = #buttons * bh + (#buttons - 1) * spacingY
-
-    for i = 1, #buttons do
-		for j = 1, #buttons[i] do
-			buttons[i][j].x = x - totalW / 2 + (j - 1) * (bw + spacingX)
-			buttons[i][j].y = y - totalH / 2 + (i - 1) * (bh + spacingY)
-			buttons[i][j].w = bw
-			buttons[i][j].h = bh
-			buttons[i][j].px = paddingX
-			buttons[i][j].py = paddingY
-			buttons[i][j].bg = background
-		end
-	end
-	
-	if not self.buttonGroups then
-		self.buttonGroups = {}
-		self.selected = {1, 1}
-		self.activeGroup = 1  
-	end
-
-    table.insert(self.buttonGroups, buttons)
-end
-
-function GameManager:setActiveGroup(idx)
-    if not self.buttonGroups or idx < 1 or idx > #self.buttonGroups then return end
-	
-    self.activeGroup = idx
-    self.selected = {1, 1}
-end
-
-function GameManager:setCaption(caption, x, y)
-	self.caption = caption
-	self.captionPos = {x = x, y = y}
-end
-
-function GameManager:drawButtons()
-	if not self.buttonGroups then return end
-	
-    for k = 1, #self.buttonGroups do
-		local buttons = self.buttonGroups[k]
-		for i = 1, #buttons do
-			for j = 1, #buttons[i] do
-				local btn = buttons[i][j]
-				local color = (i == self.selected[1] and j == self.selected[2] and k == self.activeGroup) and {1, 1, 0} or {1, 1, 1}
-				
-				if btn.bg then
-					love.graphics.setColor(0.5, 0.5, 0.5, 1)
-					love.graphics.rectangle( "fill", btn.x, btn.y, btn.w, btn.h)
-				end
-
-				love.graphics.setColor(color)
-				love.graphics.printf(btn.label, btn.x, btn.y + btn.py, btn.w, "center")
-			end
-		end
-    end
-
-    love.graphics.setColor(1, 1, 1)
-end
-
-function GameManager:updateSelectedButton()
-	if not self.buttonGroups or self.globalTimer then return end
-
-	local mx, my = love.mouse.getPosition()
-	
-	for k = 1, #self.buttonGroups do
-		local buttons = self.buttonGroups[k]
-		for i = 1, #buttons do
-			for j = 1, #buttons[i] do
-				local button = buttons[i][j]
-				if button.x and button.y and button.w and button.h then
-					if mx >= button.x and mx <= button.x + button.w and
-					   my >= button.y and my <= button.y + button.h then
-						self.selected = {i, j}
-						self.activeGroup = k
-						return
-					end
-				end
-			end
-		end
-	end
-end
-
-function GameManager:drawCaption()
-	if self.caption then
-		local prevFont = love.graphics.getFont()
-		love.graphics.setFont(self.params.fonts.pixel96)
-
-		local font = love.graphics.getFont()
-		local textWidth = font:getWidth(self.caption)
-		local textHeight = font:getHeight()
-
-		local x = self.captionPos.x - textWidth / 2
-		local y = self.captionPos.y - textHeight / 2
-
-		love.graphics.print(self.caption, x, y)
-
-		love.graphics.setFont(prevFont)
-	end
-end
-
 function GameManager:setIdentity(identity)
 	self.identity = identity
 end
@@ -1480,7 +1322,7 @@ end
 function GameManager:drawStartName()
 	if self.state == "level" and self.startAlpha then
 		local prevFont = love.graphics.getFont()
-		local screenW, screenH = love.graphics.getDimensions()
+		local screenW, screenH = canvas:getDimensions()
 		local font1 = self.params.fonts.pixel72
 		local font2 = self.params.fonts.pixel32
 
@@ -1544,7 +1386,7 @@ function GameManager:drawBuildVersion()
 		
 		local buildText = "Build " .. settings.VERSION
 		local textWidth = self.params.fonts.pixel12:getWidth(buildText)
-		love.graphics.print(buildText, love.graphics.getWidth() - textWidth - 10, 10)
+		love.graphics.print(buildText, canvas:getWidth() - textWidth - 10, 10)
 		
 		love.graphics.setFont(prevFont)
 		love.graphics.setColor(1, 1, 1)
@@ -1553,6 +1395,17 @@ end
 
 function GameManager:getGlobal(name)
 	return tm:getGlobal(name)
+end
+
+function GameManager:createButton(params, action, upper)
+	table.insert(self.buttons, {params = params, action = action})
+end
+
+function GameManager:createLabel(params, font, uppercase)
+	if uppercase then
+		params[1] = tm.upper(params[1])
+	end
+	table.insert(self.labels, {params = params, font = font})
 end
 
 return GameManager

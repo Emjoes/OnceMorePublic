@@ -77,10 +77,10 @@ Camera.__index = Camera
 
 local function new(x, y, w, h, scale, rotation)
     return setmetatable({
-        x = x or (w or love.graphics.getWidth())/2, y = y or (h or love.graphics.getHeight())/2,
-        mx = x or (w or love.graphics.getWidth())/2, my = y or (h or love.graphics.getHeight())/2,
-        screen_x = x or (w or love.graphics.getWidth())/2, screen_y = y or (h or love.graphics.getHeight())/2,
-        w = w or love.graphics.getWidth(), h = h or love.graphics.getHeight(),
+        x = x or (w or canvas:getWidth())/2, y = y or (h or canvas:getHeight())/2,
+        mx = x or (w or canvas:getWidth())/2, my = y or (h or canvas:getHeight())/2,
+        screen_x = x or (w or canvas:getWidth())/2, screen_y = y or (h or canvas:getHeight())/2,
+        w = w or canvas:getWidth(), h = h or canvas:getHeight(),
         scale = scale or 1,
         rotation = rotation or 0,
         horizontal_shakes = {}, vertical_shakes = {},

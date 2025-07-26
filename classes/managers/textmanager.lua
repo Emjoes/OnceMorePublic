@@ -76,8 +76,8 @@ end
 function TextManager.draw()
     if not TextManager.active or not TextManager.currentText then return end
 
-    local screenWidth = love.graphics.getWidth()
-    local screenHeight = love.graphics.getHeight()
+    local screenWidth = canvas:getWidth()
+    local screenHeight = canvas:getHeight()
 	
 	local offsetY = TextManager.offsetY
 

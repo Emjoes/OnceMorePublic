@@ -208,7 +208,7 @@ function Player:drawAmmo()
 			col = 1
 		end
 
-		local screenW, screenH = love.graphics.getDimensions()
+		local screenW, screenH = canvas:getDimensions()
 
 		local text = string.format("%d/%d", self.weapon.ammo, self.weapon.maxAmmo)
 		local font = love.graphics.getFont()
@@ -245,7 +245,7 @@ function Player:drawCornerText(text, fonts)
 	local textW = font:getWidth(text)
 	local textH = font:getHeight()
 
-	local screenW, screenH = love.graphics.getDimensions()
+	local screenW, screenH = canvas:getDimensions()
 	local padding = 16
 
 	hf.drawOutlineText(

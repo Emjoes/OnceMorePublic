@@ -39,8 +39,9 @@ end
 moonshine.chain = function(w,h,effect)
   -- called as moonshine.chain(effect)'
   if h == nil then
-    effect, w,h = w, love.window.getMode()
+    effect, w,h = w, canvas:getDimensions()
   end
+  
   assert(effect ~= nil, "No effect")
 
   local front, back = love.graphics.newCanvas(w,h), love.graphics.newCanvas(w,h)

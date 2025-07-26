@@ -1,7 +1,7 @@
 return {
 	NAME = "Once More",
-	VERSION = "0.0.1.3",
-	LANGUAGE = "english",
+	VERSION = "0.0.1.4",
+	LANGUAGE = "russian",
 	
 	DEBUG = 0,
 	
@@ -56,4 +56,7 @@ return {
 	},
 	
 	LEVEL_COUNT = 2,
+	
+	BASE_WIDTH = 1536,
+	BASE_HEIGHT = 864,
 }

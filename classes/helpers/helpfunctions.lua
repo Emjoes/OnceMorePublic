@@ -60,7 +60,7 @@ end
 function HelpFunctions.drawGrid(camera, tileSize)
     tileSize = tileSize or 16
 
-    local screenW, screenH = love.graphics.getDimensions()
+    local screenW, screenH = canvas:getDimensions()
     local camX, camY = camera.x, camera.y
 
     local left = camX - screenW

@@ -3,6 +3,7 @@ local moonshine = require "libraries.moonshine"
 local Gamestate = require "libraries.hump.gamestate"
 local Timer = require "libraries.hump.timer"
 local Camera = require "libraries.stalker_x"
+local suit = require "libraries.suit"
 
 local Cursor = require "classes.entities.cursor"
 
@@ -21,6 +22,13 @@ options.load()
 options.reset()
 
 function love.load()
+	canvas = love.graphics.newCanvas(settings.BASE_WIDTH, settings.BASE_HEIGHT)
+	
+	suit.theme.color.normal.fg = {1, 1, 1}
+	suit.theme.color.normal.bg = {0.75, 0.75, 0.75, 0.25}
+	suit.theme.color.hovered.bg = {0.8, 0.4, 0}
+	suit.theme.color.active.bg = {0.55, 0.15, 0}
+	
 	if settings.DEBUG == 0 then
 		settings.START_STATE = "main_menu"
 		settings.GOD_MODE = 0
@@ -109,12 +117,15 @@ function love.load()
 	Gamestate.registerEvents()
 	Gamestate.switch(gamestates[settings.START_STATE], params)
 	
-	local screenW, screenH = love.graphics.getDimensions()
-	canvas = love.graphics.newCanvas(screenW, screenH)
-	
 	originalDraw = love.draw
 
 	love.draw = function()
+		local screenW, screenH = love.graphics.getDimensions()
+		local scale = math.min(screenW / settings.BASE_WIDTH, screenH / settings.BASE_HEIGHT)
+
+		local offsetX = (screenW - settings.BASE_WIDTH * scale) / 2
+		local offsetY = (screenH - settings.BASE_HEIGHT * scale) / 2
+	
 		love.graphics.setCanvas(canvas)
 		love.graphics.clear()
 		
@@ -126,27 +137,83 @@ function love.load()
 			hf.drawGrid(camera)
 		end
 		
-        local prevFont = love.graphics.getFont()
-        love.graphics.setFont(fonts.pixel12)
-        love.graphics.setColor(0.5, 0.5, 0.5, 0.5)
-		
 		if settings.DEBUG == 1 then
+			local prevFont = love.graphics.getFont()
+			love.graphics.setFont(fonts.pixel12)
+			love.graphics.setColor(0.5, 0.5, 0.5, 0.5)
+			
 			love.graphics.print(love.timer.getFPS(), 10, 10)
 		
 			local buildText = "Build " .. settings.VERSION
 			local textWidth = fonts.pixel12:getWidth(buildText)
-			love.graphics.print(buildText, love.graphics.getWidth() - textWidth - 10, 10)
+			love.graphics.print(buildText, canvas:getWidth() - textWidth - 10, 10)
+			
+			love.graphics.setFont(prevFont)
+			love.graphics.setColor(1, 1, 1)
 		end
 		
-        love.graphics.setFont(prevFont)
-        love.graphics.setColor(1, 1, 1)
-		
 		love.graphics.setCanvas()
-		
+
 		love.graphics.setBlendMode("alpha", "premultiplied")
-		love.graphics.draw(canvas)
+		love.graphics.draw(canvas, offsetX, offsetY, 0, scale)
 		love.graphics.setBlendMode("alpha")
     end
+	
+	local function toGameCoords(mx, my)
+		local screenW, screenH = love.graphics.getDimensions()
+		local scale = math.min(screenW / settings.BASE_WIDTH, screenH / settings.BASE_HEIGHT)
+		local offsetX = (screenW - settings.BASE_WIDTH * scale) / 2
+		local offsetY = (screenH - settings.BASE_HEIGHT * scale) / 2
+
+		local gx = (mx - offsetX) / scale
+		local gy = (my - offsetY) / scale
+
+		if gx < 0 then gx = 0 end
+		if gx > settings.BASE_WIDTH  then gx = settings.BASE_WIDTH  end
+		if gy < 0 then gy = 0 end
+		if gy > settings.BASE_HEIGHT then gy = settings.BASE_HEIGHT end
+
+		return gx, gy
+	end
+
+	local _orig_getPosition = love.mouse.getPosition
+	function love.mouse.getPosition()
+		local mx, my = _orig_getPosition()
+		return toGameCoords(mx, my)
+	end
+
+	function love.mouse.getX()
+		local mx, _ = _orig_getPosition()
+		local gx, _ = toGameCoords(mx, 0)
+		return gx
+	end
+
+	function love.mouse.getY()
+		local _, my = _orig_getPosition()
+		local _, gy = toGameCoords(0, my)
+		return gy
+	end
+
+	local _orig_setPosition = love.mouse.setPosition
+	function love.mouse.setPosition(gx, gy)
+		local screenW, screenH = love.graphics.getDimensions()
+		local scale = math.min(screenW / settings.BASE_WIDTH, screenH / settings.BASE_HEIGHT)
+		local offsetX = (screenW - settings.BASE_WIDTH * scale) / 2
+		local offsetY = (screenH - settings.BASE_HEIGHT * scale) / 2
+		local mx = gx * scale + offsetX
+		local my = gy * scale + offsetY
+		return _orig_setPosition(mx, my)
+	end
+
+	function love.mouse.setX(gx)
+		local gy = love.mouse.getY()
+		return love.mouse.setPosition(gx, gy)
+	end
+
+	function love.mouse.setY(gy)
+		local gx = love.mouse.getX()
+		return love.mouse.setPosition(gx, gy)
+	end
 end
 
 function love.update(dt)
