@@ -8,48 +8,58 @@ local settings = require "config.settings"
 local ui = GameManager:new("ui")
 
 function ui:load()
-	self:setNextState("level_01_01")
 	self:setMusicContinue(false)
 	self:setIdentity("main_menu")
 end
 
 function ui:script()
 	self:setDayTime(false)
-	self:setFadeOnLeave(true, 0.2, 1)
 	
 	self:createLayout()
 	
-	local buttons = {}
 	local savedLevel = sm:get("level")
-
+	
+	local buttons, ind
 	if savedLevel ~= 1 then
-		table.insert(buttons, {
+		buttons = {{}, {}, {}, {}}
+		ind = 1
+		
+		table.insert(buttons[1], {
 			label = self:getGlobal("continue"),
 			action = function()
+				self:setFadeOnLeave(true, 0.2, 1)
 				self:reloadAllStates() 
 				self:setNextState("level_" .. string.format("%02d", savedLevel) .. "_01")
 				self:switchToNextState()
 			end
 		})
+	else 
+		buttons = {{}, {}, {}}
+		ind = 0
 	end
 	
-    table.insert(buttons, {
+    table.insert(buttons[ind + 1], {
 		label = self:getGlobal("new_game"),
 		action = function()
+			self:setFadeOnLeave(true, 0.2, 1)
 			sm:set("level", 1)
 			self:reloadAllStates() 
+			self:setNextState("level_01_01")
 			self:switchToNextState()
 		end
 	})
 	
-	table.insert(buttons, {
+	table.insert(buttons[ind + 2], {
 		label = self:getGlobal("options"),
 		action = function()
-			print("Options not implemented")
+			self:setFadeOnLeave(true, 0.2, 0.1)
+			self:setMusicContinue(true)
+			self:setNextState("options_menu")
+			self:switchToNextState()
 		end
 	})
 	
-	table.insert(buttons, {
+	table.insert(buttons[ind + 3], {
 		label = self:getGlobal("exit"),
 		action = function()
 			self:setGlobalTimer(function(wait)
@@ -60,7 +70,7 @@ function ui:script()
 		end
 	})
 	
-    self:setButtons(buttons, love.graphics.getWidth() / 2, love.graphics.getHeight() / 2 + 120)
+    self:addButtons(buttons, love.graphics.getWidth() / 2, love.graphics.getHeight() / 2 + 160)
 	
 	self:setCaption(string.upper(settings.NAME), love.graphics.getWidth() / 2, 240)
 end

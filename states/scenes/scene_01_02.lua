@@ -7,7 +7,7 @@ local settings = require "config.settings"
 local scene = GameManager:new("scene")
 
 function scene:load()
-	self:setNextState("scene_02_03")
+	self:setNextState("scene_01_03")
 	self:setContinueSkipping(true)
 end
 
@@ -60,7 +60,7 @@ function scene:script()
 	self:createEntity(BIKE_SHADOW_02, 9, 3)
 	self:createEntity(BIKE_SHADOW_03, 9, 3)
 	
-	Timer.script(function(wait)
+	self:setGlobalTimer(function(wait)
 		wait(2)
 		
 		self:createText("scene_02_02_01", wait)

@@ -68,6 +68,8 @@ end
 function GameManager:defaultEnter(old_state, params)
 	am:stop("assets/sfx/musics/levels/complete.wav")
 
+	self.params = params
+	
 	if params.fade then
 		self.isStartFading = true
 		self.isStartWaiting = true
@@ -81,7 +83,6 @@ function GameManager:defaultEnter(old_state, params)
 			params.fadeTime = nil
 			params.fadeWait = nil
 			
-			self.params = params
 			if type(self.load) == "function" then
 				self:load()
 			end
@@ -100,7 +101,6 @@ function GameManager:defaultEnter(old_state, params)
 		return
 	end
 
-	self.params = params
 	self:script()
 	
 	if self.state == "level" then
@@ -292,13 +292,18 @@ function GameManager:defaultMousepressed(x, y, button)
 		elseif self.state == "scene" then
 			tm.mousepressed(x, y, button)
 		elseif self.state == "ui" then
-			if button == 1 and self.buttons and not self.globalTimer then
-				for i, buttonObj in ipairs(self.buttons) do
-					local bx, by, bw, bh = buttonObj.x, buttonObj.y, buttonObj.w, buttonObj.h
-					if x >= bx and x <= bx + bw and y >= by and y <= by + bh then
-						self.selected = i
-						buttonObj.action()
-						break
+			if button == 1 and self.buttonGroups and not self.globalTimer then
+				local buttons = self.buttonGroups[self.activeGroup]
+				
+				for i = 1, #buttons do
+					for j = 1, #buttons[i] do
+						local buttonObj = buttons[i][j]
+						local bx, by, bw, bh = buttonObj.x, buttonObj.y, buttonObj.w, buttonObj.h
+						if x >= bx and x <= bx + bw and y >= by and y <= by + bh then
+							self.selected = {i, j}
+							buttonObj.action()
+							break
+						end
 					end
 				end
 			end
@@ -318,8 +323,10 @@ function GameManager:defaultKeypressed(key)
 	if not self.isStartWaiting then
 		if key == "escape" and not self.leaving and self.identity ~= "main_menu" then
 			self:setLevelComplete(false)
+			self:setMusicContinue(self.identity == "options_menu")
 			self:setNextState("main_menu")
-			self:switchToNextState(true)
+			self:setFadeOnLeave(true, 0.2, 0.1)
+			self:switchToNextState()
 		end
 		
 		if self.state == "level" and not self.startName then
@@ -346,13 +353,40 @@ function GameManager:defaultKeypressed(key)
 				end
 			end
 		elseif self.state == "ui" then
-			if not self.globalTimer then
+			if not self.globalTimer and self.buttonGroups then
+				local buttons = self.buttonGroups[self.activeGroup]
+				local button = buttons[self.selected[1]][self.selected[2]]
+				
 				if key == options.controls.up then
-					self.selected = (self.selected - 2) % #self.buttons + 1
+					if button.activeGroup and button.activeGroup.up then
+						self.activeGroup = button.activeGroup.up
+						self.selected = {1, 1}
+					else
+						self.selected[1] = (self.selected[1] - 2) % #buttons + 1
+					end
 				elseif key == options.controls.down then
-					self.selected = self.selected % #self.buttons + 1
+					if button.activeGroup and button.activeGroup.down then
+						self.activeGroup = button.activeGroup.down
+						self.selected = {1, 1}
+					else
+						self.selected[1] = self.selected[1] % #buttons + 1
+					end
+				elseif key == options.controls.left then
+					if button.activeGroup and button.activeGroup.left then
+						self.activeGroup = button.activeGroup.left
+						self.selected = {1, 1}
+					else
+						self.selected[2] = (self.selected[2] - 2) % #buttons[1] + 1
+					end
+				elseif key == options.controls.right then
+					if button.activeGroup and button.activeGroup.right then
+						self.activeGroup = button.activeGroup.right
+						self.selected = {1, 1}
+					else
+						self.selected[2] = self.selected[2] % #buttons[1] + 1
+					end
 				elseif key == options.controls.confirm then
-					local button = self.buttons[self.selected]
+					local button = buttons[self.selected[1]][self.selected[2]]
 					button.action()
 				end
 			end
@@ -369,6 +403,8 @@ function GameManager:defaultKeyreleased(key)
 end
 
 function GameManager:defaultLeave()
+	self:cancelGlobalTimer()
+
 	for _, layer in ipairs(self.downLayers) do
 		layer:destroy()
 	end
@@ -424,6 +460,8 @@ function GameManager:defaultLeave()
 	
 	Timer.clear()
 	tm.clear()
+	
+	self.buttonGroups = nil
 	
 	self:reset()
 end
@@ -502,7 +540,6 @@ function GameManager:buildPathMap(wallMap)
         end
     end
 end
-
 
 function GameManager:tk(coord)
     return string.format("%d_%d", coord[1], coord[2])
@@ -930,7 +967,7 @@ function GameManager:switchToNextState(skipped)
 	if skipped then
 		self.fadeOnLeave = true
 		self.fadeOnLeaveTime = 0.2
-		self.fadeOnLeaveWait = 0
+		self.fadeOnLeaveWait = 0.1
 		
 		local current = self
 		while current.nextState and current.nextState.state == "scene" and current.nextState.continueSkipping do
@@ -1293,37 +1330,58 @@ function GameManager:skipSceneEnd(wait)
 	self.skippingScene = false
 end
 
-function GameManager:setButtons(buttons, x, y)
-	self.buttons = buttons
-	self.selected = 1
-	self.buttonsPos = {x = x, y = y}
+function GameManager:addButtons(buttons, x, y, paddingX, paddingY, spacingX, spacingY, background)
+	paddingX = paddingX or 15
+	paddingY = paddingY or 15
+	
+	spacingX = spacingX or 10
+	spacingY = spacingY or 10
+	
+	background = background or false
 
-	local font = love.graphics.getFont()
-	local paddingX = 10
-	local paddingY = 10
-	local spacing = 30
+    local font = love.graphics.getFont()
+    local buttonW, buttonH = 0, font:getHeight()
+	
+    for i = 1, #buttons do
+		for j = 1, #buttons[i] do
+			local w = font:getWidth(buttons[i][j].label)
+			if w > buttonW then 
+				buttonW = w 
+			end
+		end
+    end
+	
+    local bw = buttonW + paddingX * 2
+    local bh = buttonH + paddingY * 2
+	local totalW = #buttons[1] * bw + (#buttons[1] - 1) * spacingX
+    local totalH = #buttons * bh + (#buttons - 1) * spacingY
 
-	local maxTextWidth = 0
-	local textHeight = font:getHeight()
-
-	for _, button in ipairs(buttons) do
-		local text = button.label
-		local textWidth = font:getWidth(text)
-		if textWidth > maxTextWidth then
-			maxTextWidth = textWidth
+    for i = 1, #buttons do
+		for j = 1, #buttons[i] do
+			buttons[i][j].x = x - totalW / 2 + (j - 1) * (bw + spacingX)
+			buttons[i][j].y = y - totalH / 2 + (i - 1) * (bh + spacingY)
+			buttons[i][j].w = bw
+			buttons[i][j].h = bh
+			buttons[i][j].px = paddingX
+			buttons[i][j].py = paddingY
+			buttons[i][j].bg = background
 		end
 	end
-
-	local buttonWidth = maxTextWidth + paddingX * 2
-	local buttonHeight = textHeight
-	local totalHeight = (buttonHeight + spacing) * #self.buttons - spacing
-
-	for i, button in ipairs(buttons) do
-		button.x = x - buttonWidth / 2
-		button.y = y + (i - 1) * (buttonHeight + spacing) - totalHeight / 2 - paddingY
-		button.w = buttonWidth
-		button.h = buttonHeight + paddingY * 2
+	
+	if not self.buttonGroups then
+		self.buttonGroups = {}
+		self.selected = {1, 1}
+		self.activeGroup = 1  
 	end
+
+    table.insert(self.buttonGroups, buttons)
+end
+
+function GameManager:setActiveGroup(idx)
+    if not self.buttonGroups or idx < 1 or idx > #self.buttonGroups then return end
+	
+    self.activeGroup = idx
+    self.selected = {1, 1}
 end
 
 function GameManager:setCaption(caption, x, y)
@@ -1332,28 +1390,49 @@ function GameManager:setCaption(caption, x, y)
 end
 
 function GameManager:drawButtons()
-	if self.buttons then
-		local buttonCount = #self.buttons
-		local buttonHeight = love.graphics.getFont():getHeight()
-		local spacing = 30
-		local totalHeight = buttonCount * (buttonHeight + spacing) - spacing
-		local startY = self.buttonsPos.y - totalHeight / 2
+	if not self.buttonGroups then return end
+	
+    for k = 1, #self.buttonGroups do
+		local buttons = self.buttonGroups[k]
+		for i = 1, #buttons do
+			for j = 1, #buttons[i] do
+				local btn = buttons[i][j]
+				local color = (i == self.selected[1] and j == self.selected[2] and k == self.activeGroup) and {1, 1, 0} or {1, 1, 1}
+				
+				if btn.bg then
+					love.graphics.setColor(0.5, 0.5, 0.5, 1)
+					love.graphics.rectangle( "fill", btn.x, btn.y, btn.w, btn.h)
+				end
 
-		for i, button in ipairs(self.buttons) do
-			local color = (i == self.selected) and {1, 1, 0} or {1, 1, 1}
-			love.graphics.setColor(color)
-
-			local textWidth = love.graphics.getFont():getWidth(button.label)
-			love.graphics.printf(
-				button.label,
-				self.buttonsPos.x - love.graphics.getWidth() / 2,
-				startY + (i - 1) * (buttonHeight + spacing),
-				love.graphics.getWidth(),
-				"center"
-			)
+				love.graphics.setColor(color)
+				love.graphics.printf(btn.label, btn.x, btn.y + btn.py, btn.w, "center")
+			end
 		end
+    end
 
-		love.graphics.setColor(1, 1, 1)
+    love.graphics.setColor(1, 1, 1)
+end
+
+function GameManager:updateSelectedButton()
+	if not self.buttonGroups or self.globalTimer then return end
+
+	local mx, my = love.mouse.getPosition()
+	
+	for k = 1, #self.buttonGroups do
+		local buttons = self.buttonGroups[k]
+		for i = 1, #buttons do
+			for j = 1, #buttons[i] do
+				local button = buttons[i][j]
+				if button.x and button.y and button.w and button.h then
+					if mx >= button.x and mx <= button.x + button.w and
+					   my >= button.y and my <= button.y + button.h then
+						self.selected = {i, j}
+						self.activeGroup = k
+						return
+					end
+				end
+			end
+		end
 	end
 end
 
@@ -1388,22 +1467,6 @@ function GameManager:reloadAllStates()
 		state:reload()
 		state:cancelGlobalTimer()
 		state:setState(state.startState)
-	end
-end
-
-function GameManager:updateSelectedButton()
-	if not self.buttons then return end
-
-	local mx, my = love.mouse.getPosition()
-
-	for i, button in ipairs(self.buttons) do
-		if button.x and button.y and button.w and button.h then
-			if mx >= button.x and mx <= button.x + button.w and
-			   my >= button.y and my <= button.y + button.h then
-				self.selected = i
-				return
-			end
-		end
 	end
 end
 

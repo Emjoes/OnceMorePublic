@@ -9,7 +9,7 @@ options.load()
 local level = GameManager:new("level")
 
 function level:load()
-	self:setNextState("scene_02_01")
+	self:setNextState("scene_01_01")
 	self:setMusicContinue(false)
 end
 

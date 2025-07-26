@@ -32,10 +32,7 @@ function love.load()
 
 	gamestates = {
 		main_menu = require "states.uis.main_menu",
-		
-		scene_02_01 = require "states.scenes.scene_02_01",
-		scene_02_02 = require "states.scenes.scene_02_02",
-		scene_02_03 = require "states.scenes.scene_02_03",
+		options_menu = require "states.uis.options_menu",
 		
 		scene_restart = require "states.scenes.scene_restart",
 		scene_complete = require "states.scenes.scene_complete",
@@ -43,6 +40,11 @@ function love.load()
 		
 		level_01_01 = require "states.levels.level_01_01",
 		level_01_02 = require "states.levels.level_01_02",
+		
+		scene_01_01 = require "states.scenes.scene_01_01",
+		scene_01_02 = require "states.scenes.scene_01_02",
+		scene_01_03 = require "states.scenes.scene_01_03",
+		
 		level_02_01 = require "states.levels.level_02_01",
 	}
 

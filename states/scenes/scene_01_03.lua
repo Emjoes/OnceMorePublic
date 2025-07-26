@@ -7,11 +7,12 @@ local settings = require "config.settings"
 local scene = GameManager:new("scene")
 
 function scene:load()
-	self:setNextState("scene_02_02")
+	self:setNextState("level_02_01")
+	self:setContinueSkipping(true)
+	self:setMusicContinue(false)
 end
 
 function scene:script()
-	self:setFadeOnLeave(true, 1, 0.25)
 	self:setDayTime(false)
 	
 	self:createLayout()
@@ -19,99 +20,60 @@ function scene:script()
 	self:attachLines(0)
 
 	BIKE_01 = { "bike_01", { 
-		{ 1, 1, 4, 4 }, 
-		{ 1, 5, 4, 4 },
-	}, 0.75, 0.075 }
-	RIDER_01 = { "rider_01", { 
-		{ 5, 1, 4, 4 },
-	} }
-	RIDER_04 = { "rider_04", { 
-		{ 1, 9, 4, 4 },
-	}, 0.75, 0, 0, 8 }
-	BIKE_RIDER_01 = { BIKE_01, RIDER_04, RIDER_01 }
-	
+		{ 1, 1, 4, 4 },
+	}, 0.75 }
 	BIKE_02 = { "bike_02", { 
 		{ 1, 1, 4, 4 }, 
-		{ 1, 5, 4, 4 },
-	}, 0.75, 0.075 }
-	RIDER_02 = { "rider_02", { 
-		{ 5, 5, 4, 4 },
-	} }
-	BIKE_RIDER_02 = { BIKE_02, RIDER_02 }
-	
+	}, 0.75 }
 	BIKE_03 = { "bike_03", { 
 		{ 1, 1, 4, 4 }, 
-		{ 1, 5, 4, 4 },
-	}, 0.75, 0.075 }
+	}, 0.75 }
+	
+	RIDER_01 = { "rider_01", { 
+		{ 5, 33, 4, 4 },
+	}, 0.75 }
+	RIDER_02 = { "rider_02", { 
+		{ 9, 33, 4, 4 },
+	}, 0.75 }
 	RIDER_03 = { "rider_03", { 
-		{ 5, 9, 4, 4 },
-	} }
+		{ 13, 33, 4, 4 },
+	}, 0.75 }
+	RIDER_04 = { "rider_04", { 
+		{ 1, 37, 4, 4 },
+	}, 0.75 }
 	RIDER_05 = { "rider_05", { 
-		{ 1, 13, 4, 4 },
-	}, 0.75, 0, 0, 8 }
-	BIKE_RIDER_03 = { BIKE_03, RIDER_05, RIDER_03 }
+		{ 5, 37, 4, 4 },
+	}, 0.75 }
 	
 	TRUCK = { "truck", {
-		{ 9, 1, 9, 4 },
-		{ 9, 5, 9, 4 },
-		{ 9, 9, 9, 4 },
-	}, 0.75, 0.04 }
+		{ 9, 25, 9, 4 },
+	}, 0.75 }
 	
 	CAR = { "car", {
-		{ 9, 13, 9, 4 },
-		{ 9, 17, 9, 4 },
-		{ 9, 21, 9, 4 },
-	}, 0.75, 0.04 }
+		{ 9, 29, 9, 4 },
+	}, 0.75 }
 	
-	self:createEntity(BIKE_RIDER_01, 9, 4)
-	self:startShakeEntity(BIKE_RIDER_01, "y", 0.03, 0.25)
+	self:createEntity(RIDER_01, 3, 4, 150)
+	self:createEntity(RIDER_04, 2.25, 6, 165)
+	self:createEntity(RIDER_02, 2, 8, 180)
+	self:createEntity(RIDER_05, 2.25, 10, 195)
+	self:createEntity(RIDER_03, 3, 12, 210)
 	
-	self:createEntity(BIKE_RIDER_02, 9, 8)
-	self:startShakeEntity(BIKE_RIDER_02, "y", 0.03, 0.25)
+	self:createEntity(BIKE_01, 1.5, 4, 55)
+	self:createEntity(BIKE_02, 0.8, 8, 80)
+	self:createEntity(BIKE_03, 1, 12, -55)
 	
-	self:createEntity(BIKE_RIDER_03, 9, 12)
-	self:startShakeEntity(BIKE_RIDER_03, "y", 0.03, 0.25)
+	self:createEntity(TRUCK, 9.25, 7, -10)
+	self:createEntity(CAR, 9.25, 12, 40)
 	
-	self:createEntity(TRUCK, -2.5, 8)
-	self:startShakeEntity(TRUCK, "y", 0.03, 0.25)
-	
-	self:createEntity(CAR, -2, 12)
-	self:startShakeEntity(CAR, "y", 0.03, 0.25)
-	
-	Timer.script(function(wait)
-		wait(3.25)
+	self:setGlobalTimer(function(wait)
+		wait(1)
 		
-		self:moveEntity(BIKE_RIDER_02, 5, 8, 1, "out-back")
-		self:playSound("entities/bike_start")
-		wait(1.75)
-		self:moveEntity(BIKE_RIDER_01, 6, 4, 1, "out-back")
-		self:playSound("entities/bike_start")
-		wait(1.75)
-		self:moveEntity(BIKE_RIDER_03, 6, 12, 1, "out-back")
-		self:playSound("entities/bike_start")
-		wait(3)
-	
-		self:createText("scene_02_01_01", wait)
+		self:createText("scene_02_03_01", wait)
 		
 		wait(1)
 		
-		self:moveEntity(BIKE_RIDER_01, 10, 4, 1, "in-quad")
-		self:moveEntity(BIKE_RIDER_02, 9, 8, 1, "in-quad")
-		self:moveEntity(BIKE_RIDER_03, 10, 12, 1, "in-quad")
-		
-		Timer.tween(3, self, {tileOffsetRowVel = 0.04}, "in-quad")
-		
-		wait(3)
-		
-		Timer.tween(3, self, {tileOffsetRowVel = 0.005}, "out-quad")
-		wait(1.75)
-		self:moveEntity(TRUCK, 4.5, 8, 2, "out-quad")
-		self:moveEntity(CAR, 5, 12, 2, "out-quad")
-		
-		wait(3)
-		
-		self:lockCamera(3, 8, 1.5)
-		self:zoomCamera(settings.ZOOM * 1.5, 1.5)
+		self:fadeCamera("in", 3, wait)
 		
 		wait(0.5)
 		
@@ -149,14 +111,6 @@ function scene:createLayout()
 	self:setSpriteSet("assets/gfx/imgs/scenes/scene_02_spriteset.png")
 	
 	self:setTileOffset(-2, 1)
-	
-	self.tileOffsetRowVel = 0.008
-	Timer.every(0.001, function()
-		self:setTileOffset(self.tileOffsetRow + self.tileOffsetRowVel, 1)
-		if self.tileOffsetRow >= -1 then
-			self:setTileOffset(self.tileOffsetRow - 1, 1)
-		end
-	end)
 
     NAN = {0, 0}
 

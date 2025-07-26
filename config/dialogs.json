@@ -2,52 +2,61 @@
   "russian": {
     "meta": {
       "characters": {
+        "alex":      { "name": "Алекс",    "color": "#FFD700" },
+		
+        "derrick":   { "name": "Деррек",   "color": "#66FF66" },
         "riley":     { "name": "Райли",    "color": "#FF66CC" },
         "tony":      { "name": "Тони",     "color": "#FF3333" },
-        "victor":    { "name": "Виктор",   "color": "#666666" },
-        "derrick":   { "name": "Деррек",   "color": "#66FF66" },
         "ethan":     { "name": "Итан",     "color": "#6699FF" },
+        "victor":    { "name": "Виктор",   "color": "#666666" },
+		
         "soldier":   { "name": "Солдат",   "color": "#228B22" },
         "scientist": { "name": "Учёный",   "color": "#CCCCFF" },
-		"alex":      { "name": "Алекс",    "color": "#FFD700" },
-		"bandit":    { "name": "Бандит",   "color": "#FFFFFF" }
+		
+        "bandit":    { "name": "Бандит",   "color": "#FFFFFF" }
       },
-	  "globals": {
-		"continue": "Продолжить",
-	    "new_game": "Новая игра",
-		"options": "Настройки",
-		"exit": "Выйти",
+      "globals": {
+        "continue":            "Продолжить",
+        "new_game":            "Новая игра",
+        "options":             "Настройки",
+        "exit":                "Выйти",
 		
-		"big_level_completed": "Уровень\nпройден",
-		"big_end": "Конец",
+		"game":                "Игра",
+		"video":               "Графика",
+		"audio":               "Аудио",
+		"controls":            "Управление",
+		"back":                "Назад",          
 		
-		"any_key": "Нажмите любую клавишу, чтобы начать",
-		"stage_completed": "Этап пройден",
-		"level_completed": "Уровень пройден",
-		"restart": "Нажмите %s для перезапуска",
+        "big_level_completed": "Уровень\nпройден",
+        "big_end":             "Конец",
 		
-		"level_01": "Дом, милый дом",
-		"level_02": "Только в каске",
-	  }
+        "any_key":             "Нажмите любую клавишу, чтобы начать",
+        "stage_completed":     "Этап пройден",
+        "level_completed":     "Уровень пройден",
+        "restart":             "Нажмите %s для перезапуска",
+		
+        "level_01":            "Дом, милый дом",
+        "level_02":            "Только в каске"
+      }
     },
-	"level_01_01_01": [
+    "level_01_01_01": [
       { "text": "Уф... голова кружится...", "char": "alex" },
       { "text": "Как-то... резко стало плохо...", "char": "alex" },
       { "text": "Наверное, просто устала. Поспать бы... хоть пару часов...", "char": "alex" }
     ],
-	"level_01_01_02": [
+    "level_01_01_02": [
       { "text": "Что... произошло?", "char": "alex" },
       { "text": "Я... умерла... или...", "char": "alex" }
     ],
-	"level_01_01_03": [
+    "level_01_01_03": [
       { "text": "О боже! Как это возможно?!", "char": "alex" },
       { "text": "Господи... Соберись, Алекс! Где мой пистолет?", "char": "alex" }
     ],
-	"level_01_02_01": [
-	  { "text": "Что-то они там копаются слишком долго...", "char": "bandit" }
+    "level_01_02_01": [
+      { "text": "Что-то они там копаются слишком долго...", "char": "bandit" }
     ],
-	"level_01_02_02": [
-	  { "text": "Ладно, парни. Пойдём глянем, в чём там дело!", "char": "bandit" }
+    "level_01_02_02": [
+      { "text": "Ладно, парни. Пойдём глянем, в чём там дело!", "char": "bandit" }
     ],
     "scene_02_01_01": [
       { "text": "Эй, босс! Я так и не поняла, зачем мы едем\nна этих развалюхах, если у нас есть свои байки?", "char": "riley", "camera": [6.5, 12] },
@@ -65,7 +74,7 @@
       { "text": "Содержимое строго засекречено. В любом случае\nвам лучше и не знать для вашего же блага.", "char": "scientist" },
       { "text": "Ого! Неужели все настолько серьезно?", "char": "soldier" },
       { "text": "Поверьте, это перевернет наше видение мира.\nНужно лишь довести дело до конца.", "char": "scientist" },
-	  { "text": "Ну, если вы так говорите, то не...", "char": "soldier" }
+      { "text": "Ну, если вы так говорите, то не...", "char": "soldier" }
     ],
     "scene_02_02_02": [
       { "text": "Что это было?! Дорога должна быть перекрыта!", "char": "scientist" },
@@ -75,7 +84,7 @@
     "scene_02_02_03": [
       { "text": "О БОЖЕ!!!", "char": "scientist" },
       { "text": "Сидите тихо, профессор. И не рыпайтесь.\nМои ребята стреляют без предупреждения.", "char": "victor" },
-	  { "text": "Я... я спокоен! Не стреляйте! Я просто учёный!", "char": "scientist" }
+      { "text": "Я... я спокоен! Не стреляйте! Я просто учёный!", "char": "scientist" }
     ],
     "scene_02_03_01": [
       { "text": "Так. Слушайте внимательно — вот что делаем.", "char": "victor" },
@@ -87,6 +96,105 @@
       { "text": "Грузим его в машину.\nПовезло, что жив остался. Может пригодиться.", "char": "victor" },
       { "text": "О, я его быстро раскручу.\nОн всё расскажет, только дай время.", "char": "derrick" },
       { "text": "Ладно, хватит болтать. За работу!", "char": "victor" }
+    ]
+  },
+  "english": {
+    "meta": {
+      "characters": {
+        "alex":      { "name": "Alex",     "color": "#FFD700" },
+		
+        "derrick":   { "name": "Derrick",  "color": "#66FF66" },
+        "riley":     { "name": "Riley",    "color": "#FF66CC" },
+        "tony":      { "name": "Tony",     "color": "#FF3333" },
+        "ethan":     { "name": "Ethan",    "color": "#6699FF" },
+        "victor":    { "name": "Victor",   "color": "#666666" },
+		
+        "soldier":   { "name": "Soldier",  "color": "#228B22" },
+        "scientist": { "name": "Scientist","color": "#CCCCFF" },
+		
+        "bandit":    { "name": "Bandit",   "color": "#FFFFFF" }
+      },
+      "globals": {
+        "continue":            "Continue",
+        "new_game":            "New Game",
+        "options":             "Options",
+        "exit":                "Exit",
+		
+		"game":                "Game",
+		"video":               "Video",
+		"audio":               "Audio",
+		"controls":            "Controls",
+		"back":                "Back", 
+		
+        "big_level_completed": "Level\nCompleted",
+        "big_end":             "The End",
+		
+        "any_key":             "Press any key to start",
+        "stage_completed":     "Stage Completed",
+        "level_completed":     "Level Completed",
+        "restart":             "Press %s to restart",
+		
+        "level_01":            "Home, Sweet Home",
+        "level_02":            "Hard Hat Zone"
+      }
+    },
+    "level_01_01_01": [
+      { "text": "Ugh... my head is spinning...", "char": "alex" },
+      { "text": "Somehow... I suddenly felt sick...", "char": "alex" },
+      { "text": "I must be tired. Wish I could sleep... at least a couple hours...", "char": "alex" }
+    ],
+    "level_01_01_02": [
+      { "text": "What... happened?", "char": "alex" },
+      { "text": "Am I... dead... or what?", "char": "alex" }
+    ],
+    "level_01_01_03": [
+      { "text": "Oh my God! How is this possible?!", "char": "alex" },
+      { "text": "Come on, Alex! Where’s my pistol?", "char": "alex" }
+    ],
+    "level_01_02_01": [
+      { "text": "They’ve been digging for way too long...", "char": "bandit" }
+    ],
+    "level_01_02_02": [
+      { "text": "Alright guys, let’s go see what’s up!", "char": "bandit" }
+    ],
+    "scene_02_01_01": [
+      { "text": "Hey boss! I still don’t get why we’re riding\nthese wrecks when we have our own bikes?", "char": "riley",    "camera": [6.5, 12] },
+      { "text": "God, Riley, do I have to repeat the plan twenty times\nfor you to remember it?", "char": "tony", "camera": [5, 12] },
+      { "text": "Oh, Tony’s at it again!\nSure you understood any of it yourself!", "char": "riley", "camera": [6.5, 12] },
+      { "text": "Shut up! Those bikes are headed for scrap,\nDerrick grabbed whatever he could.", "char": "victor", "camera": [4.5, 8] },
+      { "text": "Excuse us, Your Highness,\ncomfort wasn’t promised! Haha!", "char": "derrick", "camera": [5, 4] },
+      { "text": "...", "char": "riley", "camera": [6.5, 12] },
+      { "text": "But father... we should have seen them by now, right?", "char": "ethan", "camera": [6.5, 4] },
+      { "text": "They’re in a hurry. Don’t want to lose the cargo.", "char": "victor", "camera": [4.5, 8] },
+      { "text": "They won’t get far. We’re on their tail.", "char": "victor", "camera": [4.5, 8] }
+    ],
+    "scene_02_02_01": [
+      { "text": "So, professor? What’s in the case?\nTruth serum? Or a zombie virus?", "char": "soldier" },
+      { "text": "Contents are classified. Better if you never know, for your own good.", "char": "scientist" },
+      { "text": "Wow! Is this really that serious?", "char": "soldier" },
+      { "text": "Trust me, this will change how we see the world.\nWe just need to see it through.", "char": "scientist" },
+      { "text": "Well, if you say so...", "char": "soldier" }
+    ],
+    "scene_02_02_02": [
+      { "text": "What was that?! The road should be blocked!", "char": "scientist" },
+      { "text": "...", "char": "soldier" },
+      { "text": "GET DOWN!!!", "char": "soldier" }
+    ],
+    "scene_02_02_03": [
+      { "text": "OH GOD!!!", "char": "scientist" },
+      { "text": "Sit still, professor. And don’t move.\nMy men shoot without warning.", "char": "victor" },
+      { "text": "I... I’m calm! Don’t shoot! I’m just a scientist!", "char": "scientist" }
+    ],
+    "scene_02_03_01": [
+      { "text": "Alright. Listen closely—here’s the plan.", "char": "victor" },
+      { "text": "We’ll move whatever fits from the truck into that car.\nRiley and Ethan will ride it to the base.", "char": "victor" },
+      { "text": "The rest of us will ditch the bikes and\nsend a false‑trail team after the truck.", "char": "victor" },
+      { "text": "They’ll chase an empty rig\nand find nothing but air.", "char": "victor" },
+      { "text": "Clever. I like it.", "char": "tony" },
+      { "text": "And what about this glasses guy?", "char": "derrick" },
+      { "text": "We’ll load him into the car.\nLucky he’s alive. May come in handy.", "char": "victor" },
+      { "text": "Oh, I’ll break him fast.\nHe’ll talk in no time.", "char": "derrick" },
+      { "text": "Enough talk. Let’s move!", "char": "victor" }
     ]
   }
 }
