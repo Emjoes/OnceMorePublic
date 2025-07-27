@@ -1090,7 +1090,7 @@ function GameManager:setFadeOnLeave(fade, t, wait)
 end
 
 function GameManager:createText(sceneName, wait)
-	tm.load(sceneName, self.params.lang, self)
+	tm.load(sceneName, self)
 	if wait then
 		self:waitText(wait)
 	end

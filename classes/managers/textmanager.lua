@@ -26,7 +26,9 @@ TextManager.lastCameraIndex = -1
 TextManager.buttonSkipped = false
 TextManager.characters = {}
 
-function TextManager.load(sceneName, lang, gamemanager)
+function TextManager.load(sceneName, gamemanager)
+	local lang = options.game.language
+
     local data = love.filesystem.read("config/dialogs.json")
     local parsed = json.decode(data)
 
