@@ -45,7 +45,7 @@ return function(core, info, ...)
 
 	return {
 		id = opt.id,
-		hit = core:mouseReleasedOn(opt.id),
+		hit = core:mouseReleasedOn(opt.id, true),
 		changed = value_changed,
 		hovered = core:isHovered(opt.id),
 		entered = core:isHovered(opt.id) and not core:wasHovered(opt.id),

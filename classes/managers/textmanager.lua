@@ -2,6 +2,7 @@ local utf8 = require "utf8"
 local json = require "libraries.dkjson"
 
 local settings = require "config.settings"
+local options = require "config.options"
 
 local TextManager = {}
 TextManager.__index = TextManager
@@ -204,7 +205,7 @@ function TextManager:getGlobal(name)
     if not self.globals then
         local data = love.filesystem.read("config/dialogs.json")
         local parsed = json.decode(data)
-        local lang = settings.LANGUAGE or "english"
+        local lang = options.game.language
         self.globals = parsed[lang].meta.globals
     end
 
@@ -212,7 +213,7 @@ function TextManager:getGlobal(name)
 end
 
 function TextManager.upper(str)
-	local lang = settings.LANGUAGE or "english"
+	local lang = options.game.language
 	
     if lang == "russian" then
         local map = {

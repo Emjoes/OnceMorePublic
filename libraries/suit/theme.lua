@@ -91,9 +91,9 @@ function theme.Slider(fraction, opt, x,y,w,h)
 		xb, yb, wb, hb = x,y, w*fraction, h
 	end
 
-	local c = theme.getColorForState(opt)
-	theme.drawBox(x,y,w,h, c, opt.cornerRadius)
-	theme.drawBox(xb,yb,wb,hb, {bg=c.fg}, opt.cornerRadius)
+	local c = theme.color.normal
+	theme.drawBox(x,y,w,h, c, 8)
+	theme.drawBox(xb,yb,wb,hb, {bg=c.fg}, 8)
 
 	if opt.state ~= nil and opt.state ~= "normal" then
 		love.graphics.setColor((opt.color and opt.color.active or {}).fg or theme.color.active.fg)

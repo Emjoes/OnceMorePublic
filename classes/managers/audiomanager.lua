@@ -48,7 +48,7 @@ function AudioManager:play(path, loop)
         s:setLooping(loop or false)
         s:play()
 
-        soundInstances[#soundInstances + 1] = s
+        soundInstances[#soundInstances + 1] = {s, path}
     elseif atype == "music" then
         source:setVolume(self:calculateVolume(atype))
         if not source:isPlaying() then
@@ -84,9 +84,20 @@ end
 
 function AudioManager:stopAllSounds()
     for i, s in ipairs(soundInstances) do
-        s:stop()
+        s[1]:stop()
     end
     soundInstances = {}
+end
+
+function AudioManager:isPlayingSound(path)
+	function AudioManager:isPlayingSound(path)
+		for _, s in ipairs(soundInstances) do
+			if s[2] == path and s[1]:isPlaying() then
+				return true
+			end
+		end
+		return false
+	end
 end
 
 return AudioManager

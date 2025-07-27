@@ -19,11 +19,11 @@ local camera, cursor, player, fonts, gamestates
 sm:load()
 
 options.load()
-options.reset()
 
 function love.load()
 	canvas = love.graphics.newCanvas(settings.BASE_WIDTH, settings.BASE_HEIGHT)
 	
+	suit.theme.cornerRadius = 15
 	suit.theme.color.normal.fg = {1, 1, 1}
 	suit.theme.color.normal.bg = {0.75, 0.75, 0.75, 0.25}
 	suit.theme.color.hovered.bg = {0.8, 0.4, 0}
@@ -103,8 +103,7 @@ function love.load()
 		world = world, 
 		cursor = cursor,
 		gamestates = gamestates,
-		fonts = fonts,
-		lang = settings.LANGUAGE
+		fonts = fonts
 	}
 	
 	for _, state in pairs(gamestates) do

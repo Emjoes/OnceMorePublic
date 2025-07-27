@@ -115,8 +115,8 @@ function suit:registerHitbox(id, x,y,w,h)
 	end)
 end
 
-function suit:mouseReleasedOn(id)
-	if not self.mouse_button_down and self:isActive(id) and self:isHovered(id) then
+function suit:mouseReleasedOn(id, noHover)
+	if not self.mouse_button_down and self:isActive(id) and (noHover or self:isHovered(id)) then
 		self.hit = id
 		return true
 	end

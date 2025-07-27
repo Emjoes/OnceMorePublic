@@ -22,8 +22,6 @@ local wm = require "classes.managers.weaponmanager"
 local settings = require "config.settings"
 local options = require "config.options"
 
-options.load()
-
 local GameManager = {}
 GameManager.__index = GameManager
 
@@ -203,6 +201,7 @@ function GameManager:defaultUpdate(dt, params)
 		if self.state == "ui" then
 			for _, button in ipairs(self.buttons) do
 				if suit.Button(unpack(button.params)).hit and not self.leaving then
+					self:playSound("uis/button")
 					button.action()
 				end
 			end
@@ -215,6 +214,8 @@ function GameManager:defaultUpdate(dt, params)
 			end
 			
 			love.graphics.setFont(prevFont)
+			
+			self:loadOptions(dt)
 		end
 	end
 end
@@ -1120,6 +1121,10 @@ function GameManager:playSound(sound, count, delay, wait)
 	end
 end
 
+function GameManager:isPlayingSound(sound)
+	return am:isPlayingSound("assets/sfx/sounds/" .. sound .. ".wav")
+end
+
 function GameManager:setState(state)
 	self.state = state
 	if state == "level" and self.player and settings.GOD_MODE == 1 then
@@ -1406,6 +1411,61 @@ function GameManager:createLabel(params, font, uppercase)
 		params[1] = tm.upper(params[1])
 	end
 	table.insert(self.labels, {params = params, font = font})
+end
+
+function GameManager:setOptions(category)
+	self.optionsCategory = category
+	self.optionsValues = {}
+end
+
+function GameManager:loadOptions(dt)
+	local cx, cy = canvas:getWidth() / 2, canvas:getHeight() / 2
+	local mv, mh = 125, 80
+	local wh, wp = 75, 20
+	
+	local sw, sh, smh = 500, 40, 125
+
+	if self.optionsCategory then
+		local opts = options.getDescription(self.optionsCategory)
+		
+		for i, option in ipairs(opts) do
+			local widget = option[2]
+			local name, type = option[1], widget.type
+			
+			if type == "Slider" then
+				if not self.optionsValues[i] then
+					table.insert(self.optionsValues, {
+						value = options[self.optionsCategory][name] * (widget.mult or 1), 
+						min = widget.min * (widget.mult or 1), 
+						max = widget.max * (widget.mult or 1), 
+						step = (widget.step or 1) * (widget.mult or 1)
+					})
+				end
+				
+				local slider = suit.Slider(self.optionsValues[i], cx * 2 - mh - smh - sw, mv + (i - 1) * (wh + wp) + (wh - sh) / 2, sw, sh)
+				
+				if slider.changed then
+					self.optionsValues[i].value = math.floor(self.optionsValues[i].value + 0.5)
+					options[self.optionsCategory][name] = self.optionsValues[i].value / (widget.mult or 1)
+					
+					if self.optionsCategory == "audio" then
+						am:updateVolumes()
+					end
+				end
+				
+				if slider.hit and self.optionsCategory == "audio" and name == "sound" then
+					self:playSound("weapons/pistol")
+				end
+				
+				suit.Label(self:getGlobal(self.optionsCategory .. "_" .. name), {align = "left"}, mh, mv + (i - 1) * (wh + wp), (cx - mh) * 2, wh)
+				suit.Label(tostring(self.optionsValues[i].value), {align = "right"}, mh, mv + (i - 1) * (wh + wp), (cx - mh) * 2, wh)
+			end
+		end
+	end
+end
+
+function GameManager:saveOptions()
+	options.save()
 end
 
 return GameManager

@@ -15,6 +15,57 @@ function ui:script()
 	self:setDayTime(false)
 	
 	self:createLayout()
+	
+	self:setOptions("game")
+	
+	local buttons = {
+		{ "game", function()
+			self:setOptions("game")
+		end },
+		{ "video", function()
+			self:setOptions("video")
+		end },
+		{ "audio", function()
+			self:setOptions("audio")
+		end },
+		{ "controls", function()
+			self:setOptions("controls")
+		end },
+	}
+	
+	local cx, cy = canvas:getWidth() / 2, canvas:getHeight() / 2
+	local bh, bp, bmv, bmh = 60, 20, 40, 40
+	local bw = ((cx - bmh) * 2 - bp * (#buttons - 1)) / #buttons
+
+	for i, btn in ipairs(buttons) do
+		local name, callback = btn[1], btn[2]
+		self:createButton({
+			self:getGlobal(name),
+			bmh + (i - 1) * (bw + bp), bmv,
+			bw, bh
+		}, callback)
+	end
+	
+	buttons = {
+		{ "back", function()
+			self:saveOptions()
+			self:setFadeOnLeave(true, 0.2, 0.1)
+			self:setMusicContinue(true)
+			self:setNextState("main_menu")
+			self:switchToNextState()
+		end },
+	}
+	
+	local bh, bp, bmv, bmh = 60, 20, 40, 40
+
+	for i, btn in ipairs(buttons) do
+		local name, callback = btn[1], btn[2]
+		self:createButton({
+			self:getGlobal(name),
+			cx * 2 - bw - bmh, cy * 2 - bh - bmv,
+			bw, bh
+		}, callback)
+	end
 end
 
 function ui:enter(old_state, params)

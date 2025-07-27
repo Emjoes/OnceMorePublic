@@ -4,8 +4,6 @@ local GameManager = require "classes.managers.gamemanager"
 
 local options = require "config.options"
 
-options.load()
-
 local level = GameManager:new("level")
 
 function level:load()

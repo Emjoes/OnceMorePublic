@@ -6,8 +6,6 @@ local wm = require "classes.managers.weaponmanager"
 local settings = require "config.settings"
 local options = require "config.options"
 
-options.load()
-
 local level = GameManager:new("level")
 
 function level:load()

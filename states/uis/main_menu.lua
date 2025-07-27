@@ -26,7 +26,10 @@ function ui:script()
 			self:switchToNextState()
 		end },
 		{ "options", function()
-			print("No options")
+			self:setFadeOnLeave(true, 0.2, 0.1)
+			self:setMusicContinue(true)
+			self:setNextState("options_menu")
+			self:switchToNextState()
 		end },
 		{ "exit", function()
 			self.leaving = true
@@ -35,7 +38,7 @@ function ui:script()
 				wait(0.1)
 				love.event.quit()
 			end)
-		end }
+		end },
 	}
 	
 	local savedLevel = sm:get("level")

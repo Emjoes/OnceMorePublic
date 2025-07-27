@@ -4,28 +4,52 @@ local options = {}
 
 local defaultSettings = {
     controls = {
-        up       = "w",      -- Move up
-        down     = "s",      -- Move down
-        left     = "a",      -- Move left
-        right    = "d",      -- Move right
-        restart  = "r",      -- Restart level
-        skip     = "space",  -- Skip scene
-		confirm  = "return"  -- Confirm choice
+        up       = "w",       -- Move up
+        down     = "s",       -- Move down
+        left     = "a",       -- Move left
+        right    = "d",       -- Move right
+        restart  = "r",       -- Restart level
+        skip     = "space",   -- Skip scene
+		confirm  = "return",  -- Confirm choice
     },
     video = {
-        shake    = 1,        -- Enable or disable screen shake effect
-        fps      = 60        -- Target frames per second
+        shake    = 1,         -- Enable or disable screen shake effect
+        fps      = 60,        -- Target frames per second
     },
     audio = {
-        master   = 0.75,     -- Master volume (0.0 - 1.0)
-        music    = 0.75,     -- Music volume (0.0 - 1.0)
-        sound    = 0.75      -- Sound effects volume (0.0 - 1.0)
+        master   = 0.75,      -- Master volume (0.0 - 1.0)
+        music    = 0.75,      -- Music volume (0.0 - 1.0)
+        sound    = 0.75,      -- Sound effects volume (0.0 - 1.0)
     },
     game = {
-        skipSeen = 1         -- Cutscene in levels skip mode: 
-                             -- 0 = never skip scenes
-                             -- 1 = skip scenes after first view
-                             -- 2 = always skip scenes
+		language = "english", -- Translate language
+        skipSeen = 1,         -- Cutscene in levels skip mode: 
+                              -- 0 = never skip scenes
+                              -- 1 = skip scenes after first view
+                              -- 2 = always skip scenes
+    }
+}
+
+local description = {
+    controls = {
+        { "up", "Control" },
+        { "down", "Control" },
+        { "left", "Control" },
+        { "right", "Control" },
+        { "restart", "Control" },
+        { "skip", "Control" },
+		{ "confirm", "Control" },
+    },
+    video = {
+        { "shake", "Checkbox" },
+    },
+    audio = {
+        { "master", { type = "Slider", min = 0, max = 1, mult = 100 } },
+        { "music", { type = "Slider", min = 0, max = 1, mult = 100 } },
+        { "sound", { type = "Slider", min = 0, max = 1, mult = 100 } },
+    },
+    game = {
+        { "skipSeen", "Checkbox" },
     }
 }
 
@@ -72,9 +96,11 @@ function options.load()
                 options[k] = v
             end
         else
+			print("RESET 1")
             options.reset()
         end
     else
+		print("RESET 2")
         options.reset()
     end
 end
@@ -91,6 +117,10 @@ function options.reset()
         options[k] = v
     end
     options.save()
+end
+
+function options.getDescription(cat)
+	return description[cat]
 end
 
 return options
