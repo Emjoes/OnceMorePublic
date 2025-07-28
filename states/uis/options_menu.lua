@@ -39,11 +39,16 @@ function ui:script()
 
 	for i, btn in ipairs(buttons) do
 		local name, callback = btn[1], btn[2]
+		
 		self:createButton({
 			self:getGlobal(name),
 			bmh + (i - 1) * (bw + bp), bmv,
 			bw, bh
-		}, callback)
+		}, callback, true, i == 1)
+		
+		if i == 1 then
+			callback()
+		end
 	end
 	
 	buttons = {

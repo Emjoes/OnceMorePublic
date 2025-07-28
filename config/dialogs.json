@@ -25,11 +25,23 @@
 		"video":               "Графика",
 		"audio":               "Аудио",
 		"controls":            "Управление",
-		"back":                "Назад",  
+		"back":                "Назад",
+		
+		"game_language":       "Язык",
+		"game_skipSeen":       "Пропускать просмотренные сцены",  
+		
+		"video_shake":         "Тряска камеры",
 		
 		"audio_master":        "Общая громкость", 
 		"audio_music":         "Громкость музыки",   
-		"audio_sound":         "Громкость звуков",             
+		"audio_sound":         "Громкость звуков",
+
+		"controls_up":         "Движение вверх",
+		"controls_down":       "Движение вниз",	
+		"controls_left":       "Движение влево",
+		"controls_right":      "Движение вправо",
+		"controls_restart":    "Перезапуск уровня",
+		"controls_skip":       "Пропуск кат-сцен",		
 		
         "big_level_completed": "Уровень\nпройден",
         "big_end":             "Конец",
@@ -120,7 +132,7 @@
       },
       "globals": {
         "continue":            "Continue",
-        "new_game":            "New Game",
+        "new_game":            "New game",
         "options":             "Options",
         "exit":                "Exit",
 		
@@ -130,20 +142,33 @@
 		"controls":            "Controls",
 		"back":                "Back", 
 		
+		"game_language":       "Language",
+		"game_skipSeen":       "Skip seen cutscenes",
+		
+		"video_shake":         "Camera shake",
+		
 		"audio_master":        "Master volume",   
 		"audio_music":         "Music volume",   
 		"audio_sound":         "Sounds volume",   
+		
+		"controls_up":         "Move up",
+		"controls_down":       "Move down",
+		"controls_left":       "Move left",
+		"controls_right":      "Move right",
+		"controls_restart":    "Restart level",
+		"controls_skip":       "Skip cutscenes"
+
 		
         "big_level_completed": "Level\nCompleted",
         "big_end":             "The End",
 		
         "any_key":             "Press any key to start",
-        "stage_completed":     "Stage Completed",
-        "level_completed":     "Level Completed",
+        "stage_completed":     "Stage completed",
+        "level_completed":     "Level completed",
         "restart":             "Press %s to restart",
 		
-        "level_01":            "Home, Sweet Home",
-        "level_02":            "Hard Hat Zone"
+        "level_01":            "Home, sweet home",
+        "level_02":            "Hard hat zone"
       }
     },
     "level_01_01_01": [

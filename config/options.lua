@@ -10,16 +10,15 @@ local defaultSettings = {
         right    = "d",       -- Move right
         restart  = "r",       -- Restart level
         skip     = "space",   -- Skip scene
-		confirm  = "return",  -- Confirm choice
     },
     video = {
         shake    = 1,         -- Enable or disable screen shake effect
         fps      = 60,        -- Target frames per second
     },
     audio = {
-        master   = 0.75,      -- Master volume (0.0 - 1.0)
-        music    = 0.75,      -- Music volume (0.0 - 1.0)
-        sound    = 0.75,      -- Sound effects volume (0.0 - 1.0)
+        master   = 0.5,       -- Master volume (0.0 - 1.0)
+        music    = 0.5,       -- Music volume (0.0 - 1.0)
+        sound    = 0.5,       -- Sound effects volume (0.0 - 1.0)
     },
     game = {
 		language = "english", -- Translate language
@@ -32,16 +31,15 @@ local defaultSettings = {
 
 local description = {
     controls = {
-        { "up", "Control" },
-        { "down", "Control" },
-        { "left", "Control" },
-        { "right", "Control" },
-        { "restart", "Control" },
-        { "skip", "Control" },
-		{ "confirm", "Control" },
+        { "up", { type = "Control" } },
+        { "down", { type = "Control" } },
+        { "left", { type = "Control" } },
+        { "right", { type = "Control" } },
+        { "restart", { type = "Control" } },
+        { "skip", { type = "Control" } },
     },
     video = {
-        { "shake", "Checkbox" },
+        { "shake", { type = "Checkbox" } },
     },
     audio = {
         { "master", { type = "Slider", min = 0, max = 1, mult = 100 } },
@@ -49,7 +47,8 @@ local description = {
         { "sound", { type = "Slider", min = 0, max = 1, mult = 100 } },
     },
     game = {
-        { "skipSeen", "Checkbox" },
+        { "language", { type = "Select" } },
+        { "skipSeen", { type = "Checkbox" } },
     }
 }
 

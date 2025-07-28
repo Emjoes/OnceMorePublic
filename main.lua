@@ -13,6 +13,7 @@ local sm = require "classes.managers.savemanager"
 
 local settings = require "config.settings"
 local options = require "config.options"
+local theme = require "config.theme"
 
 local camera, cursor, player, fonts, gamestates
 
@@ -23,11 +24,7 @@ options.load()
 function love.load()
 	canvas = love.graphics.newCanvas(settings.BASE_WIDTH, settings.BASE_HEIGHT)
 	
-	suit.theme.cornerRadius = 15
-	suit.theme.color.normal.fg = {1, 1, 1}
-	suit.theme.color.normal.bg = {0.75, 0.75, 0.75, 0.25}
-	suit.theme.color.hovered.bg = {0.8, 0.4, 0}
-	suit.theme.color.active.bg = {0.55, 0.15, 0}
+	suit.theme = theme
 	
 	if settings.DEBUG == 0 then
 		settings.START_STATE = "main_menu"

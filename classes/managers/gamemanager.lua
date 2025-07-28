@@ -200,8 +200,22 @@ function GameManager:defaultUpdate(dt, params)
 		
 		if self.state == "ui" then
 			for _, button in ipairs(self.buttons) do
-				if suit.Button(unpack(button.params)).hit and not self.leaving then
-					self:playSound("uis/button")
+				local params = button.params
+			
+				if suit.Button(unpack(params)).hit and not self.leaving then
+					
+					if button.switchable then
+						for _, btn in ipairs(self.buttons) do
+							if btn.switchable then
+								btn.params[2].switched = false
+							end
+						end
+						
+						params[2].switched = true
+					else
+						self:playSound("uis/button")
+					end
+					
 					button.action()
 				end
 			end
@@ -1399,11 +1413,14 @@ function GameManager:drawBuildVersion()
 end
 
 function GameManager:getGlobal(name)
-	return tm:getGlobal(name)
+	return tm:getGlobal(name) or name
 end
 
-function GameManager:createButton(params, action, upper)
-	table.insert(self.buttons, {params = params, action = action})
+function GameManager:createButton(params, action, switchable, setSwitch)
+	if switchable then
+		table.insert(params, 2, {switched = setSwitch or false})
+	end
+	table.insert(self.buttons, {params = params, action = action, switchable = switchable})
 end
 
 function GameManager:createLabel(params, font, uppercase)
@@ -1419,13 +1436,17 @@ function GameManager:setOptions(category)
 end
 
 function GameManager:loadOptions(dt)
-	local cx, cy = canvas:getWidth() / 2, canvas:getHeight() / 2
-	local mv, mh = 125, 80
-	local wh, wp = 75, 20
-	
-	local sw, sh, smh = 500, 40, 125
-
 	if self.optionsCategory then
+		local cx, cy = canvas:getWidth() / 2, canvas:getHeight() / 2
+		local mv, mh = 125, 80
+		local wh, wp = 60, 20
+		
+		local sw, sh, smh = 500, 40, 125
+		
+		local cw, ch = 40, 40
+		
+		local lh, lmv = 4, 5
+		
 		local opts = options.getDescription(self.optionsCategory)
 		
 		for i, option in ipairs(opts) do
@@ -1442,7 +1463,10 @@ function GameManager:loadOptions(dt)
 					})
 				end
 				
-				local slider = suit.Slider(self.optionsValues[i], cx * 2 - mh - smh - sw, mv + (i - 1) * (wh + wp) + (wh - sh) / 2, sw, sh)
+				local slider = suit.Slider(self.optionsValues[i], 
+					cx * 2 - mh - smh - sw, mv + (i - 1) * (wh + wp + lh) + (wh - sh) / 2, 
+					sw, sh
+				)
 				
 				if slider.changed then
 					self.optionsValues[i].value = math.floor(self.optionsValues[i].value + 0.5)
@@ -1457,9 +1481,52 @@ function GameManager:loadOptions(dt)
 					self:playSound("weapons/pistol")
 				end
 				
-				suit.Label(self:getGlobal(self.optionsCategory .. "_" .. name), {align = "left"}, mh, mv + (i - 1) * (wh + wp), (cx - mh) * 2, wh)
-				suit.Label(tostring(self.optionsValues[i].value), {align = "right"}, mh, mv + (i - 1) * (wh + wp), (cx - mh) * 2, wh)
+				suit.Label(tostring(self.optionsValues[i].value), 
+					{align = "right"}, 
+					mh, mv + (i - 1) * (wh + wp + lh), 
+					(cx - mh) * 2, wh
+				)
+			
+			elseif type == "Checkbox" then
+				if not self.optionsValues[i] then
+					table.insert(self.optionsValues, {
+						checked = options[self.optionsCategory][name] == 1
+					})
+				end
+				
+				local checkbox = suit.Checkbox(self.optionsValues[i], 
+					cx * 2 - mh - cw, mv + (i - 1) * (wh + wp + lh) + (wh - ch) / 2, 
+					cw, ch
+				)
+				
+				if checkbox.hit then
+					options[self.optionsCategory][name] = self.optionsValues[i].checked and 1 or 0
+				end
+				
+			else
+				if not self.optionsValues[i] then
+					table.insert(self.optionsValues, {})
+				end
+				
+				suit.Label("WIP", 
+					{align = "right"}, 
+					mh, mv + (i - 1) * (wh + wp + lh), 
+					(cx - mh) * 2, wh
+				)
 			end
+				
+			if i ~= #opts then
+				suit.Label("",  
+					mh, mv + lmv + i * (wh + wp + lh) - lh * 3 / 2, 
+					(cx - mh) * 2, lh
+				)
+			end
+			
+			suit.Label(self:getGlobal(self.optionsCategory .. "_" .. name), 
+				{align = "left"}, 
+				mh, mv + (i - 1) * (wh + wp + lh), 
+				(cx - mh) * 2, wh
+			)
 		end
 	end
 end
