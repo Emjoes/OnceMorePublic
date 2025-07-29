@@ -21,6 +21,9 @@
         "options":             "Настройки",
         "exit":                "Выйти",
 		
+		"yes":                 "Да",
+		"no":                  "Нет",
+		
 		"game":                "Игра",
 		"video":               "Графика",
 		"audio":               "Аудио",
@@ -28,7 +31,11 @@
 		"back":                "Назад",
 		
 		"game_language":       "Язык",
-		"game_skipSeen":       "Пропускать просмотренные сцены",  
+		"game_skipSeen":       "Пропуск кат-сцен",
+		
+		"skip_never":          "Пропуск никогда",
+		"skip_first":          "После 1-го раза",
+		"skip_always":         "Пропуск всегда", 
 		
 		"video_shake":         "Тряска камеры",
 		
@@ -136,6 +143,9 @@
         "options":             "Options",
         "exit":                "Exit",
 		
+		"yes":                 "Yes",
+		"no":                  "No",
+		
 		"game":                "Game",
 		"video":               "Video",
 		"audio":               "Audio",
@@ -143,7 +153,11 @@
 		"back":                "Back", 
 		
 		"game_language":       "Language",
-		"game_skipSeen":       "Skip seen cutscenes",
+		"game_skipSeen":       "Skip cutscenes",
+		
+		"skip_never":          "Never skip",
+		"skip_first":          "After 1st view",
+		"skip_always":         "Always skip", 
 		
 		"video_shake":         "Camera shake",
 		

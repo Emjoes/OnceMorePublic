@@ -39,7 +39,13 @@ local description = {
         { "skip", { type = "Control" } },
     },
     video = {
-        { "shake", { type = "Checkbox" } },
+        { "shake", { type = "Select", list = { 
+			1,
+			0,
+		}, drawList = {
+			"yes",
+			"no",
+		} } },
     },
     audio = {
         { "master", { type = "Slider", min = 0, max = 1, mult = 100 } },
@@ -54,7 +60,15 @@ local description = {
 			"русский",
 			"english",
 		} } },
-        { "skipSeen", { type = "Checkbox" } },
+        { "skipSeen", { type = "Select", list = { 
+			0,
+			1,
+			2,
+		}, drawList = {
+			"skip_never",
+			"skip_first",
+			"skip_always",
+		} } },
     }
 }
 

@@ -211,7 +211,7 @@ function TextManager:getGlobal(name)
         local parsed = json.decode(data)
         self.globals = parsed
     end
-
+	
     return self.globals[lang].meta.globals[name]
 end
 
