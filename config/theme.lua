@@ -35,6 +35,8 @@ function theme.getVerticalOffsetForAlign(valign, font, h)
 end
 
 function theme.Label(text, opt, x,y,w,h)
+	text = tostring(text)
+
 	y = y + theme.getVerticalOffsetForAlign(opt.valign, opt.font, h)
 	
 	if text ~= "" then
@@ -46,25 +48,34 @@ function theme.Label(text, opt, x,y,w,h)
 	end
 end
 
-function theme.Button(text, opt, x,y,w,h)
+function theme.Button(text, opt, x, y, w, h)
 	local c = theme.getColorForState(opt)
-	
-	if opt.switched == true then
-		theme.drawBox(x,y,w,h, theme.color.hovered, 0)
-	elseif opt.switched == false then
-		theme.drawBox(x,y,w,h, theme.color.normal, 0)
-	else
-		theme.drawBox(x,y,w,h, c, opt.cornerRadius)
-	end
-	love.graphics.setColor(c.fg)
-	love.graphics.setFont(opt.font)
 
-	y = y + theme.getVerticalOffsetForAlign(opt.valign, opt.font, h)
-	love.graphics.printf(text, x+2, y, w-4, opt.align or "center")
+	if opt.switched == true then
+		theme.drawBox(x, y, w, h, theme.color.hovered, 0)
+	elseif opt.switched == false then
+		theme.drawBox(x, y, w, h, theme.color.normal, 0)
+	else
+		theme.drawBox(x, y, w, h, c, opt.cornerRadius)
+	end
+
+	if type(text) == "userdata" and text:typeOf("Image") then
+		local iw, ih = text:getDimensions()
+		local scale = math.min(w / iw, h / ih, 1)
+		local dx = (w - iw * scale) / 2
+		local dy = (h - ih * scale) / 2
+		love.graphics.setColor(1, 1, 1, 1)
+		love.graphics.draw(text, x + dx, y + dy, 0, scale, scale)
+	else
+		love.graphics.setColor(c.fg)
+		love.graphics.setFont(opt.font)
+		y = y + theme.getVerticalOffsetForAlign(opt.valign, opt.font, h)
+		love.graphics.printf(tostring(text), x + 2, y, w - 4, opt.align or "center")
+	end
 end
 
 function theme.Checkbox(chk, opt, x,y,w,h)
-	local c = theme.color.normal
+	local c = theme.getColorForState(opt)
 	local th = opt.font:getHeight()
 
 	theme.drawBox(x+h/10,y+h/10,h*.8,h*.8, c, 8)

@@ -276,16 +276,16 @@ function GameManager:defaultDraw(params)
 			end
 				
 			if self.player and self.player:isKilled() then
-				local text = tm.upper(string.format(self:getGlobal("restart"), options.controls.restart))
+				local text = tm.upper(string.format(tostring(self:getGlobal("restart")), options.controls.restart))
 				self.player:drawCornerText(text, self.params.fonts)
 			end
 			
 			if self.player and self.player:isAlive() and #self.enemies == 0 then
 				local text
 				if self.completeScene then
-					text = tm.upper(self:getGlobal("level_completed"))
+					text = tm.upper(tostring(self:getGlobal("level_completed")))
 				else
-					text = tm.upper(self:getGlobal("stage_completed"))
+					text = tm.upper(tostring(self:getGlobal("stage_completed")))
 				end
 				self.player:drawCornerText(text, self.params.fonts)
 			end
@@ -568,7 +568,7 @@ function GameManager:setSpriteSet(path, tileW, tileH)
 end
 
 function GameManager:setBigText(text)
-	self.bigText = tm.upper(text)
+	self.bigText = tm.upper(tostring(text))
 end
 
 function GameManager:createEntity(data, r, c, rotation)
@@ -1363,7 +1363,7 @@ function GameManager:drawStartName()
 		local nameY = (screenH - font1:getHeight()) / 2 - paddingY
 		hf.drawOutlineText(self.startNameText, nameX, nameY, 0)
 
-		local text = self:getGlobal("any_key")
+		local text = tostring(self:getGlobal("any_key"))
 		local showDuration = 0.8
 		local hideDuration = 0.4
 		local cycleDuration = showDuration + hideDuration
@@ -1412,8 +1412,14 @@ function GameManager:drawBuildVersion()
 	end
 end
 
-function GameManager:getGlobal(name)
-	return tm:getGlobal(name) or name
+function GameManager:getGlobal(key)
+	local proxy = {}
+	setmetatable(proxy, {
+		__tostring = function()
+			return tm:getGlobal(key) or key
+		end
+	})
+	return proxy
 end
 
 function GameManager:createButton(params, action, switchable, setSwitch)
@@ -1446,6 +1452,8 @@ function GameManager:loadOptions(dt)
 		local cw, ch = 40, 40
 		
 		local lh, lmv = 4, 5
+		
+		local sbw, sbh, sbmh = 40, 40, 20
 		
 		local opts = options.getDescription(self.optionsCategory)
 		
@@ -1502,7 +1510,71 @@ function GameManager:loadOptions(dt)
 				if checkbox.hit then
 					options[self.optionsCategory][name] = self.optionsValues[i].checked and 1 or 0
 				end
+			
+			elseif type == "Select" then
+				if not self.optionsValues[i] then
+					local default
+					local maxWidth = 0
+					local font = love.graphics.getFont()
+					
+					for i, el in ipairs(widget.list) do
+						if el == options[self.optionsCategory][name] then
+							default = i
+						end
+					end
+					
+					for i, el in ipairs(widget.drawList or widget.list) do
+						local fw = font:getWidth(el)
+						if fw > maxWidth then
+							maxWidth = fw
+						end
+					end
+					
+					table.insert(self.optionsValues, {
+						list = widget.list,
+						drawList = widget.drawList,
+						selected = default,
+						width = maxWidth + sbmh * 2,
+					})
+				end
 				
+				local width = self.optionsValues[i].width
+				
+				if not self.hudArrowLeft then
+					self.hudArrowLeft = love.graphics.newImage("assets/gfx/imgs/hud/arrow_left.png")
+				end
+				local buttonL = suit.Button(self.hudArrowLeft, {id = 1}, 
+					cx * 2 - mh - sbw * 2 - sbmh * 2 - width, mv + (i - 1) * (wh + wp + lh) + (wh - sbh) / 2, 
+					sbw, sbh
+				)
+				
+				local text
+				if self.optionsValues[i].drawList then 
+					text = tm.upperfirst(self.optionsValues[i].drawList[self.optionsValues[i].selected])
+				else
+					text = tm.upperfirst(self.optionsValues[i].list[self.optionsValues[i].selected])
+				end
+				local label = suit.Label(text,
+					cx * 2 - mh - sbw - sbmh - width, mv + (i - 1) * (wh + wp + lh), 
+					width, wh
+				)
+				
+				if not self.hudArrowRight then
+					self.hudArrowRight = love.graphics.newImage("assets/gfx/imgs/hud/arrow_right.png")
+				end
+				local buttonR = suit.Button(self.hudArrowRight, {id = 2},
+					cx * 2 - mh - sbw, mv + (i - 1) * (wh + wp + lh) + (wh - sbh) / 2, 
+					sbw, sbh
+				)
+				
+				if buttonL.hit then
+					self.optionsValues[i].selected = (self.optionsValues[i].selected - 2) % #self.optionsValues[i].list + 1
+					options.game.language = self.optionsValues[i].list[self.optionsValues[i].selected]
+				elseif buttonR.hit then
+					self.optionsValues[i].selected = self.optionsValues[i].selected % #self.optionsValues[i].list + 1
+					options.game.language = self.optionsValues[i].list[self.optionsValues[i].selected]
+				end
+			
 			else
 				if not self.optionsValues[i] then
 					table.insert(self.optionsValues, {})

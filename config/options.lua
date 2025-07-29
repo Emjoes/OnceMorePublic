@@ -47,7 +47,13 @@ local description = {
         { "sound", { type = "Slider", min = 0, max = 1, mult = 100 } },
     },
     game = {
-        { "language", { type = "Select" } },
+        { "language", { type = "Select", list = { 
+			"russian",
+			"english",
+		}, drawList = {
+			"русский",
+			"english",
+		} } },
         { "skipSeen", { type = "Checkbox" } },
     }
 }

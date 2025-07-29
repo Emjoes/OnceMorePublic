@@ -204,35 +204,64 @@ function TextManager.clear()
 end
 
 function TextManager:getGlobal(name)
+	local lang = options.game.language
+	
     if not self.globals then
         local data = love.filesystem.read("config/dialogs.json")
         local parsed = json.decode(data)
-        local lang = options.game.language
-        self.globals = parsed[lang].meta.globals
+        self.globals = parsed
     end
 
-    return self.globals[name]
+    return self.globals[lang].meta.globals[name]
 end
 
-function TextManager.upper(str)
+function TextManager.upper(str, limit)
 	local lang = options.game.language
-	
-    if lang == "russian" then
-        local map = {
-            ["а"]="А", ["б"]="Б", ["в"]="В", ["г"]="Г", ["д"]="Д", ["е"]="Е",
-            ["ё"]="Ё", ["ж"]="Ж", ["з"]="З", ["и"]="И", ["й"]="Й", ["к"]="К",
-            ["л"]="Л", ["м"]="М", ["н"]="Н", ["о"]="О", ["п"]="П", ["р"]="Р",
-            ["с"]="С", ["т"]="Т", ["у"]="У", ["ф"]="Ф", ["х"]="Х", ["ц"]="Ц",
-            ["ч"]="Ч", ["ш"]="Ш", ["щ"]="Щ", ["ъ"]="Ъ", ["ы"]="Ы", ["ь"]="Ь",
-            ["э"]="Э", ["ю"]="Ю", ["я"]="Я"
-        }
+	str = tostring(str)
 
-        return (str:gsub("[%z\1-\127\194-\244][\128-\191]*", function(c)
-            return map[c] or string.upper(c)
-        end))
-    else
-        return string.upper(str)
-    end
+	if lang == "russian" then
+		local map = {
+			["а"]="А", ["б"]="Б", ["в"]="В", ["г"]="Г", ["д"]="Д", ["е"]="Е",
+			["ё"]="Ё", ["ж"]="Ж", ["з"]="З", ["и"]="И", ["й"]="Й", ["к"]="К",
+			["л"]="Л", ["м"]="М", ["н"]="Н", ["о"]="О", ["п"]="П", ["р"]="Р",
+			["с"]="С", ["т"]="Т", ["у"]="У", ["ф"]="Ф", ["х"]="Х", ["ц"]="Ц",
+			["ч"]="Ч", ["ш"]="Ш", ["щ"]="Щ", ["ъ"]="Ъ", ["ы"]="Ы", ["ь"]="Ь",
+			["э"]="Э", ["ю"]="Ю", ["я"]="Я"
+		}
+
+		local count = 0
+		
+		return (str:gsub("[%z\1-\127\194-\244][\128-\191]*", function(c)
+			count = count + 1
+			if not limit or count <= limit then
+				return map[c] or string.upper(c)
+			else
+				return c
+			end
+		end))
+	else
+		if not limit then
+			return string.upper(str)
+		end
+		
+		local result = {}
+		local i = 0
+		
+		for uchar in str:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+			i = i + 1
+			if i <= limit then
+				table.insert(result, string.upper(uchar))
+			else
+				table.insert(result, uchar)
+			end
+		end
+		
+		return table.concat(result)
+	end
+end
+
+function TextManager.upperfirst(str)
+	return TextManager.upper(str, 1)
 end
 
 return TextManager

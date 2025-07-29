@@ -18,7 +18,6 @@ local theme = require "config.theme"
 local camera, cursor, player, fonts, gamestates
 
 sm:load()
-
 options.load()
 
 function love.load()
