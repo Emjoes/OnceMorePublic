@@ -75,23 +75,23 @@ function GameManager:defaultEnter(old_state, params)
 	if params.fade then
 		self.isStartFading = true
 		self.isStartWaiting = true
+
 		Timer.after(params.fadeWait, function()
 			params.camera:fade(params.fadeTime, {0, 0, 0, 0})
 			self.isStartWaiting = false
+			
 			Timer.after(params.fadeTime, function()
 				self.isStartFading = false
 			end)
+			
 			params.fade = nil
 			params.fadeTime = nil
 			params.fadeWait = nil
 			
-			if type(self.load) == "function" then
-				self:load()
-			end
 			self:script()
 			
 			if self.state == "level" then
-				if self.player and settings.GOD_MODE == 1 then
+				if self.player and settings.GOD_MODE == 1 and not self.startName then
 					self.player:setNewWeapon("minigun")
 				end
 			end
@@ -106,7 +106,7 @@ function GameManager:defaultEnter(old_state, params)
 	self:script()
 	
 	if self.state == "level" then
-		if self.player and settings.GOD_MODE == 1 then
+		if self.player and settings.GOD_MODE == 1 and not self.startName then
 			self.player:setNewWeapon("minigun")
 		end
 	end
@@ -271,7 +271,7 @@ function GameManager:defaultDraw(params)
 				self:drawBigText()
 			end
 			
-			if self.player and self.state == "level" then
+			if self.player and self.state == "level" and not self.startName then
 				self.player:drawAmmo()
 			end
 				
@@ -296,7 +296,7 @@ function GameManager:defaultDraw(params)
 			
 			tm.draw()
 			
-			self:drawStartName()
+			self:drawStart()
 		else
 			suit.draw()
 			
@@ -311,7 +311,7 @@ function GameManager:defaultDraw(params)
 	if not self.isStartWaiting then
 		self:debugdraw()
 
-		if self.state ~= "scene" and not self.startName then
+		if self.state ~= "scene" then
 			self.params.cursor:draw()
 		end
 	end
@@ -328,15 +328,26 @@ function GameManager:defaultMousepressed(x, y, button)
 end
 
 function GameManager:defaultMousereleased(x, y, button)
-    if self.state == "level" and self.startAlpha == 1 and not self.isStartFading then
-        self.startName = false
-		self:playSound("other/level_start")
-        return
+    if self.state == "level" and self.startAlpha == 1 and not self.isStartFading and button == 1 then
+		local screenH, rectH = canvas:getHeight(), 250
+		local boundsUp, boundsDown = screenH / 2 - rectH / 2, screenH / 2 + rectH / 2
+		
+		if boundsUp <= y and y <= boundsDown then
+			self.startName = false
+			
+			if self.player and settings.GOD_MODE == 1 then
+				self.player:setNewWeapon("minigun")
+			end
+			
+			self:playSound("other/level_start")
+			
+			return
+		end
     end
 end
 
 function GameManager:defaultKeypressed(key)
-	if not self.isStartWaiting then
+	if not self.isStartFading then
 		if key == "escape" and not self.leaving and self.identity ~= "main_menu" then
 			self:setLevelComplete(false)
 			self:setMusicContinue(self.identity == "options_menu")
@@ -377,11 +388,7 @@ function GameManager:defaultKeypressed(key)
 end
 
 function GameManager:defaultKeyreleased(key)
-    if self.state == "level" and self.startAlpha == 1 and key ~= "escape" and not self.isStartFading then
-        self.startName = false
-		self:playSound("other/level_start")
-        return
-    end
+
 end
 
 function GameManager:defaultLeave()
@@ -1141,7 +1148,7 @@ end
 
 function GameManager:setState(state)
 	self.state = state
-	if state == "level" and self.player and settings.GOD_MODE == 1 then
+	if state == "level" and self.player and settings.GOD_MODE == 1 and not self.startName then
 		self.player:setNewWeapon("minigun")
 	end
 end
@@ -1320,6 +1327,9 @@ function GameManager:setIdentity(identity)
 end
 
 function GameManager:reload()
+	if type(self.load) == "function" then
+		self:load()
+	end
 	self:setProgress()
 end
 
@@ -1331,39 +1341,65 @@ function GameManager:reloadAllStates()
 	end
 end
 
-function GameManager:setStartName(text, color)
+function GameManager:setStart(text, color)
 	self.startName = true
-	self.startNameText = tm.upper(text)
+	self.startNameText = self:getGlobal("start_" .. text)
+	self.startSynopsis = self:getGlobal("synopsis_" .. text)
 	self.startNameColor = color or {0, 0, 0}
 	self.startAlpha = 0
 end
 
-function GameManager:drawStartName()
+function GameManager:drawStart()
 	if self.state == "level" and self.startAlpha then
 		local prevFont = love.graphics.getFont()
+		
 		local screenW, screenH = canvas:getDimensions()
 		local font1 = self.params.fonts.pixel72
 		local font2 = self.params.fonts.pixel32
+		local font3 = self.params.fonts.pixel16
 
 		local rectH = 250
 		local paddingY = 25
 		local blackPaddingY = 5
 		
-		love.graphics.setColor(0, 0, 0, self.startAlpha / 4 * 3)
+		love.graphics.setColor(0, 0, 0, self.startAlpha / 5 * 4)
 		love.graphics.rectangle("fill", 0, 0, screenW, screenH)
 		love.graphics.setColor(0, 0, 0, self.startAlpha)
 		love.graphics.rectangle("fill", 0, screenH / 2 - rectH / 2 - blackPaddingY, screenW, blackPaddingY)
 		love.graphics.rectangle("fill", 0, screenH / 2 + rectH / 2, screenW, blackPaddingY)
 		love.graphics.setColor(self.startNameColor[1], self.startNameColor[2], self.startNameColor[3], self.startAlpha)
 		love.graphics.rectangle("fill", 0, screenH / 2 - rectH / 2, screenW, rectH)
-
+		
+		local startSynopsis = tostring(self.startSynopsis)
+		love.graphics.setColor(0.5, 0.4, 0.6, self.startAlpha)
+		love.graphics.setFont(font3)
+		local synRectP, synRectMV = 8, 10
+		local lineH = font3:getHeight()
+		local lines = {}
+		for line in startSynopsis:gmatch("([^\n]*)\n?") do
+			if line ~= "" then
+				table.insert(lines, line)
+			end
+		end
+		local textH = #lines * (lineH + synRectP) - synRectP
+		for i, line in ipairs(lines) do
+			local cleanLine = line:match("^%s*(.-)%s*$")
+			hf.drawOutlineText(
+				cleanLine,
+				(screenW - font3:getWidth(cleanLine)) / 2,
+				(screenH + rectH) / 2 + (screenH - rectH) / 4 - textH / 2 - blackPaddingY + (i - 1) * (lineH + synRectP) + synRectMV,
+				2
+			)
+		end
+		
+		local startText = tm.upper(tostring(self.startNameText))
 		love.graphics.setColor(1, 1, 1, self.startAlpha)
 		love.graphics.setFont(font1)
-		local nameX = (screenW - font1:getWidth(self.startNameText)) / 2
+		local nameX = (screenW - font1:getWidth(startText)) / 2
 		local nameY = (screenH - font1:getHeight()) / 2 - paddingY
-		hf.drawOutlineText(self.startNameText, nameX, nameY, 0)
+		hf.drawOutlineText(startText, nameX, nameY, 0)
 
-		local text = tostring(self:getGlobal("any_key"))
+		local text = tostring(self:getGlobal("click_here"))
 		local showDuration = 0.8
 		local hideDuration = 0.4
 		local cycleDuration = showDuration + hideDuration
@@ -1572,6 +1608,17 @@ function GameManager:loadOptions(dt)
 					self.optionsValues[i].selected = self.optionsValues[i].selected % #self.optionsValues[i].list + 1
 					options[self.optionsCategory][name] = self.optionsValues[i].list[self.optionsValues[i].selected]
 				end
+			
+			elseif type == "Control" then
+				if not self.optionsValues[i] then
+					table.insert(self.optionsValues, {})
+				end
+				
+				suit.Label(tm.upper(options[self.optionsCategory][name]), 
+					{align = "right"}, 
+					mh, mv + (i - 1) * (wh + wp + lh), 
+					(cx - mh) * 2, wh
+				)
 			
 			else
 				if not self.optionsValues[i] then

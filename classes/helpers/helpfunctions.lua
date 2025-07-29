@@ -43,7 +43,7 @@ function HelpFunctions.drawOutlineText(text, x, y, w, r, sx, sy, ox, oy, kx, ky)
 
     local r0, g0, b0, a0 = love.graphics.getColor()
 
-    love.graphics.setColor(0, 0, 0, 1)
+    love.graphics.setColor(0, 0, 0, a0 == 1 and 1 or a0 / ((2 * w + 1) * (2 * w + 1) - 1))
 
     for dx = -w, w do
         for dy = -w, w do

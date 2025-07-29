@@ -8,6 +8,7 @@ local scene = GameManager:new("scene")
 
 function scene:load()
 	self:setNextState("scene_01_02")
+	self:setMusicContinue(true)
 end
 
 function scene:script()

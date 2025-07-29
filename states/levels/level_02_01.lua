@@ -10,7 +10,8 @@ local level = GameManager:new("level")
 
 function level:load()
 	self:setNextState("main_menu")
-	self:setStartName(self:getGlobal("level_02"), settings.FILL_COLOR_NIGHT)
+	self:setStart("level_02", settings.FILL_COLOR_NIGHT)
+	self:setMusicContinue(false)
 end
 
 function level:script()

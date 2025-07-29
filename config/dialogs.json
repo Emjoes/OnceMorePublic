@@ -53,13 +53,25 @@
         "big_level_completed": "Уровень\nпройден",
         "big_end":             "Конец",
 		
-        "any_key":             "Нажмите любую клавишу, чтобы начать",
+        "click_here":          "Нажмите здесь, чтобы начать",
         "stage_completed":     "Этап пройден",
         "level_completed":     "Уровень пройден",
         "restart":             "Нажмите %s для перезапуска",
 		
-        "level_01":            "Дом, милый дом",
-        "level_02":            "Только в каске"
+        "start_level_01":      "Дом, милый дом",
+        "start_level_02":      "Только в каске",
+		
+		"synopsis_level_01":   "Я стояла на кухне, как вдруг дверь распахнулась, и вбежал мужчина.  
+								Прежде чем я успеваю понять, что происходит, он стреляет.  
+								Но в следующий момент я снова здесь — будто ничего не случилось.  
+								Те же стены, тот же запах кофе, тот же свет на полу.  
+								Рука тянется к пистолету, сердце колотится как бешеное,  
+								и одна мысль не даёт покоя — как такое возможно?",
+		"synopsis_level_02":   "В кармане у одного из бандитов я нашла визитку — строительная компания
+								с громким названием «Mile & Stone». На обороте — адрес, написанный от руки.
+								Я отправилась туда, и не зря — среди пустырей на окраине города 
+								высится новостройка, которая почему-то охраняется лучше, чем ювелирный магазин. 
+								Я должна пробраться внутрь, чтобы наконец выяснить, что происходит."
       }
     },
     "level_01_01_01": [
@@ -176,13 +188,25 @@
         "big_level_completed": "Level\nCompleted",
         "big_end":             "The End",
 		
-        "any_key":             "Press any key to start",
+        "click_here":          "Click here to start",
         "stage_completed":     "Stage completed",
         "level_completed":     "Level completed",
         "restart":             "Press %s to restart",
 		
-        "level_01":            "Home, sweet home",
-        "level_02":            "Hard hat zone"
+        "start_level_01":      "Home, sweet home",
+        "start_level_02":      "Hard hat zone",
+		
+		"synopsis_level_01":   "I was standing in the kitchen when suddenly the door burst open
+								and a man rushed in. Before I can even grasp what’s happening, he fires.
+								But in the very next moment, I’m back — as if nothing ever happened.
+								Same walls, same smell of coffee, same sunlight on the floor.
+								My hand reaches for the gun, my heart pounding like crazy,
+								and one thought won’t leave my mind — how is this even possible?",
+		"synopsis_level_02":   "In one of the bandits’ pockets, I found a business card — a construction company 
+								with the loud name «Mile & Stone». On the back was a handwritten address. 
+								I headed there — and it wasn’t a mistake. Amidst the wastelands on the outskirts 
+								of the city stood a new high-rise, guarded more tightly than a jewelry store. 
+								I have to get inside and finally figure out what’s going on."
       }
     },
     "level_01_01_01": [

@@ -9,6 +9,7 @@ local scene = GameManager:new("scene")
 function scene:load()
 	self:setNextState("scene_01_03")
 	self:setContinueSkipping(true)
+	self:setMusicContinue(true)
 end
 
 function scene:script()

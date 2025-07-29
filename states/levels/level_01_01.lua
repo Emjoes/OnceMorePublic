@@ -15,7 +15,8 @@ local p = {
 
 function level:load()
 	self:setNextState("level_01_02")
-	self:setStartName(self:getGlobal("level_01"), settings.FILL_COLOR_NIGHT)
+	self:setStart("level_01", settings.FILL_COLOR_NIGHT)
+	self:setMusicContinue(true)
 end
 
 function level:script()
@@ -109,7 +110,7 @@ function level:mousepressed(x, y, button)
 end
 
 function level:keypressed(key)
-	if key == options.controls.skip 
+	if not self.isStartFading and key == options.controls.skip 
 			and (self:getProgress() == p.START and options.game.skipSeen ~= 2 
 			or self:getProgress() == p.AFTER_FIRST_SCENE and options.game.skipSeen == 0) then
 		

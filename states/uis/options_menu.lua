@@ -53,7 +53,6 @@ function ui:script()
 	
 	buttons = {
 		{ "back", function()
-			self:saveOptions()
 			self:setFadeOnLeave(true, 0.2, 0.1)
 			self:setMusicContinue(true)
 			self:setNextState("main_menu")
@@ -94,6 +93,7 @@ function ui:keypressed(key)
 end
 
 function ui:leave()
+	self:saveOptions()
     self:defaultLeave()
 end
 
