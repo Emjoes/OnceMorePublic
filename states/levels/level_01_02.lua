@@ -175,7 +175,7 @@ function level:loadScene1(wait)
 	wait(1)
 	
 	self:goProgress()
-			
+	
 	self:setState("scene")
 	self:attachLines(0.5)
 	self.player:stopMoving()

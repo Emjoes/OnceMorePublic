@@ -1,6 +1,6 @@
 return {
 	NAME = "Once More",
-	VERSION = "0.0.1.11",
+	VERSION = "0.0.1.12",
 	
 	DEBUG = 0,
 	
@@ -37,6 +37,7 @@ return {
 	BULLET_IMPULSE = 50,
 
     WEAPON_ICON_PADDING = {42, 32},
+	WEAPON_THROW_SPEED = 250,
 
     SCENE_LINES_HEIGHT = 96,
     SCENE_LINES_DURATION = 1,

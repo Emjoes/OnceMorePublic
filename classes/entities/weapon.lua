@@ -31,7 +31,7 @@ function Weapon:update(dt, world, camera)
 	end
 
 	if self.isThrown then
-		self.throwAng = (self.throwAng + dt * 800) % 360
+		self.throwAng = (self.throwAng + dt * 1000) % 360
 	
 		local nextX = self.dropX + self.throwVX * dt
 		local nextY = self.dropY + self.throwVY * dt
@@ -229,7 +229,7 @@ function Weapon:drawDropped(camera)
 end
 
 function Weapon:throw(angle)
-	local speed = settings.WEAPON_THROW_SPEED or 200
+	local speed = settings.WEAPON_THROW_SPEED
 
 	if self.owner then
 		self:drop()

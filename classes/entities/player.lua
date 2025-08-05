@@ -265,16 +265,16 @@ end
 function Player:mousepressed(x, y, button, params)
 	if self:isAlive() then
 		if button == 1 then
-			if self:isAlive() and self.weapon and self.weapon.isAutomatic == false then
-				self:tryShoot(params.camera, params.world)
-			end
-		elseif button == 2 then
 			if self.weapon and self.weapon.maxAmmo == -1 then
 				self.weapon:throw(self.rotation - math.pi / 2)
 				self:setWeapon(nil)
 				return
 			end
-			
+		
+			if self.weapon and self.weapon.isAutomatic == false then
+				self:tryShoot(params.camera, params.world)
+			end
+		elseif button == 2 then
 			local closestWeapon = nil
 			local minDistSq = math.huge
 			local pickRadius = settings.PLAYER_PICK_WEAPON_RADIUS 
