@@ -85,7 +85,7 @@
     ],
     "level_01_01_03": [
       { "text": "О боже! Как это возможно?!", "char": "alex" },
-      { "text": "Господи... Соберись, Алекс! Где мой пистолет?", "char": "alex" }
+      { "text": "Господи... Соберись, Алекс!", "char": "alex" }
     ],
     "level_01_02_01": [
       { "text": "Что-то они там копаются слишком долго...", "char": "bandit" }
@@ -220,7 +220,7 @@
     ],
     "level_01_01_03": [
       { "text": "Oh my God! How is this possible?!", "char": "alex" },
-      { "text": "Come on, Alex! Where’s my pistol?", "char": "alex" }
+      { "text": "Huh... Come on, Alex!", "char": "alex" }
     ],
     "level_01_02_01": [
       { "text": "They’ve been digging for way too long...", "char": "bandit" }

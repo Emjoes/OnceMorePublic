@@ -1,6 +1,6 @@
 return {
 	NAME = "Once More",
-	VERSION = "0.0.1.10",
+	VERSION = "0.0.1.11",
 	
 	DEBUG = 0,
 	
@@ -52,6 +52,7 @@ return {
 		bike = {1, 3},
 		rifle = {1, 4},
 		minigun = {1, 4},
+		knife = {1, 5},
 	},
 	
 	LEVEL_COUNT = 2,

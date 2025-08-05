@@ -223,17 +223,21 @@ function Player:drawAmmo()
 		love.graphics.draw(
 			wm.weaponSheet.image, 
 			wm.weaponSheet.tiles[row][col], 
-			settings.WEAPON_ICON_PADDING[1] - bounds.x * scale, screenH - settings.WEAPON_ICON_PADDING[2] * 2 - textH - (qh + bounds.height) * scale / 2,
-			0,
-			scale, scale
+			settings.WEAPON_ICON_PADDING[1] - bounds.x * scale + qw / 2 * scale,
+			screenH - settings.WEAPON_ICON_PADDING[2] * 2 - textH - (qh + bounds.height) * scale / 2 + qh / 2 * scale,
+			math.rad((wm.weaponIcons[self.weapon.name] or wm.weaponIcons.pistol)[3] or 0),
+			scale, scale,
+			qw / 2, qh / 2
 		)
-
-		hf.drawOutlineText(
-			text,
-			settings.WEAPON_ICON_PADDING[1], 
-			screenH - settings.WEAPON_ICON_PADDING[2] - textH,
-			3
-		)
+		
+		if self.weapon.maxAmmo ~= -1 then
+			hf.drawOutlineText(
+				text,
+				settings.WEAPON_ICON_PADDING[1], 
+				screenH - settings.WEAPON_ICON_PADDING[2] - textH,
+				3
+			)
+		end
 	end
 end
 
@@ -265,6 +269,12 @@ function Player:mousepressed(x, y, button, params)
 				self:tryShoot(params.camera, params.world)
 			end
 		elseif button == 2 then
+			if self.weapon and self.weapon.maxAmmo == -1 then
+				self.weapon:throw(self.rotation - math.pi / 2)
+				self:setWeapon(nil)
+				return
+			end
+			
 			local closestWeapon = nil
 			local minDistSq = math.huge
 			local pickRadius = settings.PLAYER_PICK_WEAPON_RADIUS 
@@ -330,8 +340,9 @@ function Player:manualMoving(dt)
 	local dist = math.sqrt(distSq)
 
 	if dist < 1 then
-		self.manualTarget = nil
 		self.collider:setLinearVelocity(0, 0)
+		self.collider:setPosition(self.manualTarget.x, self.manualTarget.y)
+		self.manualTarget = nil
 		self.legsAnimation.currentFrame = 1
 		self.legsAnimation.frameDuration = self.frameDurationWalk
 	else
@@ -352,14 +363,17 @@ function Player:setPosition(r, c)
 	
 	if self:isAlive() then
 		self.collider:setPosition(x, y)
-		self:stopMoving()
 	end
+	
+	self:stopMoving()
 end
 
 function Player:stopMoving()
-	self.collider:setType("static")
-	self.collider:setLinearVelocity(0, 0)
-	self.legsAnimation.currentFrame = 1
+	if self:isAlive() then
+		self.collider:setType("static")
+		self.collider:setLinearVelocity(0, 0)
+		self.legsAnimation.currentFrame = 1
+	end
 end
 
 return Player

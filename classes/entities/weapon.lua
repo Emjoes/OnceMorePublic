@@ -1,6 +1,7 @@
 local am = require "classes.managers.audiomanager"
 local bm = require "classes.managers.bulletmanager"
 
+local settings = require "config.settings"
 local options = require "config.options"
 
 local Weapon = {}
@@ -24,11 +25,53 @@ function Weapon:new(name, fireDelay, isAutomatic, ammo, offsetX, offsetY, owner,
     return self
 end
 
-function Weapon:update(dt)
-    if self.cooldown > 0 then
-        self.cooldown = math.max(0, self.cooldown - dt)
-    end
+function Weapon:update(dt, world, camera)
+	if self.cooldown > 0 then
+		self.cooldown = math.max(0, self.cooldown - dt)
+	end
+
+	if self.isThrown then
+		self.throwAng = (self.throwAng + dt * 800) % 360
+	
+		local nextX = self.dropX + self.throwVX * dt
+		local nextY = self.dropY + self.throwVY * dt
+
+		local hit = false
+		local hitCol
+		
+		world:rayCast(self.dropX, self.dropY, nextX, nextY, function(fixture)
+			local collider = fixture:getUserData()
+			local solid = {
+				Wall = true,
+				Door = true,
+				Enemy = true,
+			}
+			if collider and solid[collider.collision_class] then
+				hit = true
+				hitCol = collider
+				return 0
+			end
+			return 1
+		end)
+		
+		local dx, dy = self.dropX - camera.x, self.dropY - camera.y
+		local dist = dx * dx + dy * dy
+		
+		if hit or dist > 1000 * 1000 then
+			self.isThrown = false
+			self:undrop()
+			
+			if hitCol and hitCol.collision_class == "Enemy" then
+				am:play("assets/sfx/sounds/weapons/knife.wav")
+				hitCol.owner:kill()
+			end
+		else
+			self.dropX = nextX
+			self.dropY = nextY
+		end
+	end
 end
+
 
 function Weapon:canShoot(world)
 	if self.cooldown > 0 or self.ammo <= 0 then
@@ -56,8 +99,12 @@ function Weapon:checkWall(world, rotation)
 	local endX = startX + offsetX
 	local endY = startY + offsetY
 
-	local hit = false
+	if startX == endX and startY == endY then 
+		return false 
+	end
 
+	local hit = false
+	
 	world:rayCast(startX, startY, endX, endY, function(fixture)
 		local collider = fixture:getUserData()
 		local classes = { Wall = true, Glass = true, Door = true }
@@ -127,6 +174,10 @@ function Weapon:pick(owner)
 	self.offsetX = (self.wm.weaponShifts[owner.number][self.name] or self.wm.weaponShifts[owner.number].pistol)[1]
 	self.offsetY = (self.wm.weaponShifts[owner.number][self.name] or self.wm.weaponShifts[owner.number].pistol)[2]
 	
+	self:undrop()
+end
+
+function Weapon:undrop()
 	for i = #self.wm.droppedWeapons, 1, -1 do
         if self.wm.droppedWeapons[i] == self then
             table.remove(self.wm.droppedWeapons, i)
@@ -149,18 +200,46 @@ function Weapon:drawDropped(camera)
 	end
 
     local quad = self.wm.weaponSheet.tiles[row][col]
-    love.graphics.draw(
-        self.wm.weaponSheet.image,
-        quad,
-        self.dropX,
-        self.dropY,
-        0,
-        0.25, 0.25,
-        self.wm.weaponSheet.tileWidth / 2,
-        self.wm.weaponSheet.tileHeight / 2
-    )
+	
+	if self.isThrown then
+		love.graphics.draw(
+			self.wm.weaponSheet.image,
+			quad,
+			self.dropX,
+			self.dropY,
+			math.rad(self.throwAng),
+			0.25, 0.25,
+			self.wm.weaponSheet.tileWidth / 2,
+			self.wm.weaponSheet.tileHeight / 2
+		)
+	else
+		love.graphics.draw(
+			self.wm.weaponSheet.image,
+			quad,
+			self.dropX,
+			self.dropY,
+			math.rad((self.wm.weaponIcons[self.name] or self.wm.weaponIcons.pistol)[3] or 0),
+			0.25, 0.25,
+			self.wm.weaponSheet.tileWidth / 2,
+			self.wm.weaponSheet.tileHeight / 2
+		)
+	end
 	
     camera:detach()
 end
+
+function Weapon:throw(angle)
+	local speed = settings.WEAPON_THROW_SPEED or 200
+
+	if self.owner then
+		self:drop()
+	end
+	
+	self.isThrown = true
+	self.throwVX = math.cos(angle) * speed
+	self.throwVY = math.sin(angle) * speed
+	self.throwAng = 0
+end
+
 
 return Weapon

@@ -9,6 +9,7 @@ local WeaponManager = {
         pistol = { 0.4, false, 8 },
         rifle = { 0.09, true, 24 },
         minigun = { 0.025, true, 999 },
+		knife = { 0, false, -1 },
     },
 
     weaponShifts = {
@@ -16,11 +17,13 @@ local WeaponManager = {
             pistol = { -2, -22 },
 			rifle = { -1.4, -18 },
 			minigun = { -1.4, -18 },
+			knife = { 0, 0 },
         },
         enemy_01 = {
             pistol = { 2, -23 },
 			rifle = { 1.4, -18 },
 			minigun = { 1.4, -18 },
+			knife = { 0, 0 },
         },
     },
 	
@@ -28,6 +31,7 @@ local WeaponManager = {
 		pistol = { 1, 1 },
 		rifle = { 1, 2 },
 		minigun = { 1, 2 },
+		knife = { 1, 3, 45 },
 	},
 	
 	droppedWeapons = {}
@@ -45,6 +49,12 @@ end
 function WeaponManager:drawDroppedWeapons(camera)
     for _, weapon in ipairs(self.droppedWeapons) do
         weapon:drawDropped(camera)
+    end
+end
+
+function WeaponManager:update(dt, world, camera)
+    for _, weapon in ipairs(self.droppedWeapons) do
+        weapon:update(dt, world, camera)
     end
 end
 

@@ -17,48 +17,54 @@ function BulletManager:update(camera, dt)
             local vx, vy = collider:getLinearVelocity()
             local speed = math.sqrt(vx * vx + vy * vy)
 
-            local prevX = cx - vx * dt
-            local prevY = cy - vy * dt
-            local dxMove = cx - prevX
-            local dyMove = cy - prevY
-
-            local dirX, dirY = vx/speed, vy/speed
+            local dirX, dirY = vx / speed, vy / speed
             local normX, normY = -dirY, dirX
             local r = settings.BULLET_RADIUS
+            local rayLen = speed * dt
 
-            local p1x, p1y = prevX + normX * r, prevY + normY * r
-            local p2x, p2y = prevX - normX * r, prevY - normY * r
-            local p3x, p3y = p2x + dxMove, p2y + dyMove
-            local p4x, p4y = p1x + dxMove, p1y + dyMove
-
-            local polygon = { p1x, p1y, p2x, p2y, p3x, p3y, p4x, p4y }
-            local hits = collider.world:queryPolygonArea(polygon, {
-                "Enemy", "Player", "Bullet_Player", "Bullet_Enemy", "Wall", "Glass", "Door"
-            })
+            local origins = {
+                { cx + normX * r, cy + normY * r },
+                { cx, cy },
+                { cx - normX * r, cy - normY * r },
+            }
 
             local closest, minDist2 = nil, math.huge
-            for _, other in ipairs(hits) do
-                if other ~= collider and not other:isDestroyed() then
-                    local ox, oy = other:getPosition()
-                    local dx, dy = ox - prevX, oy - prevY
-                    local d2 = dx * dx + dy * dy
+
+            for _, o in ipairs(origins) do
+                local ox, oy = o[1], o[2]
+                local tx, ty = ox + dirX * rayLen, oy + dirY * rayLen
+                collider.world:rayCast(ox, oy, tx, ty, function(fixture, x, y, xn, yn, fraction)
+                    local other = fixture:getUserData()
+                    if not other or other == collider or other:isDestroyed() then
+                        return -1
+                    end
+
+                    local cls = other.collision_class
+					
+                    local dx, dy = x - cx, y - cy
+                    local d2 = dx*dx + dy*dy
                     if d2 < minDist2 then
                         minDist2 = d2
                         closest = other
                     end
-                end
+
+                    if cls == "Wall" or cls == "Door" or cls == "Glass"
+                       or cls == "Enemy" or cls == "Player"
+                       or cls == "Bullet_Player" or cls == "Bullet_Enemy" then
+                        return 0
+                    end
+                    return 1
+                end)
             end
 
             local shouldDestroy = false
-
             if closest then
                 local cls = closest.collision_class
-
                 if cls == "Enemy" and collider.collision_class == "Bullet_Player" then
-                    if closest.owner and not closest.owner.frozen then 
-						closest.owner:kill() 
-						shouldDestroy = true
-					end
+                    if closest.owner and not closest.owner.frozen then
+                        closest.owner:kill()
+                    end
+                    shouldDestroy = true
 
                 elseif cls == "Player" and collider.collision_class == "Bullet_Enemy" then
                     if settings.GOD_MODE == 0 and closest.owner then
@@ -66,18 +72,14 @@ function BulletManager:update(camera, dt)
                     end
                     shouldDestroy = true
 
-                -- elseif cls == "Bullet_Enemy" and collider.collision_class == "Bullet_Player" then
-                    -- if not closest:isDestroyed() then closest:destroy() end
-                    -- shouldDestroy = true
-
                 elseif cls == "Wall" then
                     shouldDestroy = true
-					
-				elseif cls == "Glass" then
-					if closest.owner and not closest.owner.broken then 
-						closest.owner.broken = true
-						am:play("assets/sfx/sounds/entities/glass.wav")
-					end
+
+                elseif cls == "Glass" then
+                    if closest.owner and not closest.owner.broken then
+                        closest.owner.broken = true
+                        am:play("assets/sfx/sounds/entities/glass.wav")
+                    end
 
                 elseif cls == "Door" then
                     if closest.body then

@@ -132,6 +132,7 @@ function GameManager:defaultUpdate(dt, params)
 		end
 		
 		self.params.world:update(dt)
+		wm:update(dt, self.params.world, self.params.camera)
 		bm:update(self.params.camera, dt)
 		tm.update(dt)
 		

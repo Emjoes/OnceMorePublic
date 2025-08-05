@@ -24,7 +24,7 @@ function level:script()
 
 	self:createLayout()
 	
-	wm:createWeapon("pistol"):drop(2.5, 2.5)
+	wm:createWeapon("knife"):drop(2.5, 2.5)
 	
 	self:lockCamera(4, 4)
 	self:setMouse(4, 9)

@@ -455,6 +455,8 @@ function Enemy:goToManual()
 		self:animateLegs(vx, vy)
 	else
 		self:stopMoving()
+		self.collider:setPosition(self.manualTarget.x, self.manualTarget.y)
+		self.manualTarget = nil
 		self.manualTarget = nil
 		self.manualSpeed = nil
 		self.legsAnimation.frameDuration = self.frameDurationWalk
@@ -842,9 +844,11 @@ end
 
 -- Stop moving fully
 function Enemy:stopMoving()
-	self.collider:setLinearVelocity(0, 0)
-	self.collider:setType("static")
-	self.legsAnimation.currentFrame = 1
+	if self:isAlive() then
+		self.collider:setLinearVelocity(0, 0)
+		self.collider:setType("static")
+		self.legsAnimation.currentFrame = 1
+	end
 end
 
 -- Set weapon to enemy by weapon instance
