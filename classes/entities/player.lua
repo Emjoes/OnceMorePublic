@@ -7,6 +7,7 @@ local SimpleAnimation = require "classes.helpers.simpleanimation"
 local hf = require "classes.helpers.helpfunctions"
 
 local am = require "classes.managers.audiomanager"
+local cm = require "classes.managers.corpsemanager"
 local wm = require "classes.managers.weaponmanager"
 
 local settings = require "config.settings"
@@ -302,10 +303,19 @@ function Player:mousepressed(x, y, button, params)
 	end
 end
 
-function Player:kill()
-	self.collider:destroy()
-	if self.weapon then
-		self.weapon:drop()
+function Player:kill(rotation)
+	if self:isAlive() then
+		cm:create(
+			self.collider.world, "players/" .. self.number, 
+			self.x, self.y, 
+			rotation or (self.rotation + math.pi / 2)
+		)
+	
+		self.collider:destroy()
+		
+		if self.weapon then
+			self.weapon:drop()
+		end
 	end
 end
 

@@ -947,7 +947,8 @@ function Enemy:killPlayer(camera)
 			local dx, dy = self.x - player.x, self.y - player.y
 			return self:kill(math.atan2(dy, dx))
 		elseif player:isAlive() then
-			player:kill()
+			local dx, dy = player.x - self.x, player.y - self.y
+			player:kill(math.atan2(dy, dx))
 		end
 	end
 end

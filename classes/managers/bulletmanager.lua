@@ -68,7 +68,7 @@ function BulletManager:update(camera, dt)
 
                 elseif cls == "Player" and collider.collision_class == "Bullet_Enemy" then
                     if settings.GOD_MODE == 0 and closest.owner then
-                        closest.owner:kill()
+                        closest.owner:kill(math.atan2(vy, vx))
                     end
                     shouldDestroy = true
 
