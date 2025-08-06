@@ -63,7 +63,7 @@ function Weapon:update(dt, world, camera)
 			
 			if hitCol and hitCol.collision_class == "Enemy" then
 				am:play("assets/sfx/sounds/weapons/knife.wav")
-				hitCol.owner:kill()
+				hitCol.owner:kill(math.atan2(self.throwVY, self.throwVX))
 			end
 		else
 			self.dropX = nextX
@@ -71,7 +71,6 @@ function Weapon:update(dt, world, camera)
 		end
 	end
 end
-
 
 function Weapon:canShoot(world)
 	if self.cooldown > 0 or self.ammo <= 0 then
@@ -158,7 +157,7 @@ function Weapon:drop(r, c, tw, th)
 end
 
 function Weapon:pick(owner)
-    if not self.dropX or not self.dropY then return false end
+    if not self.dropX or not self.dropY or self.isThrown then return false end
 	
 	am:play("assets/sfx/sounds/weapons/pick.wav")
 	
@@ -240,6 +239,5 @@ function Weapon:throw(angle)
 	self.throwVY = math.sin(angle) * speed
 	self.throwAng = 0
 end
-
 
 return Weapon

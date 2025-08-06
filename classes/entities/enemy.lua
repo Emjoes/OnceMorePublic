@@ -2,6 +2,7 @@ local TileSheet = require "classes.helpers.tilesheet"
 local SimpleAnimation = require "classes.helpers.simpleanimation"
 
 local am = require "classes.managers.audiomanager"
+local cm = require "classes.managers.corpsemanager"
 local wm = require "classes.managers.weaponmanager"
 
 local settings = require "config.settings"
@@ -903,10 +904,19 @@ function Enemy:tryShoot(player, camera, world)
 end
 
 -- Kill enemy
-function Enemy:kill()
-	self.collider:destroy()
-	if self.weapon then
-		self.weapon:drop()
+function Enemy:kill(rotation)
+	if self:isAlive() then
+		cm:create(
+			self.collider.world, "enemies/" .. self.number, 
+			self.x, self.y, 
+			rotation or (self.rotation + math.pi / 2)
+		)
+		
+		self.collider:destroy()
+		
+		if self.weapon then
+			self.weapon:drop()
+		end
 	end
 end
 
@@ -929,13 +939,15 @@ function Enemy:killPlayer(camera)
 		
 		am:play("assets/sfx/sounds/weapons/unarmed.wav")
 		
+		local data = self.collider:getEnterCollisionData("Player")
+		local collider = data.collider
+		local player = collider.owner
+		
 		if settings.GOD_MODE == 1 then
-			return self:kill()
-		else 
-			local data = self.collider:getEnterCollisionData("Player")
-			if data.collider.owner:isAlive() then
-				data.collider.owner:kill()
-			end
+			local dx, dy = self.x - player.x, self.y - player.y
+			return self:kill(math.atan2(dy, dx))
+		elseif player:isAlive() then
+			player:kill()
 		end
 	end
 end

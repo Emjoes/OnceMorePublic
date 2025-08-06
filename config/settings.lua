@@ -1,6 +1,6 @@
 return {
 	NAME = "Once More",
-	VERSION = "0.0.1.12",
+	VERSION = "0.0.1.13",
 	
 	DEBUG = 0,
 	
@@ -31,6 +31,8 @@ return {
 	ENEMY_TRIGGER_TIME = 3,
 	ENEMY_HEAR_CHANCE = -1,
 	ENEMY_REACTION_TIME = 0.5,
+	
+	CORPSE_VELOCITY = 100,
 
     BULLET_SPEED = 600,
 	BULLET_RADIUS = 1,
@@ -54,6 +56,7 @@ return {
 		rifle = {1, 4},
 		minigun = {1, 4},
 		knife = {1, 5},
+		corpse = {2, 1},
 	},
 	
 	LEVEL_COUNT = 2,

@@ -42,7 +42,7 @@ function BulletManager:update(camera, dt)
                     local cls = other.collision_class
 					
                     local dx, dy = x - cx, y - cy
-                    local d2 = dx*dx + dy*dy
+                    local d2 = dx * dx + dy * dy
                     if d2 < minDist2 then
                         minDist2 = d2
                         closest = other
@@ -62,7 +62,7 @@ function BulletManager:update(camera, dt)
                 local cls = closest.collision_class
                 if cls == "Enemy" and collider.collision_class == "Bullet_Player" then
                     if closest.owner and not closest.owner.frozen then
-                        closest.owner:kill()
+                        closest.owner:kill(math.atan2(vy, vx))
                     end
                     shouldDestroy = true
 

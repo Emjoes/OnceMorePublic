@@ -79,6 +79,12 @@ function love.load()
 	world:addCollisionClass("Door", { ignores = { "Wall", "Anchor", "Door", "Exit" } })
 	world:addCollisionClass("Glass", { ignores = { "Exit" } })
 	world:addCollisionClass("Enemy", { ignores = { "Anchor", "Enemy", "Exit", "InvWall" } })
+	world:addCollisionClass("Corpse", {
+		ignores = {
+			"Exit", "Bullet_Player", "Bullet_Enemy", "InvWall",
+			"Anchor", "Player", "Enemy", "Corpse"
+		}
+	})
 
 	effect = moonshine(moonshine.effects.scanlines).chain(moonshine.effects.vignette)
 	effect.scanlines.opacity = 0.1

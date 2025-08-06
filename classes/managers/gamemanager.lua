@@ -15,6 +15,7 @@ local hf = require "classes.helpers.helpfunctions"
 
 local am = require "classes.managers.audiomanager"
 local bm = require "classes.managers.bulletmanager"
+local cm = require "classes.managers.corpsemanager"
 local sm = require "classes.managers.savemanager"
 local tm = require "classes.managers.textmanager"
 local wm = require "classes.managers.weaponmanager"
@@ -241,6 +242,8 @@ function GameManager:defaultDraw(params)
 		
 		if self.state ~= "ui" then
 			self:drawDown(self.params.camera)
+			
+			cm:draw(self.params.camera)
 				
 			wm:drawDroppedWeapons(self.params.camera)
 			
@@ -433,6 +436,8 @@ function GameManager:defaultLeave()
 	end
 	
 	bm:destroy()
+	
+	cm:destroy()
 	
 	if self.exitCollider then
 		self.exitCollider:destroy()
