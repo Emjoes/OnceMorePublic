@@ -34,7 +34,9 @@ local WeaponManager = {
 		knife = { 1, 3, 45 },
 	},
 	
-	droppedWeapons = {}
+	droppedWeapons = {},
+	dropColor = { 0.8, 0.4, 0 },
+	dropRadius = 4,
 }
 WeaponManager.__index = WeaponManager
 

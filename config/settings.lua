@@ -1,18 +1,18 @@
 return {
 	NAME = "Once More",
-	VERSION = "0.0.1.14",
+	VERSION = "0.0.1.15",
 	
 	DEBUG = 0,
 	
 	START_STATE = "main_menu",
-	GOD_MODE = 1,
+	GOD_MODE = 0,
     SHOW_HITBOX = 0,
 	SHOW_GRID = 0,
 	SHOW_AREAS = 0,
 	SHOW_PATHFIND = 0,
 	
-	FILL_COLOR_DAY = {120 / 255, 47 / 255, 53 / 255, 1},
-	FILL_COLOR_NIGHT = {53 / 255, 29 / 255, 76 / 255, 1},
+	FILL_COLOR_DAY = { 0.47, 0.18, 0.2, 1 },
+	FILL_COLOR_NIGHT = { 0.2, 0.11, 0.3, 1 },
 
     ZOOM = 6,
 
@@ -57,6 +57,11 @@ return {
 		minigun = {1, 4},
 		knife = {1, 5},
 		corpse = {2, 1},
+	},
+	
+	LEVEL_WEAPONS = {
+		{ "pistol", 1 },
+		{ "rifle", 2 },
 	},
 	
 	LEVEL_COUNT = 2,

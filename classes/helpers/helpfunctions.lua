@@ -1,5 +1,16 @@
 local HelpFunctions = {}
 
+HelpFunctions.outlineShader = love.graphics.newShader[[
+	extern vec4 outlineColor;
+
+	vec4 effect(vec4 color, Image texture, vec2 texture_coords, vec2 screen_coords)
+	{
+		vec4 texColor = Texel(texture, texture_coords);
+		return vec4(outlineColor.rgb, outlineColor.a * texColor.a);
+	}
+]]
+HelpFunctions.outlineCache = {}
+
 function HelpFunctions.getQuadBounds(imageData, quad)
     local qx, qy, qw, qh = quad:getViewport()
     local minX, minY = qw, qh
@@ -132,8 +143,8 @@ function HelpFunctions.getEdgeRectsMapper(imageData, quad, width)
     end
 
     local cornerCandidates = {
-        { sides = {"left", "top"},    x = 0,          y = 0           },
-        { sides = {"right","top"},    x = qw - width, y = 0           },
+        { sides = {"left", "top"},    x = 0,          y = 0          },
+        { sides = {"right","top"},    x = qw - width, y = 0          },
         { sides = {"left", "bottom"}, x = 0,          y = qh - width },
         { sides = {"right","bottom"}, x = qw - width, y = qh - width },
     }
@@ -169,6 +180,89 @@ function HelpFunctions.getEdgeRectsMapper(imageData, quad, width)
         end
         return out
     end
+end
+
+function HelpFunctions.drawOutlineImage(image, quad, x, y, opts)
+	opts = opts or {}
+
+	local w = opts.width or 1
+	local outlineColor = opts.color or {0, 0, 0, 1}
+	local r = opts.rotation or 0
+	local sx = opts.sx or 1
+	local sy = opts.sy or sx
+	local ox = opts.ox or 1
+	local oy = opts.oy or ox
+	local camera = opts.camera
+	
+	local withImage
+	if opts.withImage == nil then
+		withImage = true
+	else
+		withImage = opts.withImage
+	end
+
+	local qx, qy, qw, qh = quad:getViewport()
+	local key = table.concat({
+        tostring(quad),
+        qw .. "x" .. qh,
+        "w" .. w,
+        "c" .. outlineColor[1],
+        "_" .. outlineColor[2],
+        "_" .. outlineColor[3],
+        "_" .. outlineColor[4],
+    }, ":")
+	
+	if not HelpFunctions.outlineCache[key] then
+		local canvasW = qw + w * 2
+		local canvasH = qh + w * 2
+
+		local canvas = love.graphics.newCanvas(canvasW, canvasH)
+		local prevCanvas = love.graphics.getCanvas()
+		local prevShader = love.graphics.getShader()
+		local prevBlendMode, prevAlphaMode = love.graphics.getBlendMode()
+
+		love.graphics.setCanvas(canvas)
+		love.graphics.setBlendMode("alpha")
+		
+		love.graphics.setShader(HelpFunctions.outlineShader)
+		HelpFunctions.outlineShader:send("outlineColor", outlineColor)
+		
+		love.graphics.setColor(outlineColor)
+		
+		for dx = -w, w do
+			for dy = -w, w do
+				love.graphics.draw(image, quad, w + dx, w + dy)
+			end
+		end
+		
+		love.graphics.setCanvas(prevCanvas)
+		love.graphics.setBlendMode(prevBlendMode, prevAlphaMode)
+		love.graphics.setShader(prevShader)
+		
+        HelpFunctions.outlineCache[key] = canvas
+	end
+	
+	local canvas = HelpFunctions.outlineCache[key]
+	
+	local px, py = x, y
+	local dx, dy = -w * sx, -w * sy
+	local c, s = math.cos(r), math.sin(r)
+	local rx = dx * c - dy * s
+	local ry = dx * s + dy * c
+	
+	if camera then camera:attach() end
+
+	love.graphics.setColor(1, 1, 1, outlineColor[4])
+	
+	love.graphics.draw(canvas, px + rx, py + ry, r, sx, sy, ox, oy)
+	
+	if withImage then
+		love.graphics.draw(image, quad, x, y, r, sx, sy, ox, oy)
+	end
+	
+	if camera then camera:detach() end
+	
+	love.graphics.setColor(1, 1, 1, 1)
 end
 
 return HelpFunctions

@@ -103,6 +103,7 @@ function Camera:attach()
     love.graphics.scale(self.scale)
     love.graphics.rotate(self.rotation)
 
+	-- PREVENTING LINES BETWEEN TILES
     local scaledX = math.floor(self.x * self.scale + 0.5) / self.scale
     local scaledY = math.floor(self.y * self.scale + 0.5) / self.scale
 

@@ -12,6 +12,7 @@ function level:load()
 	self:setNextState("main_menu")
 	self:setStart("level_02", settings.FILL_COLOR_NIGHT)
 	self:setMusicContinue(false)
+	self:setIdentity("level_02_01")
 end
 
 function level:script()
@@ -24,7 +25,6 @@ function level:script()
 	self:setMouse(8, 9)
 	
 	player = self:createPlayer(8.5, 3.5)
-	player:setNewWeapon("rifle")
 	player.rotation = math.pi / 2
 	
 	self:createEnemy(1, 3.5, 10.5, {

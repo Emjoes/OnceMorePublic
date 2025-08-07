@@ -1,10 +1,18 @@
 local theme = {}
 
-theme.color = {
-	normal   = { bg = { 0.75, 0.75, 0.75, 0.25 }, fg = { 1.00, 1.00, 1.00, 1.00 } },
+theme.defaultColor = {
+	normal   = { bg = { 0.35, 0.25, 0.40, 1.00 }, fg = { 1.00, 1.00, 1.00, 1.00 } },
 	hovered  = { bg = { 0.80, 0.40, 0.00, 1.00 }, fg = { 1.00, 1.00, 1.00, 1.00 } },
 	active   = { bg = { 0.55, 0.15, 0.00, 1.00 }, fg = { 1.00, 1.00, 1.00, 1.00 } },
 }
+
+theme.startColor = {
+	normal   = { bg = { 0.20, 0.11, 0.30, 1.00 }, fg = { 1.00, 1.00, 1.00, 1.00 } },
+	hovered  = { bg = { 0.80, 0.40, 0.00, 1.00 }, fg = { 1.00, 1.00, 1.00, 1.00 } },
+	active   = { bg = { 0.55, 0.15, 0.00, 1.00 }, fg = { 1.00, 1.00, 1.00, 1.00 } },
+}
+
+theme.color = theme.defaultColor
 theme.cornerRadius = 15
 
 function theme.getColorForState(opt)
@@ -20,7 +28,8 @@ function theme.drawBox(x,y,w,h, colors, cornerRadius)
 		y,h = y - (cornerRadius - h), cornerRadius/2
 	end
 
-	love.graphics.setColor(colors.bg)
+	local _, _, _, a0 = love.graphics.getColor()
+	love.graphics.setColor(colors.bg[1], colors.bg[2], colors.bg[3], a0)
 	love.graphics.rectangle("fill", x,y, w,h, cornerRadius)
 end
 
@@ -59,15 +68,17 @@ function theme.Button(text, opt, x, y, w, h)
 		theme.drawBox(x, y, w, h, c, opt.cornerRadius)
 	end
 
+	local _, _, _, a0 = love.graphics.getColor()
 	if type(text) == "userdata" and text:typeOf("Image") then
 		local iw, ih = text:getDimensions()
 		local scale = math.min(w / iw, h / ih, 1)
 		local dx = (w - iw * scale) / 2
 		local dy = (h - ih * scale) / 2
-		love.graphics.setColor(1, 1, 1, 1)
+		
+		love.graphics.setColor(1, 1, 1, a0)
 		love.graphics.draw(text, x + dx, y + dy, 0, scale, scale)
 	else
-		love.graphics.setColor(c.fg)
+		love.graphics.setColor(c.fg[1], c.fg[2], c.fg[3], a0)
 		love.graphics.setFont(opt.font)
 		y = y + theme.getVerticalOffsetForAlign(opt.valign, opt.font, h)
 		love.graphics.printf(tostring(text), x + 2, y, w - 4, opt.align or "center")

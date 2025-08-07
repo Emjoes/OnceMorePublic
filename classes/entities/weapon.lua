@@ -1,3 +1,5 @@
+local hf = require "classes.helpers.helpfunctions"
+
 local am = require "classes.managers.audiomanager"
 local bm = require "classes.managers.bulletmanager"
 
@@ -44,6 +46,7 @@ function Weapon:update(dt, world, camera)
 			local solid = {
 				Wall = true,
 				Door = true,
+				Glass = true,
 				Enemy = true,
 			}
 			if collider and solid[collider.collision_class] then
@@ -58,13 +61,18 @@ function Weapon:update(dt, world, camera)
 		local dist = dx * dx + dy * dy
 		
 		if hit or dist > 1000 * 1000 then
+			if hitCol then
+				if hitCol.collision_class == "Enemy" then
+					am:play("assets/sfx/sounds/weapons/knife.wav")
+					hitCol.owner:kill(math.atan2(self.throwVY, self.throwVX))
+				elseif hitCol.collision_class == "Glass" and hitCol.owner and not hitCol.owner.broken then
+					am:play("assets/sfx/sounds/entities/glass.wav")
+					hitCol.owner.broken = true
+				end
+			end
+			
 			self.isThrown = false
 			self:undrop()
-			
-			if hitCol and hitCol.collision_class == "Enemy" then
-				am:play("assets/sfx/sounds/weapons/knife.wav")
-				hitCol.owner:kill(math.atan2(self.throwVY, self.throwVX))
-			end
 		else
 			self.dropX = nextX
 			self.dropY = nextY
@@ -187,44 +195,36 @@ end
 
 function Weapon:drawDropped(camera)
     if not self.dropX or not self.dropY then return end
+	
+	local iconData = self.wm.weaponIcons[self.name] or self.wm.weaponIcons.pistol
+	local row, col = iconData[1], iconData[2]
+	local rotation = iconData[3] or 0
 
-    camera:attach()
-	
-	local row = (self.wm.weaponIcons[self.name] or self.wm.weaponIcons.pistol)[1]
-	local col = (self.wm.weaponIcons[self.name] or self.wm.weaponIcons.pistol)[2]
-	
-	if self.wm.weaponSheet.tiles[row] == nil or self.wm.weaponSheet.tiles[row][col] == nil then
-		row = 1
-		col = 1
+	if not self.wm.weaponSheet.tiles[row] or not self.wm.weaponSheet.tiles[row][col] then
+		row, col = 1, 1
 	end
 
     local quad = self.wm.weaponSheet.tiles[row][col]
+	local image = self.wm.weaponSheet.image
+	local ox = self.wm.weaponSheet.tileWidth / 2
+	local oy = self.wm.weaponSheet.tileHeight / 2
+	local scale = 0.25
 	
-	if self.isThrown then
-		love.graphics.draw(
-			self.wm.weaponSheet.image,
-			quad,
-			self.dropX,
-			self.dropY,
-			math.rad(self.throwAng),
-			0.25, 0.25,
-			self.wm.weaponSheet.tileWidth / 2,
-			self.wm.weaponSheet.tileHeight / 2
-		)
-	else
-		love.graphics.draw(
-			self.wm.weaponSheet.image,
-			quad,
-			self.dropX,
-			self.dropY,
-			math.rad((self.wm.weaponIcons[self.name] or self.wm.weaponIcons.pistol)[3] or 0),
-			0.25, 0.25,
-			self.wm.weaponSheet.tileWidth / 2,
-			self.wm.weaponSheet.tileHeight / 2
-		)
-	end
-	
-    camera:detach()
+	hf.drawOutlineImage(
+		image, 
+		quad, 
+		self.dropX, self.dropY, 
+		{
+			width = 2,
+			color = { self.wm.dropColor[1], self.wm.dropColor[2], self.wm.dropColor[3], 1 },
+			rotation = self.isThrown and math.rad(self.throwAng) or math.rad(rotation),
+			sx = scale,
+			sy = scale,
+			ox = ox,
+			oy = oy,
+			camera = camera
+		}
+	)
 end
 
 function Weapon:throw(angle)

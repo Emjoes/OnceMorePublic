@@ -22,6 +22,7 @@ local wm = require "classes.managers.weaponmanager"
 
 local settings = require "config.settings"
 local options = require "config.options"
+local theme = require "config.theme"
 
 local GameManager = {}
 GameManager.__index = GameManager
@@ -39,6 +40,9 @@ end
 
 function GameManager:reset()
 	self.exitArrow = SimpleAnimation:new("assets/gfx/imgs/hud/arrow_down.png", 0.075)
+	
+	self.hudArrowLeft = love.graphics.newImage("assets/gfx/imgs/hud/arrow_left.png")
+	self.hudArrowRight = love.graphics.newImage("assets/gfx/imgs/hud/arrow_right.png")
 	
 	self.downLayers = {}
 	self.upLayers = {}
@@ -91,9 +95,11 @@ function GameManager:defaultEnter(old_state, params)
 			
 			self:script()
 			
-			if self.state == "level" then
-				if self.player and settings.GOD_MODE == 1 and not self.startName then
+			if self.state == "level" and self.player and not self.startName then
+				if settings.GOD_MODE == 1 then
 					self.player:setNewWeapon("minigun")
+				elseif not self.player.weapon and sm:get("level") > settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][2] then
+					self.player:setNewWeapon(settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][1])
 				end
 			end
 			
@@ -105,10 +111,12 @@ function GameManager:defaultEnter(old_state, params)
 	end
 
 	self:script()
-	
-	if self.state == "level" then
-		if self.player and settings.GOD_MODE == 1 and not self.startName then
+			
+	if self.state == "level" and self.player and not self.startName then
+		if settings.GOD_MODE == 1 then
 			self.player:setNewWeapon("minigun")
+		elseif not self.player.weapon and sm:get("level") > settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][2] then
+			self.player:setNewWeapon(settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][1])
 		end
 	end
 	
@@ -125,7 +133,10 @@ function GameManager:defaultUpdate(dt, params)
 			if self.startAlpha == 1 then
 				self.blinkTimer = self.blinkTimer + dt
 			end
+			
 			self:updateStartAlpha(dt)
+			
+			self:loadStartChoose()
 		end
 		
 		if self.timer then
@@ -302,15 +313,13 @@ function GameManager:defaultDraw(params)
 			
 			self:drawStart()
 		else
-			suit.draw()
-			
 			if self.identity == "main_menu" then
 				self:drawBuildVersion()
 			end
 		end
 	end
-		
-	self.params.camera:draw()
+	
+	self:drawUi()
 
 	if not self.isStartWaiting then
 		self:debugdraw()
@@ -319,6 +328,8 @@ function GameManager:defaultDraw(params)
 			self.params.cursor:draw()
 		end
 	end
+		
+	self.params.camera:draw()
 end
 
 function GameManager:defaultMousepressed(x, y, button)
@@ -332,15 +343,24 @@ function GameManager:defaultMousepressed(x, y, button)
 end
 
 function GameManager:defaultMousereleased(x, y, button)
-    if self.state == "level" and self.startAlpha == 1 and not self.isStartFading and button == 1 then
+    if self.state == "level" 
+			and self.startAlpha == 1 
+			and not self.isStartFading 
+			and button == 1
+			and (sm:get("level") > settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][2] or self.identity == "level_01_01") then
+		
 		local screenH, rectH = canvas:getHeight(), 250
 		local boundsUp, boundsDown = screenH / 2 - rectH / 2, screenH / 2 + rectH / 2
 		
 		if boundsUp <= y and y <= boundsDown then
 			self.startName = false
 			
-			if self.player and settings.GOD_MODE == 1 then
-				self.player:setNewWeapon("minigun")
+			if self.player then
+				if settings.GOD_MODE == 1 then
+					self.player:setNewWeapon("minigun")
+				elseif self.identity ~= "level_01_01" then
+					self.player:setNewWeapon(settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][1])
+				end
 			end
 			
 			self:playSound("other/level_start")
@@ -1154,9 +1174,6 @@ end
 
 function GameManager:setState(state)
 	self.state = state
-	if state == "level" and self.player and settings.GOD_MODE == 1 and not self.startName then
-		self.player:setNewWeapon("minigun")
-	end
 end
 
 function GameManager:setMouse(r, c)
@@ -1337,6 +1354,7 @@ function GameManager:reload()
 		self:load()
 	end
 	self:setProgress()
+	self.selectedStartWeapon = nil
 end
 
 function GameManager:reloadAllStates()
@@ -1420,6 +1438,8 @@ function GameManager:drawStart()
 
 		love.graphics.setColor(1, 1, 1)
 		love.graphics.setFont(prevFont)
+		
+		self:drawStartChoose()
 	end
 end
 
@@ -1580,9 +1600,6 @@ function GameManager:loadOptions(dt)
 				end
 				width = width + sbmh * 2
 				
-				if not self.hudArrowLeft then
-					self.hudArrowLeft = love.graphics.newImage("assets/gfx/imgs/hud/arrow_left.png")
-				end
 				local buttonL = suit.Button(self.hudArrowLeft, {id = i * 2}, 
 					cx * 2 - mh - sbw * 2 - sbmh * 2 - width, mv + (i - 1) * (wh + wp + lh) + (wh - sbh) / 2, 
 					sbw, sbh
@@ -1599,9 +1616,6 @@ function GameManager:loadOptions(dt)
 					width, wh
 				)
 				
-				if not self.hudArrowRight then
-					self.hudArrowRight = love.graphics.newImage("assets/gfx/imgs/hud/arrow_right.png")
-				end
 				local buttonR = suit.Button(self.hudArrowRight, {id = i * 2 + 1},
 					cx * 2 - mh - sbw, mv + (i - 1) * (wh + wp + lh) + (wh - sbh) / 2, 
 					sbw, sbh
@@ -1654,8 +1668,104 @@ function GameManager:loadOptions(dt)
 	end
 end
 
+function GameManager:drawUi()
+	if self.startAlpha then
+		suit.theme.color = theme.startColor
+		
+		love.graphics.setColor(1, 1, 1, self.startAlpha)
+	else
+		suit.theme.color = theme.defaultColor
+	end
+		
+	suit.draw()
+	
+	love.graphics.setColor(1, 1, 1, 1)
+end
+
 function GameManager:saveOptions()
 	options.save()
+end
+
+function GameManager:loadStartChoose()
+	if self.startAlpha and self.identity ~= "level_01_01" then
+		if not self.selectedStartWeapon then
+			self.selectedStartWeapon = 1
+		end
+
+		local scale = settings.ZOOM / 2
+		local cw, ch = canvas:getWidth(), canvas:getHeight()
+		local rectH = 250
+		local blackPaddingY = 5
+		local bw, bh, bmh, bp = 60, 100, 200, 125
+		local ww = wm.weaponSheet.tileWidth
+		
+		if self.identity == "level_02_01" then
+			bmh = cw / 2 - ww / 2 - bp - bw
+		end
+		
+		local buttonWL = suit.Button(self.hudArrowLeft, {id = 1}, 
+			bmh, (ch / 2 - rectH / 2 - blackPaddingY) / 2 - bh / 2,
+			bw, bh
+		)
+		
+		local buttonWR = suit.Button(self.hudArrowRight, {id = 2}, 
+			bmh + bw + bp * 2 + ww, (ch / 2 - rectH / 2 - blackPaddingY) / 2 - bh / 2,
+			bw, bh
+		)
+
+		if buttonWL.hit then
+			self.selectedStartWeapon = (self.selectedStartWeapon - 2) % #settings.LEVEL_WEAPONS + 1
+		end
+
+		if buttonWR.hit then
+			self.selectedStartWeapon = self.selectedStartWeapon % #settings.LEVEL_WEAPONS + 1
+		end
+	end
+end
+
+function GameManager:drawStartChoose()
+	if self.startAlpha and self.selectedStartWeapon and self.identity ~= "level_01_01" then
+		local scale = settings.ZOOM / 2
+		local cw, ch = canvas:getWidth(), canvas:getHeight()
+		local rectH = 250
+		local blackPaddingY = 5
+		local bw, bh, bmh, bp = 60, 100, 200, 125
+		local ww = wm.weaponSheet.tileWidth
+		
+		if self.identity == "level_02_01" then
+			bmh = cw / 2 - ww / 2 - bp - bw
+		end
+	
+		local weaponName = settings.LEVEL_WEAPONS[self.selectedStartWeapon][1]
+		local row, col, rotation = wm.weaponIcons[weaponName][1], wm.weaponIcons[weaponName][2], wm.weaponIcons[weaponName][3] or 0
+
+		local drawX = bmh + bw + bp + ww / 2
+		local drawY = (ch / 2 - rectH / 2 - blackPaddingY) / 2
+		
+		local curLevel = sm:get("level")
+		local color
+		if curLevel > settings.LEVEL_WEAPONS[self.selectedStartWeapon][2] then
+			color = { wm.dropColor[1], wm.dropColor[2], wm.dropColor[3], self.startAlpha }
+		else
+			color = { 0.25, 0.25, 0.25, self.startAlpha }
+		end
+		
+		hf.drawOutlineImage(
+			wm.weaponSheet.image,
+			wm.weaponSheet.tiles[row][col],
+			drawX, drawY,
+			{
+				width = curLevel > settings.LEVEL_WEAPONS[self.selectedStartWeapon][2] and 1 or 0,
+				color = color,
+				rotation = math.rad(rotation),
+				sx = scale,
+				sy = scale,
+				ox = ww / 2,
+				oy = ww / 2,
+				withImage = curLevel > settings.LEVEL_WEAPONS[self.selectedStartWeapon][2],
+			}
+		)
+	end
 end
 
 return GameManager

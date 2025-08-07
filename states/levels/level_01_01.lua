@@ -17,6 +17,7 @@ function level:load()
 	self:setNextState("level_01_02")
 	self:setStart("level_01", settings.FILL_COLOR_NIGHT)
 	self:setMusicContinue(true)
+	self:setIdentity("level_01_01")
 end
 
 function level:script()
