@@ -48,6 +48,7 @@
 		"controls_left":       "Движение влево",
 		"controls_right":      "Движение вправо",
 		"controls_restart":    "Перезапуск уровня",
+		"controls_aim":        "Прицелиться",
 		"controls_skip":       "Пропуск кат-сцен",		
 		
         "big_level_completed": "Уровень\nпройден",
@@ -182,6 +183,7 @@
 		"controls_left":       "Move left",
 		"controls_right":      "Move right",
 		"controls_restart":    "Restart level",
+		"controls_aim":        "Take aim",
 		"controls_skip":       "Skip cutscenes"
 
 		

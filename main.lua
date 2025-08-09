@@ -50,6 +50,7 @@ function love.load()
 		scene_01_03 = require "states.scenes.scene_01_03",
 		
 		level_02_01 = require "states.levels.level_02_01",
+		level_02_02 = require "states.levels.level_02_02",
 	}
 
 	fonts = {
@@ -214,6 +215,22 @@ function love.load()
 	function love.mouse.setY(gy)
 		local gx = love.mouse.getX()
 		return love.mouse.setPosition(gx, gy)
+	end
+	
+	local _orig_mousepressed = love.mousepressed
+	function love.mousepressed(x, y, button, istouch, presses)
+		local gx, gy = toGameCoords(x, y)
+		if _orig_mousepressed then
+			_orig_mousepressed(gx, gy, button, istouch, presses)
+		end
+	end
+
+	local _orig_mousereleased = love.mousereleased
+	function love.mousereleased(x, y, button, istouch, presses)
+		local gx, gy = toGameCoords(x, y)
+		if _orig_mousereleased then
+			_orig_mousereleased(gx, gy, button, istouch, presses)
+		end
 	end
 end
 

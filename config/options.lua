@@ -9,6 +9,7 @@ local defaultSettings = {
         left     = "a",       -- Move left
         right    = "d",       -- Move right
         restart  = "r",       -- Restart level
+		aim      = "lshift",  -- Weapon aim
         skip     = "space",   -- Skip scene
     },
     video = {
@@ -36,6 +37,7 @@ local description = {
         { "down", { type = "Control" } },
         { "right", { type = "Control" } },
         { "restart", { type = "Control" } },
+        { "aim", { type = "Control" } },
         { "skip", { type = "Control" } },
     },
     video = {

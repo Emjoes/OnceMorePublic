@@ -126,6 +126,10 @@ function GameManager:defaultEnter(old_state, params)
 end
 
 function GameManager:defaultUpdate(dt, params)
+	if self.player and not self.player.weapon and self.player.isAiming then
+		self.player.isAiming = false
+	end
+
 	self.params.camera:update(dt)
 
 	if not self.isStartWaiting then
@@ -181,7 +185,7 @@ function GameManager:defaultUpdate(dt, params)
 					end
 				end
 
-				if #self.enemies == 0 and not self.isStartFading then
+				if #self.enemies == 0 and not self.isStartFading and not self.startName then
 					self.exitArrow:update(dt)
 					if self.player and self.player.collider:enter("Exit") and not self.leaving then
 						local vx, vy = self.player.collider:getLinearVelocity()
@@ -198,7 +202,14 @@ function GameManager:defaultUpdate(dt, params)
 				end
 				
 				if self.player then
-					self.params.camera:follow(self.player.x, self.player.y)
+					if self.player.isAiming then
+						local mx, my = self.params.camera:toWorldCoords(love.mouse.getPosition())
+						local sx = self.player.x + (mx - self.player.x) * settings.PLAYER_AIM_SCALE
+						local sy = self.player.y + (my - self.player.y) * settings.PLAYER_AIM_SCALE
+						self.params.camera:follow(sx, sy)
+					else
+						self.params.camera:follow(self.player.x, self.player.y)
+					end
 				end
 			elseif self.state == "scene" then
 				local screenW, screenH = canvas:getDimensions()
@@ -295,9 +306,9 @@ function GameManager:defaultDraw(params)
 				self.player:drawCornerText(text, self.params.fonts)
 			end
 			
-			if self.player and self.player:isAlive() and #self.enemies == 0 then
+			if self.player and self.player:isAlive() and #self.enemies == 0 and not self.isStartFading and not self.startName then
 				local text
-				if self.completeScene then
+				if self.completeScene or self.wasLevelComplete then
 					text = tm.upper(tostring(self:getGlobal("level_completed")))
 				else
 					text = tm.upper(tostring(self:getGlobal("stage_completed")))
@@ -373,6 +384,7 @@ end
 function GameManager:defaultKeypressed(key)
 	if not self.isStartFading then
 		if key == "escape" and not self.leaving and self.identity ~= "main_menu" then
+			self.wasLevelComplete = self.completeScene
 			self:setLevelComplete(false)
 			self:setMusicContinue(self.identity == "options_menu")
 			self:setNextState("main_menu")
@@ -412,7 +424,16 @@ function GameManager:defaultKeypressed(key)
 end
 
 function GameManager:defaultKeyreleased(key)
-
+	if key == options.controls.aim 
+			and self.state == "level" 
+			and not self.startName
+			and self.player
+			and self.player:isAlive()
+			and self.player.weapon then
+		
+		self.player.isAiming = not self.player.isAiming
+		
+	end
 end
 
 function GameManager:defaultLeave()
