@@ -6,6 +6,7 @@ local Player = require "classes.entities.player"
 local Enemy = require "classes.entities.enemy"
 local Glass = require "classes.entities.glass"
 local Door = require "classes.entities.door"
+local Autodoor = require "classes.entities.autodoor"
 
 local TileSheet = require "classes.helpers.tilesheet"
 local TileLayer = require "classes.helpers.tilelayer"
@@ -74,6 +75,8 @@ end
 
 function GameManager:defaultEnter(old_state, params)
 	am:stop("assets/sfx/musics/levels/complete.wav")
+	
+	self:setMusicContinue(true)
 
 	self.params = params
 	
@@ -173,7 +176,7 @@ function GameManager:defaultUpdate(dt, params)
 			end
 				
 			for _, door in ipairs(self.doors) do
-				door:update(dt)
+				door:update(dt, self.player)
 			end
 			
 			if self.state == "level" then
@@ -453,7 +456,9 @@ function GameManager:defaultLeave()
 	end
 	
 	for _, door in ipairs(self.doors) do
-		self.params.world:removeJoint(door.joint)
+		if door.joint then
+			self.params.world:removeJoint(door.joint)
+		end
 		if door.collider and not door.collider:isDestroyed() then
 			door.collider:destroy()
 		end
@@ -904,6 +909,18 @@ function GameManager:createDoor(pos, r, c, direction)
     local tileHeight = self.tileset.tileHeight
 
     local door = Door:new(self.params.world, self.tileset, quad, r - 1, c - 1, direction)
+    table.insert(self.doors, door)
+	
+	return door
+end
+
+function GameManager:createAutodoor(pos, r, c, direction)
+	local quad = self.tileset.tiles[pos[1]][pos[2]]
+    local imageData = self.tileset.imageData
+    local tileWidth = self.tileset.tileWidth
+    local tileHeight = self.tileset.tileHeight
+
+    local door = Autodoor:new(self.params.world, self.tileset, quad, r - 1, c - 1, direction)
     table.insert(self.doors, door)
 	
 	return door

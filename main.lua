@@ -51,6 +51,7 @@ function love.load()
 		
 		level_02_01 = require "states.levels.level_02_01",
 		level_02_02 = require "states.levels.level_02_02",
+		level_02_03 = require "states.levels.level_02_03",
 	}
 
 	fonts = {
@@ -95,7 +96,7 @@ function love.load()
     camera = Camera()
     camera:setFollowLerp(0.2)
     camera:setFollowLead(0)
-	camera:setFollowStyle("LOCKON")
+	camera:setDeadzone(canvas:getWidth() / 2 - 25, canvas:getHeight() / 2 - 25, 50, 50)
     camera.scale = settings.ZOOM
 	camera.draw_deadzone = settings.SHOW_AREAS == 1
 	

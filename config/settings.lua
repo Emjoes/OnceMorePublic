@@ -1,6 +1,6 @@
 return {
 	NAME = "Once More",
-	VERSION = "0.0.1.16",
+	VERSION = "0.0.1.17",
 	
 	DEBUG = 0,
 	
@@ -11,8 +11,8 @@ return {
 	SHOW_AREAS = 0,
 	SHOW_PATHFIND = 0,
 	
-	FILL_COLOR_DAY = { 0.47, 0.18, 0.2, 1 },
-	FILL_COLOR_NIGHT = { 0.2, 0.11, 0.3, 1 },
+	FILL_COLOR_DAY = { 0.47, 0.18, 0.2 },
+	FILL_COLOR_NIGHT = { 0.2, 0.11, 0.3 },
 
     ZOOM = 6,
 
@@ -34,6 +34,8 @@ return {
 	ENEMY_REACTION_TIME = 0.5,
 	
 	CORPSE_VELOCITY = 100,
+	
+	AUTODOOR_RADIUS = 20,
 
     BULLET_SPEED = 600,
 	BULLET_RADIUS = 1,
