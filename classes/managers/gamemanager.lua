@@ -71,6 +71,8 @@ function GameManager:reset()
 	
 	self.buttons = {}
 	self.labels = {}
+	
+	self.blackFogs = {}
 end
 
 function GameManager:defaultEnter(old_state, params)
@@ -287,6 +289,8 @@ function GameManager:defaultDraw(params)
 			self:drawEntities(self.params.camera)
 			
 			bm:draw(self.params.camera)
+			
+			self:drawBlackFogs(self.params.camera)
 			
 			self:drawDoors(self.params.camera)
 			
@@ -1264,8 +1268,8 @@ function GameManager:resetAllDoors()
     end
 end
 
-function GameManager:openDoor(ind)
-	self.doors[ind] = self.doors[ind]:open()
+function GameManager:openDoor(ind, instantly)
+	self.doors[ind] = self.doors[ind]:open(instantly)
 	local r, c = self.doors[ind].initRow, self.doors[ind].initCol
 	
 	if self.pathMap then
@@ -1275,6 +1279,25 @@ function GameManager:openDoor(ind)
 		else
 			self.pathMap[r + 1][c + 2].down = true
 			self.pathMap[r + 2][c + 2].up = true
+		end
+	end
+	
+	for _, enemy in ipairs(self.enemies) do
+		enemy.map = self.pathMap
+	end
+end
+
+function GameManager:closeDoor(ind, instantly)
+	self.doors[ind] = self.doors[ind]:close(instantly)
+	local r, c = self.doors[ind].initRow, self.doors[ind].initCol
+	
+	if self.pathMap then
+		if self.doors[ind].orientation == "vertical" then
+			self.pathMap[r + 1][c + 1].right = false
+			self.pathMap[r + 1][c + 2].left = false
+		else
+			self.pathMap[r + 1][c + 2].down = false
+			self.pathMap[r + 2][c + 2].up = false
 		end
 	end
 	
@@ -1294,25 +1317,6 @@ function GameManager:unforceDoor(ind)
 		else
 			self.pathMap[r + 1][c + 2].down = true
 			self.pathMap[r + 2][c + 2].up = true
-		end
-	end
-	
-	for _, enemy in ipairs(self.enemies) do
-		enemy.map = self.pathMap
-	end
-end
-
-function GameManager:closeDoor(ind)
-	self.doors[ind] = self.doors[ind]:close()
-	local r, c = self.doors[ind].initRow, self.doors[ind].initCol
-	
-	if self.pathMap then
-		if self.doors[ind].orientation == "vertical" then
-			self.pathMap[r + 1][c + 1].right = false
-			self.pathMap[r + 1][c + 2].left = false
-		else
-			self.pathMap[r + 1][c + 2].down = false
-			self.pathMap[r + 2][c + 2].up = false
 		end
 	end
 	
@@ -1395,6 +1399,10 @@ end
 
 function GameManager:skipSceneEnd(wait)
 	self:fadeCamera("out", 0)
+	
+	if self.player then
+		self.player.isAiming = false
+	end
 	
 	wait(0.1)
 	self:fadeCamera("out", 0.2, wait, true)
@@ -1827,6 +1835,54 @@ end
 
 function GameManager:getDroppedWeapon()
 	return wm.droppedWeapons[1]
+end
+
+function GameManager:removeBullets()
+	bm:destroy()
+end
+
+function GameManager:addBlackFog(r, c, h, w)
+	local tileWidth = self.tileset and self.tileset.tileWidth or self.spriteset and self.spriteset.tileWidth or 16
+	local tileHeight = self.tileset and self.tileset.tileHeight or self.spriteset and self.spriteset.tileHeight or 16
+
+	local fog = {
+		x = c * tileWidth, 
+		y = r * tileHeight, 
+		w = w * tileWidth, 
+		h = h * tileHeight, 
+		alpha = 1
+	}
+	
+	table.insert(self.blackFogs, fog)
+end
+
+function GameManager:setBlackFogVisible(ind, visible, t, wait)
+	local fog = self.blackFogs[ind]
+	local alpha = visible and 1 or 0
+	
+	if fog then
+		if fog.timer then
+			Timer.cancel(fog.timer)
+		end
+		
+		fog.timer = Timer.tween(t, fog, {alpha = alpha}, "in-out-quad")
+	end
+	
+	if wait then
+		wait(t)
+	end
+end
+
+function GameManager:drawBlackFogs(camera)
+	camera:attach()
+
+	for _, fog in ipairs(self.blackFogs) do
+		love.graphics.setColor(0, 0, 0, fog.alpha)
+		love.graphics.rectangle("fill", fog.x, fog.y, fog.w, fog.h)
+	end
+	love.graphics.setColor(1, 1, 1, 1)
+	
+	camera:detach()
 end
 
 return GameManager

@@ -156,10 +156,19 @@ function Autodoor:reset()
     return Autodoor:new(world, self.ts, self.quad, self.initRow, self.initCol, self.direction, self.tileSize)
 end
 
-function Autodoor:open()
+function Autodoor:open(instantly)
 	self.forced = true
 
-	if self.x ~= self.openX or self.y ~= self.openY then
+	if instantly then
+		self:cancelTween()
+		
+		self.x = self.openX
+		self.y = self.openY
+		
+		self.isOpen = true
+		self.isOpening = false
+		self.tween = nil
+	elseif self.x ~= self.openX or self.y ~= self.openY then
 		am:play("assets/sfx/sounds/entities/autodoor_open.wav")
 		
 		self:cancelTween()
@@ -179,10 +188,19 @@ function Autodoor:open()
 	return self
 end
 
-function Autodoor:close()
+function Autodoor:close(instantly)
     self.forced = true
 	
-	if self.x ~= self.closedX or self.y ~= self.closedY then
+	if instantly then
+		self:cancelTween()
+		
+		self.x = self.closedX
+		self.y = self.closedY
+		
+		self.isOpen = false
+		self.isClosing = false
+		self.tween = nil
+	elseif self.x ~= self.closedX or self.y ~= self.closedY then
 		am:play("assets/sfx/sounds/entities/autodoor_close.wav")
 		
 		self:cancelTween()

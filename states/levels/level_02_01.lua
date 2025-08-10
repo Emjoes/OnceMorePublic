@@ -38,6 +38,8 @@ function level:script()
 		{"turn", 0},
 		{"stay", -1},
 	}):setFrozen(true))
+	
+	self:addBlackFog(16, 43, 3, 3)
 
 	self:setExitArrow(17.5, 48)
 	self:setExitCollider(16.5, 44.5, 3, 1.5)
@@ -89,6 +91,15 @@ function level:mousepressed(x, y, button)
 end
 
 function level:keypressed(key)
+	if key == options.controls.skip 
+			and (self:getProgress() == 3 
+			or self:getProgress() == 6 and options.game.skipSeen == 0) then
+			
+		self:goProgress()
+		self:goProgress()
+		
+		self:setGlobalTimer(function(wait) self:skipScene1(wait) end)
+    end
 	self:defaultKeypressed(key)
 end
 
@@ -109,11 +120,10 @@ function level:loadScene1(wait)
 
 	wait(1)
 	
-	self:goProgress()
-	
 	self:fadeCamera("in", 0.2, wait, true)
 	wait(0.1)
 	
+	self:removeBullets()
 	self:setState("scene")
 	self:attachLines(0)
 	
@@ -134,13 +144,15 @@ function level:loadScene1(wait)
 	self:fadeCamera("out", 0.2, wait, true)
 	wait(0.1)
 	
+	self:goProgress()
+	
 	self.player:manualMove(13, 45, 20, 0.125, wait)
 	
-	wait(1)
+	wait(1.25)
 	
-	-- remove fog here
+	self:setBlackFogVisible(1, false, 0.5, wait)
 	
-	wait(0.5)
+	wait(0.25)
 	
 	self:createText("level_02_01_01", wait)
 	
@@ -170,7 +182,7 @@ function level:loadScene1(wait)
 	
 	wait(0.25)
 	
-	enemy.weapon:tryShoot(self.params.camera, self.params.world)
+	self:playSound("weapons/pistol")
 	
 	wait(0.25)
 	
@@ -178,7 +190,7 @@ function level:loadScene1(wait)
 	
 	wait(0.25)
 	
-	-- set fog here
+	self:setBlackFogVisible(1, true, 0.5, wait)
 	
 	wait(0.5)
 	
@@ -207,7 +219,6 @@ function level:loadScene1(wait)
 end
 
 function level:loadShortScene1(wait)
-	print("here")
 	self:goProgress()
 	
 	self.addEnemies[1]:remove()
@@ -215,6 +226,27 @@ function level:loadShortScene1(wait)
 	self:unforceDoor(2)
 	
 	self:goProgress()
+end
+
+function level:skipScene1(wait)
+	self:skipSceneStart(wait)
+	
+	self:setState("level")
+	self:detachLines(0)
+	
+	self.player:setPosition(13, 45)
+	
+	self.addEnemies[1]:remove()
+	self.enemies = {}
+	
+	self:closeDoor(1, true)
+	self:unforceDoor(2)
+	
+	self:setBlackFogVisible(1, true, 0)
+	
+	self:lockCamera(self.player.x, self.player.y, 0, true)
+	
+	self:skipSceneEnd(wait)
 end
 
 function level:createLayout()
