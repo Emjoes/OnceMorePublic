@@ -1,6 +1,6 @@
 return {
 	NAME = "Once More",
-	VERSION = "0.0.1.17",
+	VERSION = "0.0.1.18",
 	
 	DEBUG = 0,
 	
@@ -60,11 +60,13 @@ return {
 		minigun = {1, 4},
 		knife = {1, 5},
 		corpse = {2, 1},
+		shotgun = {1, 4},
 	},
 	
 	LEVEL_WEAPONS = {
 		{ "pistol", 1 },
 		{ "rifle", 2 },
+		{ "shotgun", 3 },
 	},
 	
 	LEVEL_COUNT = 2,

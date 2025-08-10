@@ -1062,4 +1062,15 @@ function Enemy:setBodyType(body)
 	return self
 end
 
+-- Removes enemy without corpse and dropping weapon
+function Enemy:remove()
+	if self:isAlive() then
+		self.collider:destroy()
+		
+		if self.weapon then
+			self.weapon = nil
+		end
+	end
+end
+
 return Enemy

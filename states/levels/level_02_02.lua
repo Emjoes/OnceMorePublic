@@ -18,6 +18,7 @@ function level:script()
 	self:createLayout()
 	
 	player = self:createPlayer(18, 48)
+	self:setLastWeaponToPlayer()
 
 	self:setExitArrow(2.5, 5)
 	self:setExitCollider(0.5, 1.5, 3, 1.5)

@@ -994,7 +994,7 @@ function GameManager:drawGlasses(camera)
 end
 
 function GameManager:drawExit(camera)
-    if #self.enemies == 0 then
+    if self.state == "level" and #self.enemies == 0 then
 		camera:attach()
 		
 		if self.exitPos then
@@ -1266,6 +1266,25 @@ end
 
 function GameManager:openDoor(ind)
 	self.doors[ind] = self.doors[ind]:open()
+	local r, c = self.doors[ind].initRow, self.doors[ind].initCol
+	
+	if self.pathMap then
+		if self.doors[ind].orientation == "vertical" then
+			self.pathMap[r + 1][c + 1].right = true
+			self.pathMap[r + 1][c + 2].left = true
+		else
+			self.pathMap[r + 1][c + 2].down = true
+			self.pathMap[r + 2][c + 2].up = true
+		end
+	end
+	
+	for _, enemy in ipairs(self.enemies) do
+		enemy.map = self.pathMap
+	end
+end
+
+function GameManager:unforceDoor(ind)
+	self.doors[ind] = self.doors[ind]:unforce()
 	local r, c = self.doors[ind].initRow, self.doors[ind].initCol
 	
 	if self.pathMap then
@@ -1804,6 +1823,10 @@ function GameManager:drawStartChoose()
 			}
 		)
 	end
+end
+
+function GameManager:getDroppedWeapon()
+	return wm.droppedWeapons[1]
 end
 
 return GameManager

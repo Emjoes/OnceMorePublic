@@ -10,6 +10,7 @@ local WeaponManager = {
         rifle = { 0.09, true, 24 },
         minigun = { 0.025, true, 999 },
 		knife = { 0, false, -1 },
+        shotgun = { 0.8, false, 6, 30, 6 },
     },
 
     weaponShifts = {
@@ -18,12 +19,14 @@ local WeaponManager = {
 			rifle = { -1.4, -18 },
 			minigun = { -1.4, -18 },
 			knife = { 0, 0 },
+			shotgun = { -1.4, -18 },
         },
         enemy_01 = {
             pistol = { 2, -23 },
 			rifle = { 1.4, -18 },
 			minigun = { 1.4, -18 },
 			knife = { 0, 0 },
+			shotgun = { 1.4, -18 },
         },
     },
 	
@@ -32,6 +35,7 @@ local WeaponManager = {
 		rifle = { 1, 2 },
 		minigun = { 1, 2 },
 		knife = { 1, 3, 45 },
+		shotgun = { 1, 4 },
 	},
 	
 	droppedWeapons = {},
@@ -45,7 +49,14 @@ function WeaponManager:createWeapon(name, owner)
 	local number = owner and owner.number or "player_01"
 	local shift = self.weaponShifts[number][name] or self.weaponShifts[number].pistol
 	
-    return Weapon:new(name, preset[1], preset[2], preset[3], shift[1], shift[2], owner, self)
+    local weapon = Weapon:new(name, preset[1], preset[2], preset[3], shift[1], shift[2], owner, self)
+	
+	if preset[4] and preset[5] then
+		weapon.shootAngle = preset[4]
+		weapon.shootBullets = preset[5]
+	end
+	
+	return weapon
 end
 
 function WeaponManager:drawDroppedWeapons(camera)

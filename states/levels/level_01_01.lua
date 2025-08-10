@@ -193,6 +193,7 @@ function level:loadScene1(wait)
 	
 	self:goProgress()
 	
+	self.player.isAiming = false
 	self:setState("level")
 	self:switchMusic("levels/level_01_01_01")
 	self:setMouse(4, 9)
@@ -202,6 +203,7 @@ end
 function level:skipScene1(wait)
 	self:skipSceneStart(wait)
 	
+	self.player.isAiming = false
 	self:setState("level")
 	
 	self:switchMusic("levels/level_01_01_01")

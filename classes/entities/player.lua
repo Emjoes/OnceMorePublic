@@ -98,7 +98,7 @@ function Player:update(camera, world, state, start, dt)
 			self.rotation = math.atan2(worldY - self.y, worldX - self.x) + math.pi / 2
 		end
 			
-		self:checkWeapon(dt)
+		self:checkWeapon(dt, state)
 	end
 end
 
@@ -136,14 +136,16 @@ function Player:drawBody(camera)
 	end
 end
 
-function Player:checkWeapon(dt)
+function Player:checkWeapon(dt, state)
 	if self.weapon then
 		self.weapon:update(dt)
 		
-		if not self.weapon:checkWall(world) then
-			self:setBodyType(self.weapon.name)
-		else
-			self:setBodyType("unarmed")
+		if state == "level" then
+			if not self.weapon:checkWall(world) then
+				self:setBodyType(self.weapon.name)
+			else
+				self:setBodyType("unarmed")
+			end
 		end
 	end
 end
@@ -167,7 +169,11 @@ function Player:setNewWeapon(name)
 end
 
 function Player:setBodyType(body)
-	self.bodyPos = settings.BODY_POSES[body] or settings.BODY_POSES.pistol
+	if body == "weapon" and self.weapon then
+		self.bodyPos = settings.BODY_POSES[self.weapon.name]
+	else
+		self.bodyPos = settings.BODY_POSES[body] or settings.BODY_POSES.pistol
+	end
 	return self
 end
 
@@ -344,16 +350,17 @@ function Player:manualMove(r, c, speed, legsSpeed, wait)
 end
 
 function Player:manualMoving(dt)
+	self.collider:setType("dynamic")
+	
 	local dx = self.manualTarget.x - self.x
 	local dy = self.manualTarget.y - self.y
 	local distSq = dx * dx + dy * dy
 	local dist = math.sqrt(distSq)
 
 	if dist < 1 then
-		self.collider:setLinearVelocity(0, 0)
 		self.collider:setPosition(self.manualTarget.x, self.manualTarget.y)
 		self.manualTarget = nil
-		self.legsAnimation.currentFrame = 1
+		self:stopMoving()
 		self.legsAnimation.frameDuration = self.frameDurationWalk
 	else
 		local dirX, dirY = dx / dist, dy / dist

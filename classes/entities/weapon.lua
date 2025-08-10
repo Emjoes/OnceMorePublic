@@ -145,7 +145,7 @@ function Weapon:tryShoot(camera, world)
 	
 	am:play("assets/sfx/sounds/weapons/" .. self.name .. ".wav")
 
-	bm:shoot(world, startX, startY, self.owner.rotation, self.owner.name)
+	bm:shoot(world, startX, startY, self.owner.rotation, self.owner.name, self.shootAngle, self.shootBullets)
 end
 
 function Weapon:drop(r, c, tw, th)
@@ -164,10 +164,12 @@ function Weapon:drop(r, c, tw, th)
 	table.insert(self.wm.droppedWeapons, self)
 end
 
-function Weapon:pick(owner)
+function Weapon:pick(owner, noSound)
     if not self.dropX or not self.dropY or self.isThrown then return false end
 	
-	am:play("assets/sfx/sounds/weapons/pick.wav")
+	if not noSound then
+		am:play("assets/sfx/sounds/weapons/pick.wav")
+	end
 	
 	if owner.weapon then
 		owner.weapon:drop()

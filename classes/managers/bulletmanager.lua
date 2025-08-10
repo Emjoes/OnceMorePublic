@@ -133,20 +133,33 @@ function BulletManager:draw(camera)
     camera:detach()
 end
 
-function BulletManager:shoot(world, fromX, fromY, angle, owner)
-    local dx = math.cos(angle - math.pi / 2)
-    local dy = math.sin(angle - math.pi / 2)
+function BulletManager:shoot(world, fromX, fromY, angle, owner, shootAngle, shootBullets)
+    local function createBullet(bulletAngle, speed)
+        local dx = math.cos(bulletAngle - math.pi / 2)
+        local dy = math.sin(bulletAngle - math.pi / 2)
 
-    local speed = settings.BULLET_SPEED
-    local collider = world:newCircleCollider(fromX, fromY, 1)
-    collider:setCollisionClass("Bullet_" .. owner)
-    collider:setLinearVelocity(dx * speed, dy * speed)
-    collider:setType("dynamic")
-    collider:setGravityScale(0)
-	collider:setSensor(true)
-	collider:setBullet(true)
+        local collider = world:newCircleCollider(fromX, fromY, 1)
+        collider:setCollisionClass("Bullet_" .. owner)
+        collider:setLinearVelocity(dx * speed, dy * speed)
+        collider:setType("dynamic")
+        collider:setGravityScale(0)
+        collider:setSensor(true)
+        collider:setBullet(true)
+
+        table.insert(self.bullets, collider)
+    end
 	
-    table.insert(self.bullets, collider)
+    if shootAngle and shootBullets then
+        local halfSector = shootAngle / 2
+        for i = 1, shootBullets - 1 do
+            local randomOffset = love.math.random() * shootAngle - halfSector
+			local randomSpeedK = 0.6 + love.math.random() * 0.4
+
+            createBullet(angle + math.rad(randomOffset), settings.BULLET_SPEED * randomSpeedK)
+        end
+	end
+	
+	createBullet(angle, settings.BULLET_SPEED)
 end
 
 function BulletManager:hasBullets(bulletType)

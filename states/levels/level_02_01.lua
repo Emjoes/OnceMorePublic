@@ -21,6 +21,23 @@ function level:script()
 	
 	player = self:createPlayer(10.5, -0.5)
 	player.rotation = math.pi / 2
+	
+	self:closeDoor(1)
+	self:closeDoor(2)
+	
+	self:createEnemy(1, 2.5, 18.5, {
+		{"walk", 2.5, 18.5},
+		{"turn", 0},
+		{"stay", -1},
+	})
+	
+	self.addEnemies = {}
+	
+	table.insert(self.addEnemies, self:createEnemy(1, 18.5, 45, {
+		{"walk", 18.5, 45},
+		{"turn", 0},
+		{"stay", -1},
+	}):setFrozen(true))
 
 	self:setExitArrow(17.5, 48)
 	self:setExitCollider(16.5, 44.5, 3, 1.5)
@@ -32,6 +49,35 @@ end
 
 function level:update(dt)
 	self:defaultUpdate(dt)
+	
+	if self.player and self.player:isAlive() then
+		local addAlive = 0
+		for _, enemy in ipairs(self.addEnemies) do
+			if enemy:isAlive() and enemy.frozen == true then
+				addAlive = addAlive + 1
+			end
+		end
+		
+		if #self.enemies == #self.addEnemies and #self.addEnemies == addAlive and not self:hasBullets("Enemy") then
+			if self:getProgress() == 1 then
+				self:goProgress()
+				
+				if options.game.skipSeen == 2 then
+					self:setGlobalTimer(function(wait) self:loadShortScene1(wait) end)
+				else
+					self:setGlobalTimer(function(wait) self:loadScene1(wait) end)
+				end
+			elseif self:getProgress() == 4 then
+				self:goProgress()
+				
+				if options.game.skipSeen ~= 0 then
+					self:setGlobalTimer(function(wait) self:loadShortScene1(wait) end)
+				else
+					self:setGlobalTimer(function(wait) self:loadScene1(wait) end)
+				end
+			end
+		end
+	end
 end
 
 function level:draw()
@@ -56,6 +102,119 @@ end
 
 function level:leave()
 	self:defaultLeave()
+end
+
+function level:loadScene1(wait)
+	local enemy = self.addEnemies[1]
+
+	wait(1)
+	
+	self:goProgress()
+	
+	self:fadeCamera("in", 0.2, wait, true)
+	wait(0.1)
+	
+	self:setState("scene")
+	self:attachLines(0)
+	
+	self.player:stopMoving()
+	self.player:setPosition(11.5, 45)
+	self.player.rotation = math.pi
+	
+	if not self.player.weapon then
+		self:getDroppedWeapon():pick(self.player, true)
+	end
+	
+	self.player:setBodyType("unarmed")
+	
+	enemy.rotation = math.pi
+	
+	self:lockCamera(15.25, 44.5)
+	
+	self:fadeCamera("out", 0.2, wait, true)
+	wait(0.1)
+	
+	self.player:manualMove(13, 45, 20, 0.125, wait)
+	
+	wait(1)
+	
+	-- remove fog here
+	
+	wait(0.5)
+	
+	self:createText("level_02_01_01", wait)
+	
+	self:openDoor(1)
+	
+	wait(0.5)
+	
+	enemy.rotation = 0
+	
+	wait(0.75)
+	
+	enemy:setNewWeapon("pistol")
+	self:playSound("weapons/pick")
+	
+	wait(0.25)
+	
+	self.player:setBodyType("weapon")
+	self:playSound("weapons/pick")
+	
+	wait(1)
+	
+	self:createText("level_02_01_02", wait)
+	
+	wait(0.25)
+	
+	enemy.rotation = math.pi / 8
+	
+	wait(0.25)
+	
+	enemy.weapon:tryShoot(self.params.camera, self.params.world)
+	
+	wait(0.25)
+	
+	self:closeDoor(1)
+	
+	wait(0.25)
+	
+	-- set fog here
+	
+	wait(0.5)
+	
+	self:createText("level_02_01_03", wait)
+	
+	wait(0.25)
+	
+	self:lockCamera(self.player.x, self.player.y, 0.5, true, wait)
+	
+	wait(0.25)
+	
+	self:createText("level_02_01_04", wait)
+	
+	wait(0.5)
+	
+	self:goProgress()
+	
+	self:unforceDoor(2)
+	
+	enemy:remove()
+	self.enemies = {}
+	
+	self.player.isAiming = false
+	self:setState("level")
+	self:detachLines(0.5)
+end
+
+function level:loadShortScene1(wait)
+	print("here")
+	self:goProgress()
+	
+	self.addEnemies[1]:remove()
+	self.enemies = {}
+	self:unforceDoor(2)
+	
+	self:goProgress()
 end
 
 function level:createLayout()

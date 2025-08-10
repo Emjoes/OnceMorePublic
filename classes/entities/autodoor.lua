@@ -2,6 +2,8 @@ local Timer = require "libraries.hump.timer"
 
 local hf = require "classes.helpers.helpfunctions"
 
+local am = require "classes.managers.audiomanager"
+
 local settings = require "config.settings"
 
 local Autodoor = {}
@@ -76,21 +78,27 @@ function Autodoor:new(world, ts, quad, row, col, direction, tileSize)
     return self
 end
 
+function Autodoor:cancelTween()
+	if self.tween then
+		Timer.cancel(self.tween)
+		self.tween = nil
+	end
+end
+
 function Autodoor:update(dt)
 	self.collider:setPosition(self.x, self.y)
 
-	local function cancelTween()
-        if self.tween then
-            Timer.cancel(self.tween)
-            self.tween = nil
-        end
+	if self.forced then
+        return
     end
 	
 	local collisions = self.collider.world:queryCircleArea(self.closedX, self.closedY, settings.AUTODOOR_RADIUS, { "Player", "Enemy" })
 
     if #collisions > 0 then
         if not self.isOpen and not self.isOpening then
-            cancelTween()
+			am:play("assets/sfx/sounds/entities/autodoor_open.wav")
+			
+            self:cancelTween()
             self.isOpening = true
             self.isClosing = false
 
@@ -104,7 +112,9 @@ function Autodoor:update(dt)
         end
     else
         if self.isOpen and not self.isClosing then
-            cancelTween()
+			am:play("assets/sfx/sounds/entities/autodoor_close.wav")
+			
+            self:cancelTween()
             self.isClosing = true
             self.isOpening = false
 
@@ -144,6 +154,61 @@ function Autodoor:reset()
     end
 
     return Autodoor:new(world, self.ts, self.quad, self.initRow, self.initCol, self.direction, self.tileSize)
+end
+
+function Autodoor:open()
+	self.forced = true
+
+	if self.x ~= self.openX or self.y ~= self.openY then
+		am:play("assets/sfx/sounds/entities/autodoor_open.wav")
+		
+		self:cancelTween()
+		self.forced = true
+		self.isOpening = true
+		self.isClosing = false
+
+		self.tween = Timer.tween(self.openTime, self, { x = self.openX, y = self.openY }, "in-out-quad",
+			function()
+				self.isOpen = true
+				self.isOpening = false
+				self.tween = nil
+			end
+		)
+	end
+	
+	return self
+end
+
+function Autodoor:close()
+    self.forced = true
+	
+	if self.x ~= self.closedX or self.y ~= self.closedY then
+		am:play("assets/sfx/sounds/entities/autodoor_close.wav")
+		
+		self:cancelTween()
+		self.isClosing = true
+		self.isOpening = false
+
+		self.tween = Timer.tween(self.openTime, self, { x = self.closedX, y = self.closedY }, "in-out-quad",
+			function()
+				self.isOpen = false
+				self.isClosing = false
+				self.tween = nil
+			end
+		)
+	end
+	
+	return self
+end
+
+function Autodoor:force()
+    self.forced = true
+	return self
+end
+
+function Autodoor:unforce()
+    self.forced = false
+	return self
 end
 
 return Autodoor
