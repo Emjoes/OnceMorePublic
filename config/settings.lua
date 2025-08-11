@@ -1,6 +1,6 @@
 return {
 	NAME = "Once More",
-	VERSION = "0.0.1.19",
+	VERSION = "0.0.1.20",
 	
 	DEBUG = 0,
 	

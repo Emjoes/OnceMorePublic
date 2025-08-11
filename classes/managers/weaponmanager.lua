@@ -59,9 +59,11 @@ function WeaponManager:createWeapon(name, owner)
 	return weapon
 end
 
-function WeaponManager:drawDroppedWeapons(camera)
+function WeaponManager:drawDroppedWeapons(camera, thrown)
     for _, weapon in ipairs(self.droppedWeapons) do
-        weapon:drawDropped(camera)
+		if weapon.isThrown == thrown then
+			weapon:drawDropped(camera)
+		end
     end
 end
 

@@ -885,9 +885,9 @@ end
 function Enemy:tryShoot(player, camera, world)
 	if not self.weapon or not player or not player:isAlive() then return end
 
-	if self.weapon:canShoot(world) then
-		self:stopMoving()
+	self:stopMoving()
 	
+	if self.weapon:canShoot(world) then
 		local px, py = player.collider:getPosition()
 		local ex, ey = self.collider:getPosition()
 

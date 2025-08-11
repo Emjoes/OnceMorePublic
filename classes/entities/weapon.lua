@@ -21,6 +21,7 @@ function Weapon:new(name, fireDelay, isAutomatic, ammo, offsetX, offsetY, owner,
 	self.offsetY = offsetY or 0
 	self.owner = owner
 	self.wm = wm
+	self.isThrown = false
 
     self.cooldown = 0
 
@@ -43,13 +44,9 @@ function Weapon:update(dt, world, camera)
 		
 		world:rayCast(self.dropX, self.dropY, nextX, nextY, function(fixture)
 			local collider = fixture:getUserData()
-			local solid = {
-				Wall = true,
-				Door = true,
-				Glass = true,
-				Enemy = true,
-			}
-			if collider and solid[collider.collision_class] then
+			local class = collider.collision_class
+			
+			if collider and (class == "Wall" or class == "Door" or class == "Enemy" or class == "Glass" and not collider.owner.broken) then
 				hit = true
 				hitCol = collider
 				return 0
@@ -114,8 +111,9 @@ function Weapon:checkWall(world, rotation)
 	
 	world:rayCast(startX, startY, endX, endY, function(fixture)
 		local collider = fixture:getUserData()
-		local classes = { Wall = true, Glass = true, Door = true }
-		if collider and classes[collider.collision_class] then
+		local class = collider.collision_class
+		
+		if collider and (class == "Wall" or class == "Door" or class == "Glass" and not collider.owner.broken) then
 			hit = true
 			return 0
 		end

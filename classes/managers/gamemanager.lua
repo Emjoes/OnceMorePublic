@@ -34,6 +34,14 @@ function GameManager:new(state)
 	self.state = state
 	self.startState = state
 	
+	self.hudArrowLeft = love.graphics.newImage("assets/gfx/imgs/hud/arrow_left.png")
+	self.hudArrowRight = love.graphics.newImage("assets/gfx/imgs/hud/arrow_right.png")
+	self.hudLock = love.graphics.newImage("assets/gfx/imgs/hud/lock.png")
+	
+	self.hudArrowLeft:setFilter("nearest", "nearest")
+	self.hudArrowRight:setFilter("nearest", "nearest")
+	self.hudLock:setFilter("nearest", "nearest")
+	
 	self:reset()
 	
     return self
@@ -41,9 +49,6 @@ end
 
 function GameManager:reset()
 	self.exitArrow = SimpleAnimation:new("assets/gfx/imgs/hud/arrow_down.png", 0.075)
-	
-	self.hudArrowLeft = love.graphics.newImage("assets/gfx/imgs/hud/arrow_left.png")
-	self.hudArrowRight = love.graphics.newImage("assets/gfx/imgs/hud/arrow_right.png")
 	
 	self.downLayers = {}
 	self.upLayers = {}
@@ -272,13 +277,19 @@ function GameManager:defaultDraw(params)
 			
 			cm:draw(self.params.camera)
 				
-			wm:drawDroppedWeapons(self.params.camera)
+			wm:drawDroppedWeapons(self.params.camera, false)
 			
 			if self.player then
 				self.player:drawLegs(self.params.camera)
 			end
 			
 			self:drawEnemiesLegs(self.params.camera)
+			
+			self:drawGlasses(self.params.camera, true)
+				
+			wm:drawDroppedWeapons(self.params.camera, true)
+			
+			bm:draw(self.params.camera)
 			
 			if self.player then
 				self.player:drawBody(self.params.camera)
@@ -288,13 +299,11 @@ function GameManager:defaultDraw(params)
 				
 			self:drawEntities(self.params.camera)
 			
-			bm:draw(self.params.camera)
-			
 			self:drawBlackFogs(self.params.camera)
 			
 			self:drawDoors(self.params.camera)
 			
-			self:drawGlasses(self.params.camera)
+			self:drawGlasses(self.params.camera, false)
 				
 			self:drawUp(self.params.camera)
 
@@ -360,17 +369,12 @@ function GameManager:defaultMousepressed(x, y, button)
 	end
 end
 
-function GameManager:defaultMousereleased(x, y, button)
-    if self.state == "level" 
-			and self.startAlpha == 1 
-			and not self.isStartFading 
-			and button == 1
-			and (sm:get("level") > settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][2] or self.identity == "level_01_01") then
-		
-		local screenH, rectH = canvas:getHeight(), 250
-		local boundsUp, boundsDown = screenH / 2 - rectH / 2, screenH / 2 + rectH / 2
-		
-		if boundsUp <= y and y <= boundsDown then
+function GameManager:defaultMousereleased(x, y, button)		
+	local screenH, rectH = canvas:getHeight(), 250
+	local boundsUp, boundsDown = screenH / 2 - rectH / 2, screenH / 2 + rectH / 2
+    
+	if boundsUp <= y and y <= boundsDown and self.state == "level" and self.startAlpha == 1 and not self.isStartFading and button == 1 then
+		if (sm:get("level") > settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][2] or self.identity == "level_01_01") then
 			self.startName = false
 			
 			if self.player then
@@ -382,8 +386,8 @@ function GameManager:defaultMousereleased(x, y, button)
 			end
 			
 			self:playSound("other/level_start")
-			
-			return
+		else
+			self:playSound("other/level_cant_start")
 		end
     end
 end
@@ -991,9 +995,11 @@ function GameManager:drawDoors(camera)
 	end
 end
 
-function GameManager:drawGlasses(camera)
+function GameManager:drawGlasses(camera, broken)
     for _, glass in ipairs(self.glasses) do
-        glass:draw(self.params.camera)
+		if glass.broken == broken then
+			glass:draw(self.params.camera)
+		end
 	end
 end
 
@@ -1487,8 +1493,14 @@ function GameManager:drawStart()
 		local nameX = (screenW - font1:getWidth(startText)) / 2
 		local nameY = (screenH - font1:getHeight()) / 2 - paddingY
 		hf.drawOutlineText(startText, nameX, nameY, 0)
-
-		local text = tostring(self:getGlobal("click_here"))
+		
+		local text
+		if sm:get("level") > settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][2] or self.identity == "level_01_01" then
+			text = tostring(self:getGlobal("click_here"))
+		else
+			text = tostring(self:getGlobal("choose_weapon"))
+		end
+		
 		local showDuration = 0.8
 		local hideDuration = 0.4
 		local cycleDuration = showDuration + hideDuration
@@ -1815,6 +1827,26 @@ function GameManager:drawStartChoose()
 			color = { 0.25, 0.25, 0.25, self.startAlpha }
 		end
 		
+		love.graphics.setColor(0, 0, 0, self.startAlpha)
+		
+		love.graphics.rectangle(
+			"fill", 
+			bmh + bw + bp * 2 + ww - blackPaddingY, 
+			(ch / 2 - rectH / 2 - blackPaddingY) / 2 - bh / 2 - blackPaddingY,
+			bw + blackPaddingY * 2, 
+			bh + blackPaddingY * 2,
+			suit.theme.cornerRadius
+		)
+		
+		love.graphics.rectangle(
+			"fill", 
+			bmh - blackPaddingY, 
+			(ch / 2 - rectH / 2 - blackPaddingY) / 2 - bh / 2 - blackPaddingY, 
+			bw + blackPaddingY * 2, 
+			bh + blackPaddingY * 2,
+			suit.theme.cornerRadius
+		)
+		
 		hf.drawOutlineImage(
 			wm.weaponSheet.image,
 			wm.weaponSheet.tiles[row][col],
@@ -1830,6 +1862,12 @@ function GameManager:drawStartChoose()
 				withImage = curLevel > settings.LEVEL_WEAPONS[self.selectedStartWeapon][2],
 			}
 		)
+		
+		if curLevel <= settings.LEVEL_WEAPONS[self.selectedStartWeapon][2] then
+			love.graphics.setColor(1, 1, 1, self.startAlpha)
+			love.graphics.draw(self.hudLock, drawX, drawY, 0, scale, scale, ww / 2, ww / 2)
+			love.graphics.setColor(1, 1, 1)
+		end
 	end
 end
 
