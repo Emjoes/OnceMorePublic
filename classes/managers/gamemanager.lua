@@ -332,6 +332,8 @@ function GameManager:defaultDraw(params)
 				self.player:drawCornerText(text, self.params.fonts)
 			end
 			
+			self:drawHint()
+			
 			self:drawOverlayColor()
 			
 			self:drawLines()
@@ -1424,7 +1426,12 @@ function GameManager:reload()
 	if type(self.load) == "function" then
 		self:load()
 	end
+	
 	self:setProgress()
+	
+	self:setHint()
+	self:setHintProgress()
+	
 	self.selectedStartWeapon = nil
 end
 
@@ -1921,6 +1928,57 @@ function GameManager:drawBlackFogs(camera)
 	love.graphics.setColor(1, 1, 1, 1)
 	
 	camera:detach()
+end
+
+function GameManager:setHint(tag)
+	self.hintTag = tag
+end
+
+function GameManager:getHint()
+	return self.hintTag
+end
+
+function GameManager:drawHint()
+	if self.hintTag then
+		local text = tostring(self:getGlobal(self.hintTag))
+
+		text = text:gsub("<(.-)>", function(name)
+			if name:match("^b%d+$") then
+				local num = tonumber(name:sub(2))
+				if num == 1 then
+					return "LMB"
+				elseif num == 2 then
+					return "RMB"
+				end
+			end
+			
+			if options.controls[name] then
+				return tm.upper(options.controls[name])
+			end
+			
+			return "<" .. name .. ">"
+		end)
+
+		local font = love.graphics.getFont()
+		local fontW = font:getWidth(text)
+		local cx = canvas:getWidth() / 2
+		local my = settings.WEAPON_ICON_PADDING[2]
+
+		hf.drawOutlineText(text, cx - fontW / 2, my, 3)
+	end
+end
+
+
+function GameManager:setHintProgress(progress)
+	self.hintProgress = progress
+end
+
+function GameManager:goHintProgress()
+	self.hintProgress = (self.hintProgress or 1) + 1
+end
+
+function GameManager:getHintProgress()
+	return self.hintProgress or 1
 end
 
 return GameManager

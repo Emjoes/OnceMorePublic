@@ -1,6 +1,6 @@
 return {
 	NAME = "Once More",
-	VERSION = "0.0.1.20",
+	VERSION = "0.0.1.21",
 	
 	DEBUG = 0,
 	
@@ -11,8 +11,8 @@ return {
 	SHOW_AREAS = 0,
 	SHOW_PATHFIND = 0,
 	
-	FILL_COLOR_DAY = { 0.47, 0.18, 0.2 },
-	FILL_COLOR_NIGHT = { 0.2, 0.11, 0.3 },
+	FILL_COLOR_DAY   = { 0.47, 0.18, 0.20 },
+	FILL_COLOR_NIGHT = { 0.20, 0.11, 0.30 },
 
     ZOOM = 6,
 
@@ -41,7 +41,7 @@ return {
 	BULLET_RADIUS = 1,
 	BULLET_IMPULSE = 50,
 
-    WEAPON_ICON_PADDING = {42, 32},
+    WEAPON_ICON_PADDING = { 42, 32 },
 	WEAPON_THROW_SPEED = 250,
 
     SCENE_LINES_HEIGHT = 96,
@@ -53,19 +53,19 @@ return {
 	TEXT_LINE_SPACING = 8,
 	
 	BODY_POSES = {
-		unarmed = {1, 1},
-		pistol = {1, 2},
-		bike = {1, 3},
-		rifle = {1, 4},
-		minigun = {1, 4},
-		knife = {1, 5},
-		corpse = {2, 1},
-		shotgun = {1, 4},
+		unarmed = { 1, 1 },
+		pistol  = { 1, 2 },
+		bike    = { 1, 3 },
+		rifle   = { 1, 4 },
+		minigun = { 1, 4 },
+		knife   = { 1, 5 },
+		corpse  = { 2, 1 },
+		shotgun = { 1, 4 },
 	},
 	
 	LEVEL_WEAPONS = {
-		{ "pistol", 1 },
-		{ "rifle", 2 },
+		{ "pistol",  1 },
+		{ "rifle",   2 },
 		{ "shotgun", 3 },
 	},
 	

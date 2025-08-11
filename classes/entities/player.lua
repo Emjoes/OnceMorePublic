@@ -282,22 +282,7 @@ function Player:mousepressed(x, y, button, params)
 				self:tryShoot(params.camera, params.world)
 			end
 		elseif button == 2 then
-			local closestWeapon = nil
-			local minDistSq = math.huge
-			local pickRadius = settings.PLAYER_PICK_WEAPON_RADIUS 
-
-			for _, weapon in ipairs(wm.droppedWeapons) do
-				if weapon.dropX and weapon.dropY then
-					local dx = self.x - weapon.dropX
-					local dy = self.y - weapon.dropY
-					local distSq = dx * dx + dy * dy
-
-					if distSq < pickRadius * pickRadius and distSq < minDistSq then
-						minDistSq = distSq
-						closestWeapon = weapon
-					end
-				end
-			end
+			local closestWeapon = self:findClosestWeapon()
 
 			if closestWeapon then
 				closestWeapon:pick(self)
@@ -307,6 +292,27 @@ function Player:mousepressed(x, y, button, params)
 			end
 		end
 	end
+end
+
+function Player:findClosestWeapon()
+	local closestWeapon = nil
+	local minDistSq = math.huge
+	local pickRadius = settings.PLAYER_PICK_WEAPON_RADIUS 
+
+	for _, weapon in ipairs(wm.droppedWeapons) do
+		if weapon.dropX and weapon.dropY then
+			local dx = self.x - weapon.dropX
+			local dy = self.y - weapon.dropY
+			local distSq = dx * dx + dy * dy
+
+			if distSq < pickRadius * pickRadius and distSq < minDistSq then
+				minDistSq = distSq
+				closestWeapon = weapon
+			end
+		end
+	end
+	
+	return closestWeapon
 end
 
 function Player:kill(rotation)

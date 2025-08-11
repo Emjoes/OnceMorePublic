@@ -64,6 +64,12 @@
         "level_completed":     "Уровень пройден",
         "restart":             "Нажмите %s для перезапуска",
 		
+		"hint_move":           "<up>, <left>, <down>, <right> - двигаться",
+		"hint_pick":           "<b2> - взять",
+		"hint_throw":          "<b1> - кинуть",
+		"hint_shoot":          "<b1> - стрелять",
+		"hint_aim":            "<aim> - прицелиться",
+		
         "start_level_01":      "Дом, милый дом",
         "start_level_02":      "Только в каске",
 		
@@ -220,6 +226,12 @@
         "stage_completed":     "Stage completed",
         "level_completed":     "Level completed",
         "restart":             "Press %s to restart",
+		
+		"hint_move":           "<up>, <left>, <down>, <right> - move",
+		"hint_pick":           "<b2> - pick",
+		"hint_throw":          "<b1> - throw",
+		"hint_shoot":          "<b1> - shoot",
+		"hint_aim":            "<aim> - take aim",
 		
         "start_level_01":      "Home, sweet home",
         "start_level_02":      "Hard hat zone",
