@@ -52,9 +52,9 @@ function level:script()
 		enemy1:manualTrigger(4.5, 4.5, "Player", false)
 	end
 	
-	self:createEnemy(1, 2.5, 18.5, {
-		{"walk", 2.5, 18.5},
-		{"turn", 0},
+	self:createEnemy(1, 3.5, 18.5, {
+		{"walk", 3.5, 18.5},
+		{"turn", 45},
 		{"stay", -1},
 	})
 	
@@ -229,6 +229,8 @@ function level:loadScene1(wait)
 	self:attachLines(0)
 	self:fadeCamera("in", 0)
 	
+	self:setHideEnemies(true)
+	
 	wait(0.1)
 	
 	self:fadeCamera("out", 1, wait)
@@ -247,6 +249,8 @@ function level:loadScene1(wait)
 	self:setCameraFollowPlayer(false)
 	
 	self:waitText(wait)
+	
+	self:setHideEnemies(false)
 	
 	wait(0.25)
 	
@@ -291,6 +295,8 @@ function level:skipScene1(wait)
 	
 	self.player.isAiming = false
 	self:setState("level")
+	
+	self:setHideEnemies(false)
 	
 	self:switchMusic("levels/level_01_01_01")
 	

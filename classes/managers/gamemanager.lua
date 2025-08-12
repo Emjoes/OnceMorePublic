@@ -74,6 +74,8 @@ function GameManager:reset()
 	
 	self.switchedComplete = false
 	
+	self.hideEnemies = false
+	
 	self.buttons = {}
 	self.labels = {}
 	
@@ -83,7 +85,9 @@ end
 function GameManager:defaultEnter(old_state, params)
 	am:stop("assets/sfx/musics/levels/complete.wav")
 	
-	self:setMusicContinue(true)
+	if self.musicStopOnLeave == nil then
+		self:setMusicContinue(true)
+	end
 
 	self.params = params
 	
@@ -636,6 +640,11 @@ function GameManager:setSpriteSet(path, tileW, tileH)
 	self.spriteset = SpriteSheet:new(path, tileW, tileH)
 end
 
+function GameManager:setSpriteOffset(r, c)
+	self.spriteOffsetRow = r
+	self.spriteOffsetCol = c
+end
+
 function GameManager:setBigText(text)
 	self.bigText = tm.upper(tostring(text))
 end
@@ -757,8 +766,8 @@ function GameManager:drawEntities(camera)
 	for _, entity in ipairs(self.entities) do
 		self.spriteset:draw(
 			{ entity.name, entity.frames, entity.scale, entity.frameDuration },
-			entity.r,
-			entity.c,
+			entity.r + (self.spriteOffsetRow or 0),
+			entity.c + (self.spriteOffsetCol or 0),
 			entity.mx,
 			entity.my,
 			entity.rotation,
@@ -980,14 +989,18 @@ function GameManager:drawUp(camera)
 end
 
 function GameManager:drawEnemiesLegs(camera)
-    for _, enemy in ipairs(self.enemies) do
-        enemy:drawLegs(self.params.camera)
+	if not self.hideEnemies then
+		for _, enemy in ipairs(self.enemies) do
+			enemy:drawLegs(self.params.camera)
+		end
 	end
 end
 
 function GameManager:drawEnemiesBodies(camera)
-    for _, enemy in ipairs(self.enemies) do
-        enemy:drawBody(self.params.camera)
+	if not self.hideEnemies then
+		for _, enemy in ipairs(self.enemies) do
+			enemy:drawBody(self.params.camera)
+		end
 	end
 end
 
@@ -1809,7 +1822,7 @@ end
 
 function GameManager:drawStartChoose()
 	if self.startAlpha and self.selectedStartWeapon and self.identity ~= "level_01_01" then
-		local scale = settings.ZOOM / 2
+		local scale = settings.WEAPON_DRAW_SCALE
 		local cw, ch = canvas:getWidth(), canvas:getHeight()
 		local rectH = 250
 		local blackPaddingY = 5
@@ -1979,6 +1992,10 @@ end
 
 function GameManager:getHintProgress()
 	return self.hintProgress or 1
+end
+
+function GameManager:setHideEnemies(hide)
+	self.hideEnemies = hide
 end
 
 return GameManager

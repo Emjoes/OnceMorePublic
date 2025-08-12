@@ -10,10 +10,12 @@ local level = GameManager:new("level")
 
 function level:load()
 	self:setNextState("level_02_03")
+	self:setMusicContinue(true)
 end
 
 function level:script()
 	self:setBlockSkipping(true)
+	self:setDayTime(false)
 
 	self:createLayout()
 	

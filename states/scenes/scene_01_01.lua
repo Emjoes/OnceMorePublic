@@ -64,31 +64,33 @@ function scene:script()
 		{ 9, 21, 9, 4 },
 	}, 0.75, 0.04 }
 	
-	self:createEntity(BIKE_RIDER_01, 9, 4)
+	self:createEntity(BIKE_RIDER_01, 11.5, 4)
 	self:startShakeEntity(BIKE_RIDER_01, "y", 0.03, 0.25)
 	
-	self:createEntity(BIKE_RIDER_02, 9, 8)
+	self:createEntity(BIKE_RIDER_02, 10.5, 8)
 	self:startShakeEntity(BIKE_RIDER_02, "y", 0.03, 0.25)
 	
-	self:createEntity(BIKE_RIDER_03, 9, 12)
+	self:createEntity(BIKE_RIDER_03, 11.5, 12)
 	self:startShakeEntity(BIKE_RIDER_03, "y", 0.03, 0.25)
 	
-	self:createEntity(TRUCK, -2.5, 8)
+	self:createEntity(TRUCK, -5, 8)
 	self:startShakeEntity(TRUCK, "y", 0.03, 0.25)
 	
-	self:createEntity(CAR, -2, 12)
+	self:createEntity(CAR, -4.5, 12)
 	self:startShakeEntity(CAR, "y", 0.03, 0.25)
+	
+	self:lockCamera(9, 12)
 	
 	self:setGlobalTimer(function(wait)
 		wait(3.25)
 		
-		self:moveEntity(BIKE_RIDER_02, 5, 8, 1, "out-back")
+		self:moveEntity(BIKE_RIDER_02, 5, 8, 1.25, "out-back")
 		self:playSound("entities/bike_start")
 		wait(1.75)
-		self:moveEntity(BIKE_RIDER_01, 6, 4, 1, "out-back")
+		self:moveEntity(BIKE_RIDER_01, 6, 4, 1.25, "out-back")
 		self:playSound("entities/bike_start")
 		wait(1.75)
-		self:moveEntity(BIKE_RIDER_03, 6, 12, 1, "out-back")
+		self:moveEntity(BIKE_RIDER_03, 6, 12, 1.25, "out-back")
 		self:playSound("entities/bike_start")
 		wait(3)
 	
@@ -96,22 +98,24 @@ function scene:script()
 		
 		wait(1)
 		
-		self:moveEntity(BIKE_RIDER_01, 10, 4, 1, "in-quad")
-		self:moveEntity(BIKE_RIDER_02, 9, 8, 1, "in-quad")
-		self:moveEntity(BIKE_RIDER_03, 10, 12, 1, "in-quad")
+		self:moveEntity(BIKE_RIDER_01, 11.5, 4, 1.25, "in-quad")
+		self:moveEntity(BIKE_RIDER_02, 10.5, 8, 1.25, "in-quad")
+		self:moveEntity(BIKE_RIDER_03, 11.5, 12, 1.25, "in-quad")
 		
 		Timer.tween(3, self, {tileOffsetRowVel = 0.04}, "in-quad")
 		
 		wait(3)
 		
 		Timer.tween(3, self, {tileOffsetRowVel = 0.005}, "out-quad")
+		
 		wait(1.75)
+		
 		self:moveEntity(TRUCK, 4.5, 8, 2, "out-quad")
 		self:moveEntity(CAR, 5, 12, 2, "out-quad")
 		
 		wait(3)
 		
-		self:lockCamera(3, 8, 1.5)
+		self:lockCamera(8, 12, 1.5)
 		self:zoomCamera(settings.ZOOM * 1.5, 1.5)
 		
 		wait(0.5)
@@ -149,13 +153,14 @@ function scene:createLayout()
     self:setTileSet("assets/gfx/imgs/scenes/scene_02_tileset.png")
 	self:setSpriteSet("assets/gfx/imgs/scenes/scene_02_spriteset.png")
 	
-	self:setTileOffset(-2, 1)
+	self:setTileOffset(2, 5)
+	self:setSpriteOffset(5, 4)
 	
 	self.tileOffsetRowVel = 0.008
 	Timer.every(0.001, function()
-		self:setTileOffset(self.tileOffsetRow + self.tileOffsetRowVel, 1)
-		if self.tileOffsetRow >= -1 then
-			self:setTileOffset(self.tileOffsetRow - 1, 1)
+		self:setTileOffset(self.tileOffsetRow + self.tileOffsetRowVel, self.tileOffsetCol)
+		if self.tileOffsetRow >= 3 then
+			self:setTileOffset(self.tileOffsetRow - 1, self.tileOffsetCol)
 		end
 	end)
 
@@ -179,12 +184,20 @@ function scene:createLayout()
         {NAN, F03, F03, F03, F01, F02, F03, F03, F01, F02, F03, F03, F03, NAN},
         {NAN, F03, F03, F03, F01, F02, F03, F03, F01, F02, F03, F03, F03, NAN},
         {NAN, F03, F03, F03, F01, F02, F03, F03, F01, F02, F03, F03, F03, NAN},
+        {NAN, F03, F03, F03, F01, F02, F03, F03, F01, F02, F03, F03, F03, NAN},
+        {NAN, F03, F03, F03, F01, F02, F03, F03, F01, F02, F03, F03, F03, NAN},
+        {NAN, F03, F03, F03, F01, F02, F03, F03, F01, F02, F03, F03, F03, NAN},
+        {NAN, F03, F03, F03, F01, F02, F03, F03, F01, F02, F03, F03, F03, NAN},
     }
 
     W01 = {2, 1}
     W02 = {2, 2}
 
     local wallMap = {
+        {W01, W02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W01, W02},
+        {W01, W02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W01, W02},
+        {W01, W02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W01, W02},
+        {W01, W02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W01, W02},
         {W01, W02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W01, W02},
         {W01, W02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W01, W02},
         {W01, W02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W01, W02},

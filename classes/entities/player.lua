@@ -225,7 +225,7 @@ function Player:drawAmmo()
 		local bounds = hf.getQuadBounds(wm.weaponSheet.imageData, wm.weaponSheet.tiles[row][col])
 		local qx, qy, qw, qh = wm.weaponSheet.tiles[row][col]:getViewport()
 		
-		local scale = self.scale * settings.ZOOM / 1.5
+		local scale = settings.WEAPON_DRAW_SCALE
 		
 		love.graphics.draw(
 			wm.weaponSheet.image, 

@@ -57,9 +57,9 @@ function scene:script()
 	self:createEntity(TRUCK_INSIDE, 4.5, 8)
 	self:startShakeEntity(TRUCK_INSIDE, "y", 0.03, 0.25)
 	
-	self:createEntity(BIKE_SHADOW_01, 9, 3)
-	self:createEntity(BIKE_SHADOW_02, 9, 3)
-	self:createEntity(BIKE_SHADOW_03, 9, 3)
+	self:createEntity(BIKE_SHADOW_01, 11, 3)
+	self:createEntity(BIKE_SHADOW_02, 11, 3)
+	self:createEntity(BIKE_SHADOW_03, 11, 3)
 	
 	self:setGlobalTimer(function(wait)
 		wait(2)
@@ -68,7 +68,7 @@ function scene:script()
 		
 		wait(1)
 		
-		self:moveEntity(BIKE_SHADOW_01, 0, 3, 0.6, "linear")
+		self:moveEntity(BIKE_SHADOW_01, -2, 3, 0.8, "linear")
 		self:playSound("entities/bike_ride")
 		
 		wait(0.2)
@@ -77,7 +77,7 @@ function scene:script()
 		self:fadeCamera({0, 0, 0, 0}, 0)
 		wait(0.2)
 		
-		self:moveEntity(BIKE_SHADOW_02, 0, 3, 0.6, "linear")
+		self:moveEntity(BIKE_SHADOW_02, -2, 3, 0.8, "linear")
 		self:playSound("entities/bike_ride")
 		
 		wait(0.2)
@@ -86,7 +86,7 @@ function scene:script()
 		self:fadeCamera({0, 0, 0, 0}, 0)
 		wait(0.2)
 		
-		self:moveEntity(BIKE_SHADOW_03, 0, 3, 0.6, "linear")
+		self:moveEntity(BIKE_SHADOW_03, -2, 3, 0.8, "linear")
 		self:playSound("entities/bike_ride")
 		
 		wait(0.2)

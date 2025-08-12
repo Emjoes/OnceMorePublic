@@ -63,8 +63,8 @@ function scene:script()
 	self:createEntity(BIKE_02, 0.8, 8, 80)
 	self:createEntity(BIKE_03, 1, 12, -55)
 	
-	self:createEntity(TRUCK, 9.25, 7, -10)
-	self:createEntity(CAR, 9.25, 12, 40)
+	self:createEntity(TRUCK, 9.75, 7, -10)
+	self:createEntity(CAR, 11.75, 12, 40)
 	
 	self:setGlobalTimer(function(wait)
 		wait(1)
@@ -110,7 +110,8 @@ function scene:createLayout()
     self:setTileSet("assets/gfx/imgs/scenes/scene_02_tileset.png")
 	self:setSpriteSet("assets/gfx/imgs/scenes/scene_02_spriteset.png")
 	
-	self:setTileOffset(-2, 1)
+	self:setTileOffset(-0.5, 5)
+	self:setSpriteOffset(1.5, 4)
 
     NAN = {0, 0}
 

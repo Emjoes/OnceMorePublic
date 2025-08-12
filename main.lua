@@ -52,6 +52,10 @@ function love.load()
 		level_02_01 = require "states.levels.level_02_01",
 		level_02_02 = require "states.levels.level_02_02",
 		level_02_03 = require "states.levels.level_02_03",
+		
+		scene_02_01 = require "states.scenes.scene_02_01",
+		
+		level_03_01 = require "states.levels.level_03_01",
 	}
 
 	fonts = {
@@ -241,6 +245,6 @@ end
 
 function love.wheelmoved(x, y)
     if settings.DEBUG == 1 then
-        camera.scale = math.max(1, math.min(6, camera.scale + (y > 0 and 1 or (y < 0 and -1 or 0))))
+        camera.scale = math.max(1, math.min(settings.ZOOM, camera.scale + (y > 0 and 1 or (y < 0 and -1 or 0))))
     end
 end

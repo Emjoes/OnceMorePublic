@@ -1,6 +1,6 @@
 return {
 	NAME = "Once More",
-	VERSION = "0.0.1.22",
+	VERSION = "0.0.1.23",
 	
 	DEBUG = 0,
 	
@@ -14,7 +14,7 @@ return {
 	FILL_COLOR_DAY   = { 0.47, 0.18, 0.20 },
 	FILL_COLOR_NIGHT = { 0.20, 0.11, 0.30 },
 
-    ZOOM = 6,
+    ZOOM = 4,
 
     PLAYER_HITBOX_RADIUS = 5,
     PLAYER_WALK_SPEED = 120,
@@ -26,8 +26,8 @@ return {
     ENEMY_RUN_SPEED = 140,
 	ENEMY_HEAR_PLAYER_RADIUS = 60,
 	ENEMY_HEAR_BULLET_RADIUS = 100,
-	ENEMY_SHOOT_RADIUS = 75,
-	ENEMY_VISION_RADIUS = 125,
+	ENEMY_SHOOT_RADIUS = 125,
+	ENEMY_VISION_RADIUS = 175,
 	ENEMY_VISION_ANGLE = 120,
 	ENEMY_TRIGGER_TIME = 3,
 	ENEMY_HEAR_CHANCE = -1,
@@ -43,6 +43,7 @@ return {
 
     WEAPON_ICON_PADDING = { 42, 32 },
 	WEAPON_THROW_SPEED = 250,
+	WEAPON_DRAW_SCALE = 3,
 
     SCENE_LINES_HEIGHT = 96,
     SCENE_LINES_DURATION = 1,
@@ -65,11 +66,11 @@ return {
 	
 	LEVEL_WEAPONS = {
 		{ "pistol",  1 },
-		{ "rifle",   2 },
-		{ "shotgun", 3 },
+		{ "rifle",   1 },
+		{ "shotgun", 2 },
 	},
 	
-	LEVEL_COUNT = 2,
+	LEVEL_COUNT = 3,
 	
 	BASE_WIDTH = 1536,
 	BASE_HEIGHT = 864,

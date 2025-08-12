@@ -9,12 +9,13 @@ local options = require "config.options"
 local level = GameManager:new("level")
 
 function level:load()
-	self:setNextState("main_menu")
+	self:setNextState("scene_02_01")
 	self:setMusicContinue(false)
 end
 
 function level:script()
 	self:setBlockSkipping(true)
+	self:setDayTime(false)
 	self:setLevelComplete(true)
 
 	self:createLayout()
