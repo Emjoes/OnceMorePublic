@@ -28,6 +28,13 @@ local WeaponManager = {
 			knife = { 0, 0 },
 			shotgun = { 1.4, -18 },
         },
+        enemy_02 = {
+            pistol = { 2, -23 },
+			rifle = { 1.4, -18 },
+			minigun = { 1.4, -18 },
+			knife = { 0, 0 },
+			shotgun = { 1.4, -18 },
+        },
     },
 	
 	weaponIcons = {

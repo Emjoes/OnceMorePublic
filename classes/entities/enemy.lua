@@ -664,6 +664,10 @@ end
 
 -- Make stay logic when moving to target
 function Enemy:makeStay(current, dt)
+	if current[3] then
+		self:setBodyType(current[3])
+	end
+
     if current[2] == -1 then
         self:stopMoving()
         return

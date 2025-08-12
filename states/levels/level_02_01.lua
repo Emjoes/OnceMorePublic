@@ -25,24 +25,115 @@ function level:script()
 	self:closeDoor(1)
 	self:closeDoor(2)
 	
-	self:createEnemy(1, 2.5, 18.5, {
-		{"walk", 2.5, 18.5},
+	self:createEnemy(1, 7.5, 3, {
+		{"walk", 7.5, 3},
 		{"turn", 0},
-		{"stay", -1},
+		{"stay", 1},
+		{"turn", 180},
+		{"stay", 0.25},
+		{"walk", 13.5, 3},
+		{"turn", 180},
+		{"stay", 1},
+		{"turn", 0},
+		{"stay", 0.25},
 	})
+	
+	self:createEnemy(1, 3, 13, {
+		{"walk", 3, 20},
+		{"walk", 8, 20},
+		{"walk", 8, 13},
+		{"walk", 3, 13},
+	}):setNewWeapon("rifle")
+	
+	self:createEnemy(1, 15.5, 15.75, {
+		{"walk", 15.5, 15.75},
+		{"turn", 160},
+		{"stay", -1, "unarmed"},
+	}):setNewWeapon("pistol")
+	
+	self:createEnemy(1, 15.5, 17.25, {
+		{"walk", 15.5, 17.25},
+		{"turn", 200},
+		{"stay", -1, "unarmed"},
+	}):setNewWeapon("pistol")
+	
+	self:createEnemy(1, 3, 23, {
+		{"walk", 3, 30},
+		{"walk", 18, 30},
+		{"walk", 18, 23},
+		{"walk", 3, 23},
+	}):setNewWeapon("rifle")
+	
+	self:createEnemy(1, 18, 30, {
+		{"walk", 18, 23},
+		{"walk", 3, 23},
+		{"walk", 3, 30},
+		{"walk", 18, 30},
+	}):setNewWeapon("rifle")
+	
+	self:createEnemy(1, 6, 36.5, {
+		{"walk", 6, 36.5},
+		{"turn", 225},
+		{"stay", -1},
+	}):setNewWeapon("pistol")
+	
+	self:createEnemy(1, 15, 36.5, {
+		{"walk", 15, 36.5},
+		{"turn", 315},
+		{"stay", -1},
+	}):setNewWeapon("rifle")
+	
+	self:createEnemy(1, 7.5, 42.5, {
+		{"walk", 7.5, 42.5},
+		{"turn", 90},
+		{"stay", -1},
+	}):setNewWeapon("rifle")
+	
+	self:createEnemy(1, 13.5, 42.5, {
+		{"walk", 13.5, 42.5},
+		{"turn", 90},
+		{"stay", -1},
+	}):setNewWeapon("rifle")
+	
+	self:createEnemy(1, 10.5, 46.5, {
+		{"walk", 10.5, 6.5},
+		{"turn", 270},
+		{"stay", 0.25},
+		{"stay", 3, "unarmed"},
+		{"turn", 90},
+		{"stay", 0.25},
+		{"walk", 10.5, 46.5},
+		{"turn", 90},
+		{"stay", 0.25},
+		{"stay", 3, "unarmed"},
+		{"turn", 270},
+		{"stay", 0.25},
+	}):setNewWeapon("pistol")
+	
+	self:createEnemy(1, 5, 47, {
+		{"walk", 5, 47},
+		{"turn", 90},
+		{"stay", -1, "unarmed"},
+	}):setNewWeapon("pistol")
+	
+	self:createEnemy(1, 6, 48, {
+		{"walk", 6, 48},
+		{"turn", 0},
+		{"stay", -1, "unarmed"},
+	}):setNewWeapon("pistol")
 	
 	self.addEnemies = {}
 	
-	table.insert(self.addEnemies, self:createEnemy(1, 18.5, 45, {
-		{"walk", 18.5, 45},
+	table.insert(self.addEnemies, self:createEnemy(2, 18.5, 48, {
+		{"walk", 18.5, 48},
 		{"turn", 0},
 		{"stay", -1},
 	}):setFrozen(true))
 	
-	self:addBlackFog(16, 43, 3, 3)
+	self:addBlackFog(16, 46, 3, 3)
 
-	self:setExitArrow(17.5, 48)
-	self:setExitCollider(16.5, 44.5, 3, 1.5)
+	self:setExitArrow(17.5, 45)
+	self:setExitCollider(16.5, 41.5, 3, 1.5)
 end
 
 function level:enter(old_state, params)
@@ -128,7 +219,7 @@ function level:loadScene1(wait)
 	self:attachLines(0)
 	
 	self.player:stopMoving()
-	self.player:setPosition(11.5, 45)
+	self.player:setPosition(11.5, 48)
 	self.player.rotation = math.pi
 	
 	if not self.player.weapon then
@@ -139,14 +230,14 @@ function level:loadScene1(wait)
 	
 	enemy.rotation = math.pi
 	
-	self:lockCamera(15.25, 44.5)
+	self:lockCamera(15.25, 47.5)
 	
 	self:fadeCamera("out", 0.2, wait, true)
 	wait(0.1)
 	
 	self:goProgress()
 	
-	self.player:manualMove(13, 45, 20, 0.125, wait)
+	self.player:manualMove(13, 48, 20, 0.125, wait)
 	
 	wait(1.25)
 	
@@ -234,7 +325,7 @@ function level:skipScene1(wait)
 	self:setState("level")
 	self:detachLines(0)
 	
-	self.player:setPosition(13, 45)
+	self.player:setPosition(13, 48)
 	
 	self.addEnemies[1]:remove()
 	self.enemies = {}
@@ -266,15 +357,24 @@ function level:createLayout()
     F18 = {8, 9}
     F19 = {9, 9}
     F20 = {7, 9}
-    F21 = {10, 9}
-    F22 = {10, 10}
-    F23 = {10, 11}
-    F24 = {11, 9}
-    F25 = {11, 10}
-    F26 = {11, 11}
-    F27 = {12, 9}
-    F28 = {12, 10}
-    F29 = {12, 11}
+    F25 = {14, 10}
+    F31 = {10, 9}
+    F32 = {10, 10}
+    F33 = {10, 11}
+    F35 = {11, 10}
+    F36 = {11, 11}
+    F37 = {12, 9}
+    F38 = {12, 10}
+    F39 = {12, 11}
+    F40 = {13, 9}
+    F41 = {13, 10}
+    F42 = {13, 11}
+    F43 = {14, 9}
+    F44 = {14, 11}
+    F45 = {15, 9}
+    F46 = {15, 10}
+    F47 = {15, 11}
+    F48 = {11, 9}
 
     local floorMap = {
         {F20, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F13, F14},
@@ -308,28 +408,32 @@ function level:createLayout()
     R07 = {5, 8}
     R08 = {3, 8}
     R09 = {4, 8}
+    R10 = {4, 11}
+    R11 = {5, 11}
+    R12 = {4, 12}
+    R13 = {5, 12}
 
     local roofMap = {
-        {NAN, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, NAN},
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
         {NAN, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, NAN},
         {NAN, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, NAN},
-        {NAN, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, NAN},
-        {NAN, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, NAN},
-        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, R09, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R04, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, R09, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R04, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, R09, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R04, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, R09, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R04, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, R09, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R04, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, R09, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R04, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, R02, R02, R02, R02, R02, R02, R02, R02, R02, R02, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R02, R02, NAN, NAN, NAN, NAN, NAN, NAN, R02, R02, NAN},
+        {NAN, R01, R01, R10, R06, R06, R06, R06, R12, R01, R01, R01, R01, R01, R10, R06, R06, R12, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R10, R06, R06, R12, R01, R01, R01, R01, R01, R10, R06, R06, R06, R06, R12, R01, R01, NAN},
+        {NAN, R01, R01, R04, NAN, NAN, NAN, NAN, R09, R01, R01, R01, R01, R01, R04, NAN, NAN, R09, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R04, NAN, NAN, R09, R01, R01, R01, R01, R01, R04, NAN, NAN, NAN, NAN, R09, R01, R01, NAN},
+        {NAN, R01, R01, R04, NAN, NAN, NAN, NAN, R09, R01, R01, R01, R01, R01, R04, NAN, NAN, R09, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R04, NAN, NAN, R09, R01, R01, R01, R01, R01, R04, NAN, NAN, NAN, NAN, R09, R01, R01, NAN},
+        {NAN, R01, R01, R04, NAN, NAN, NAN, NAN, R09, R01, R01, R01, R01, R01, R04, NAN, NAN, R09, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R04, NAN, NAN, R09, R01, R01, R01, R01, R01, R04, NAN, NAN, NAN, NAN, R09, R01, R01, NAN},
+        {NAN, R01, R01, R04, NAN, NAN, NAN, NAN, R09, R01, R01, R01, R01, R01, R11, R02, R02, R13, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R11, R02, R02, R13, R01, R01, R01, R01, R01, R04, NAN, NAN, NAN, NAN, R09, R01, R01, NAN},
+        {NAN, R01, R01, R04, NAN, NAN, NAN, NAN, R09, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R04, NAN, NAN, NAN, NAN, R09, R01, R01, NAN},
+        {NAN, R06, R06, R05, NAN, NAN, NAN, NAN, R09, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R04, NAN, NAN, NAN, NAN, R09, R01, R01, NAN},
+        {NAN, R02, R02, R03, NAN, NAN, NAN, NAN, R09, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R04, NAN, NAN, NAN, NAN, R09, R01, R01, NAN},
+        {NAN, R01, R01, R04, NAN, NAN, NAN, NAN, R09, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R04, NAN, NAN, NAN, NAN, R09, R01, R01, NAN},
+        {NAN, R01, R01, R04, NAN, NAN, NAN, NAN, R09, R01, R01, R01, R01, R01, R10, R06, R06, R12, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R10, R06, R06, R12, R01, R01, R01, R01, R01, R04, NAN, NAN, NAN, NAN, R09, R01, R01, NAN},
+        {NAN, R01, R01, R04, NAN, NAN, NAN, NAN, R09, R01, R01, R01, R01, R01, R04, NAN, NAN, R09, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R04, NAN, NAN, R09, R01, R01, R01, R01, R01, R04, NAN, NAN, NAN, NAN, R09, R01, R01, NAN},
+        {NAN, R01, R01, R04, NAN, NAN, NAN, NAN, R09, R01, R01, R01, R01, R01, R04, NAN, NAN, R09, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R04, NAN, NAN, R09, R01, R01, R01, R01, R01, R04, NAN, NAN, NAN, NAN, R09, R01, R01, NAN},
+        {NAN, R01, R01, R04, NAN, NAN, NAN, NAN, R09, R01, R01, R01, R01, R01, R04, NAN, NAN, R09, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R04, NAN, NAN, R09, R01, R01, R01, R01, R01, R04, NAN, NAN, NAN, NAN, R09, R01, R01, NAN},
+        {NAN, R01, R01, R11, R02, R02, R02, R02, R13, R01, R01, R01, R01, R01, R11, R02, R02, R13, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R11, R02, R02, R13, R01, R01, R01, R01, R01, NAN, NAN, NAN, NAN, NAN, NAN, R01, R01, NAN},
         {NAN, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, NAN, NAN, NAN, NAN, NAN, NAN, R01, R01, NAN},
         {NAN, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, NAN, NAN, NAN, NAN, NAN, NAN, R01, R01, NAN},
-        {NAN, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, R01, NAN, NAN, NAN, NAN, NAN, NAN, R01, R01, NAN},
-        {NAN, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, R06, NAN, NAN, NAN, NAN, NAN, NAN, R06, NAN, NAN},
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
     }
 
     W01 = {3, 1}
@@ -379,26 +483,26 @@ function level:createLayout()
     W45 = {4, 4}
 
     local wallMap = {
-        {W33, W21, W34, NAN, NAN, NAN, NAN, NAN, NAN, W33, W21, W21, W34, NAN, NAN, NAN, NAN, NAN, NAN, W33, W21, W21, W34, NAN, NAN, NAN, NAN, NAN, NAN, W33, W21, W21, W34, NAN, NAN, NAN, NAN, NAN, NAN, W33, W21, W21, W34, NAN, NAN, NAN, NAN, NAN, NAN, W33, W21, W34},
-        {W24, W37, W40, NAN, NAN, NAN, NAN, NAN, NAN, W39, W38, W37, W40, NAN, NAN, NAN, NAN, NAN, NAN, W39, W38, W37, W40, NAN, NAN, NAN, NAN, NAN, NAN, W39, W38, W37, W40, NAN, NAN, NAN, NAN, NAN, NAN, W39, W38, W37, W40, NAN, NAN, NAN, NAN, NAN, NAN, W39, W38, W29},
+        {W33, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W21, W34},
+        {W24, W37, W32, W32, W32, W32, W32, W32, W32, W32, W38, W37, W32, W32, W32, W32, W32, W32, W32, W32, W38, W37, W32, W32, W32, W32, W32, W32, W32, W32, W38, W37, W32, W32, W32, W32, W32, W32, W32, W32, W38, W37, W32, W32, W32, W32, W32, W32, W32, W32, W38, W29},
         {W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29},
         {W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29},
-        {W39, W40, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W39, W40},
-        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W39, W40, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W39, W40, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W39, W40, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W39, W40, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W33, W34, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W33, W34, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W33, W34, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W33, W34, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {W33, W34, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, W01, W02, NAN, W02, W02, NAN, W02, W03, W33, W34},
+        {W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29},
+        {W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29},
+        {W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29},
+        {W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29},
+        {W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W39, W40, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W39, W40, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W39, W40, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W39, W40, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29},
+        {W39, W40, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29},
+        {W33, W34, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29},
+        {W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W33, W34, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W33, W34, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W33, W34, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W33, W34, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29},
+        {W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29},
+        {W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29},
+        {W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29},
+        {W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, W01, W02, NAN, W02, W02, NAN, W02, W03, W24, W29},
         {W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, W10, W07, NAN, W09, W07, NAN, W09, W15, W24, W29},
         {W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W24, W29, W10, W15, NAN, W10, W15, NAN, W10, W15, W24, W29},
-        {W24, W36, W34, NAN, NAN, NAN, NAN, NAN, NAN, W33, W35, W36, W34, NAN, NAN, NAN, NAN, NAN, NAN, W33, W35, W36, W34, NAN, NAN, NAN, NAN, NAN, NAN, W33, W35, W36, W34, NAN, NAN, NAN, NAN, NAN, NAN, W33, W35, W36, W42, W06, W02, W04, W06, W02, W04, W43, W35, W29},
-        {W39, W32, W40, NAN, NAN, NAN, NAN, NAN, NAN, W39, W32, W32, W40, NAN, NAN, NAN, NAN, NAN, NAN, W39, W32, W32, W40, NAN, NAN, NAN, NAN, NAN, NAN, W39, W32, W32, W40, NAN, NAN, NAN, NAN, NAN, NAN, W39, W32, W32, W41, W20, W20, W20, W20, W20, W20, W44, W32, W40},
+        {W24, W36, W21, W21, W21, W21, W21, W21, W21, W21, W35, W36, W21, W21, W21, W21, W21, W21, W21, W21, W35, W36, W21, W21, W21, W21, W21, W21, W21, W21, W35, W36, W21, W21, W21, W21, W21, W21, W21, W21, W35, W36, W42, W06, W02, W04, W06, W02, W04, W43, W35, W29},
+        {W39, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W32, W41, W20, W20, W20, W20, W20, W20, W44, W32, W40},
     }
 
     G01 = {1, 7}
@@ -451,8 +555,10 @@ function level:createLayout()
     self:addToLayer(self.upLayers, wallMap, "Wall")
     self:addToLayer(self.upLayers, glassMap)
 	
-	self:createAutodoor(D03, 16, 44, 1)
 	self:createAutodoor(D03, 16, 47, 1)
+	self:createAutodoor(D03, 16, 44, 1)
+	self:createAutodoor(D01, 10, 1, -1)
+	self:createAutodoor(D01, 11, 1, 1)
 	
 	self:setInvisibleWalls(-3, -3, 25, 57)
 end
