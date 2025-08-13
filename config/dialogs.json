@@ -20,6 +20,7 @@
       "globals": {
         "continue":            "Продолжить",
         "new_game":            "Новая игра",
+        "levels":              "Уровни",
         "options":             "Настройки",
         "exit":                "Выйти",
 		
@@ -184,6 +185,7 @@
       "globals": {
         "continue":            "Continue",
         "new_game":            "New game",
+        "levels":              "Levels",
         "options":             "Options",
         "exit":                "Exit",
 		

@@ -25,6 +25,12 @@ function ui:script()
 			self:setNextState("level_01_01")
 			self:switchToNextState()
 		end },
+		{ "levels", function()
+			self:setFadeOnLeave(true, 0.2, 0.1)
+			self:setMusicContinue(true)
+			self:setNextState("levels_menu")
+			self:switchToNextState()
+		end },
 		{ "options", function()
 			self:setFadeOnLeave(true, 0.2, 0.1)
 			self:setMusicContinue(true)

@@ -1,0 +1,90 @@
+local Gamestate = require "libraries.hump.gamestate"
+
+local GameManager = require "classes.managers.gamemanager"
+local sm = require "classes.managers.savemanager"
+
+local settings = require "config.settings"
+
+local ui = GameManager:new("ui")
+
+function ui:load()
+	self:setIdentity("options_menu")
+end
+
+function ui:script()
+	self:setDayTime(false)
+	
+	self:createLayout()
+
+	local curLevel = sm:get("level")
+	local cx, cy = canvas:getWidth() / 2, canvas:getHeight() / 2
+	local lmt = 190
+	local bw, bh, bp, bmv = 400, 60, 20, 80
+	local totalH = curLevel * (bh + bp) - bp
+
+	for i = 1, curLevel do
+		local name = "level_" .. string.format("%02d", i) .. "_01"
+		self:createButton({
+			i,
+			cx - bw / 2, bmv + (i - 1) * (bh + bp),
+			bw, bh
+		}, function()
+			self:setFadeOnLeave(true, 0.2, 1)
+			self:setMusicContinue(false)
+			self:reloadAllStates()
+			self:setNextState(name)
+			self:switchToNextState()
+		end)
+	end
+	
+	buttons = {
+		{ "back", function()
+			self:setFadeOnLeave(true, 0.2, 0.1)
+			self:setMusicContinue(true)
+			self:setNextState("main_menu")
+			self:switchToNextState()
+		end },
+	}
+	
+	local bh, bp, bmv, bmh = 60, 20, 40, 40
+
+	for i, btn in ipairs(buttons) do
+		local name, callback = btn[1], btn[2]
+		self:createButton({
+			self:getGlobal(name),
+			cx * 2 - bw - bmh, cy * 2 - bh - bmv,
+			bw, bh
+		}, callback)
+	end
+end
+
+function ui:enter(old_state, params)
+    self:defaultEnter(old_state, params)
+end
+
+function ui:update(dt)
+    self:defaultUpdate(dt)
+end
+
+function ui:draw()
+	self:defaultDraw()
+end
+
+function ui:mousepressed(button, x, y)
+	self:defaultMousepressed(button, x, y)
+end
+
+function ui:keypressed(key)
+	self:defaultKeypressed(key)
+end
+
+function ui:leave()
+	self:saveOptions()
+    self:defaultLeave()
+end
+
+function ui:createLayout()
+	self:setMusic("uis/main_menu")
+end
+
+return ui

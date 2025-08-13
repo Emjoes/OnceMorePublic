@@ -76,6 +76,8 @@ function GameManager:reset()
 	
 	self.hideEnemies = false
 	
+	self.isDay = true
+	
 	self.buttons = {}
 	self.labels = {}
 	
@@ -781,8 +783,10 @@ end
 
 function GameManager:setDayTime(day)
 	if day then
+		self.isDay = true
 		self.fill = settings.FILL_COLOR_DAY
 	else
+		self.isDay = false
 		self.fill = settings.FILL_COLOR_NIGHT
 	end
 end
@@ -1077,7 +1081,7 @@ function GameManager:switchToNextState(skipped)
 	else
 		am:stopAllSounds()
 		if self.completeScene then
-			sm:set("level", sm:get("level") + 1)
+			sm:set("level", math.min(sm:get("level") + 1, settings.LEVEL_COUNT))
 			self.params.nextState = self.nextState
 			Gamestate.switch(self.params.gamestates.scene_complete, self.params)
 		else
@@ -1456,16 +1460,16 @@ function GameManager:reloadAllStates()
 	end
 end
 
-function GameManager:setStart(text, color)
+function GameManager:setStart(text)
 	self.startName = true
 	self.startNameText = self:getGlobal("start_" .. text)
 	self.startSynopsis = self:getGlobal("synopsis_" .. text)
-	self.startNameColor = color or {0, 0, 0}
 	self.startAlpha = 0
 end
 
 function GameManager:drawStart()
 	if self.state == "level" and self.startAlpha then
+		local startColor = self.isDay and settings.FILL_COLOR_NIGHT or settings.FILL_COLOR_DAY
 		local prevFont = love.graphics.getFont()
 		
 		local screenW, screenH = canvas:getDimensions()
@@ -1482,11 +1486,12 @@ function GameManager:drawStart()
 		love.graphics.setColor(0, 0, 0, self.startAlpha)
 		love.graphics.rectangle("fill", 0, screenH / 2 - rectH / 2 - blackPaddingY, screenW, blackPaddingY)
 		love.graphics.rectangle("fill", 0, screenH / 2 + rectH / 2, screenW, blackPaddingY)
-		love.graphics.setColor(self.startNameColor[1], self.startNameColor[2], self.startNameColor[3], self.startAlpha)
+		love.graphics.setColor(startColor[1], startColor[2], startColor[3], self.startAlpha)
 		love.graphics.rectangle("fill", 0, screenH / 2 - rectH / 2, screenW, rectH)
 		
 		local startSynopsis = tostring(self.startSynopsis)
-		love.graphics.setColor(0.5, 0.4, 0.6, self.startAlpha)
+		local kColor = 0.25
+		love.graphics.setColor(startColor[1] + kColor, startColor[2] + kColor, startColor[3] + kColor, self.startAlpha)
 		love.graphics.setFont(font3)
 		local synRectP, synRectMV = 8, 10
 		local lineH = font3:getHeight()
@@ -1767,7 +1772,11 @@ end
 
 function GameManager:drawUi()
 	if self.startAlpha then
-		suit.theme.color = theme.startColor
+		if self.isDay then
+			suit.theme.color = theme.startColorNight
+		else
+			suit.theme.color = theme.startColorDay
+		end
 		
 		love.graphics.setColor(1, 1, 1, self.startAlpha)
 	else
