@@ -112,9 +112,9 @@ function GameManager:defaultEnter(old_state, params)
 			self:script()
 			
 			if self.state == "level" and self.player and not self.startName then
-				if settings.GOD_MODE == 1 then
+				if settings.GOD_MODE >= 2 then
 					self.player:setNewWeapon("minigun")
-				elseif not self.player.weapon and sm:get("level") > settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][2] then
+				elseif self.wasStartName and not self.player.weapon and sm:get("level") > settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][2] then
 					self.player:setNewWeapon(settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][1])
 				end
 			end
@@ -129,9 +129,9 @@ function GameManager:defaultEnter(old_state, params)
 	self:script()
 			
 	if self.state == "level" and self.player and not self.startName then
-		if settings.GOD_MODE == 1 then
+		if settings.GOD_MODE >= 2 then
 			self.player:setNewWeapon("minigun")
-		elseif not self.player.weapon and sm:get("level") > settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][2] then
+		elseif self.wasStartName and not self.player.weapon and sm:get("level") > settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][2] then
 			self.player:setNewWeapon(settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][1])
 		end
 	end
@@ -200,8 +200,8 @@ function GameManager:defaultUpdate(dt, params)
 						end
 					end
 				end
-
-				if #self.enemies == 0 and not self.isStartFading and not self.startName then
+				
+				if not self:hasEnemies() and not self.isStartFading and not self.startName then
 					self.exitArrow:update(dt)
 					if self.player and self.player.collider:enter("Exit") and not self.leaving then
 						local vx, vy = self.player.collider:getLinearVelocity()
@@ -218,13 +218,25 @@ function GameManager:defaultUpdate(dt, params)
 				end
 				
 				if self.player then
+					local mx, my = self.params.camera:toWorldCoords(love.mouse.getPosition())
+						
+					if settings.MOVE_CAMERA then
+						local moveX, moveY = 0, 0
+						
+						if love.keyboard.isDown("up") then moveY = moveY - 1 end
+						if love.keyboard.isDown("down") then moveY = moveY + 1 end
+						if love.keyboard.isDown("left") then moveX = moveX - 1 end
+						if love.keyboard.isDown("right") then moveX = moveX + 1 end
+						
+						self.cameraMoveX, self.cameraMoveY = (self.cameraMoveX or 0) + dt * 200 * moveX, (self.cameraMoveY or 0) + dt * 200 * moveY
+					end
+					
 					if self.player.isAiming then
-						local mx, my = self.params.camera:toWorldCoords(love.mouse.getPosition())
 						local sx = self.player.x + (mx - self.player.x) * settings.PLAYER_AIM_SCALE
 						local sy = self.player.y + (my - self.player.y) * settings.PLAYER_AIM_SCALE
 						self.params.camera:follow(sx, sy)
 					else
-						self.params.camera:follow(self.player.x, self.player.y)
+						self.params.camera:follow(self.player.x + (self.cameraMoveX or 0), self.player.y + (self.cameraMoveY or 0))
 					end
 				end
 			elseif self.state == "scene" then
@@ -328,7 +340,7 @@ function GameManager:defaultDraw(params)
 				self.player:drawCornerText(text, self.params.fonts)
 			end
 			
-			if self.player and self.player:isAlive() and #self.enemies == 0 and not self.isStartFading and not self.startName then
+			if self.player and self.player:isAlive() and not self:hasEnemies() and not self.isStartFading and not self.startName then
 				local text
 				if self.completeScene or self.wasLevelComplete then
 					text = tm.upper(tostring(self:getGlobal("level_completed")))
@@ -355,6 +367,8 @@ function GameManager:defaultDraw(params)
 	end
 	
 	self:drawUi()
+	
+	self:drawEnemiesBehavior(self.params.camera)
 
 	if not self.isStartWaiting then
 		self:debugdraw()
@@ -386,7 +400,7 @@ function GameManager:defaultMousereleased(x, y, button)
 			self.startName = false
 			
 			if self.player then
-				if settings.GOD_MODE == 1 then
+				if settings.GOD_MODE >= 2 then
 					self.player:setNewWeapon("minigun")
 				elseif self.identity ~= "level_01_01" then
 					self.player:setNewWeapon(settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][1])
@@ -415,7 +429,7 @@ function GameManager:defaultKeypressed(key)
 			if key == options.controls.restart then
 				if self.player:isKilled() then
 					self:switchToRestart()
-				elseif self.player:isAlive() and settings.GOD_MODE == 1 then
+				elseif self.player:isAlive() and settings.GOD_MODE ~= 0 then
 					if options.video.shake == 1 then
 						self.params.camera:shake(6, 0.25, options.video.fps)
 					end
@@ -792,11 +806,35 @@ function GameManager:setDayTime(day)
 end
 
 function GameManager:addToLayer(layer, map, class)
-	if class == "Wall" then
-		self:buildPathMap(map)
-	end
-	
-	table.insert(layer, TileLayer:new(self.params.world, self.tileset, map, class))
+    if class == "Wall" then
+        self:buildPathMap(map)
+    end
+
+    local tileLayer = TileLayer:new(self.params.world, self.tileset, map, class)
+    table.insert(layer, tileLayer)
+
+    local targetCanvas
+    if layer == self.downLayers then
+        if not self.downCanvas then
+            self.downCanvas = love.graphics.newCanvas(tileLayer.width * tileLayer.tileSheet.tileWidth,
+                                                      tileLayer.height * tileLayer.tileSheet.tileHeight)
+        end
+        targetCanvas = self.downCanvas
+    elseif layer == self.upLayers then
+        if not self.upCanvas then
+            self.upCanvas = love.graphics.newCanvas(tileLayer.width * tileLayer.tileSheet.tileWidth,
+                                                    tileLayer.height * tileLayer.tileSheet.tileHeight)
+        end
+        targetCanvas = self.upCanvas
+    end
+
+    if targetCanvas then
+        love.graphics.push("all")
+        love.graphics.setCanvas({targetCanvas, stencil = false})
+        tileLayer:draw(0, 0)
+        love.graphics.pop()
+        love.graphics.setCanvas()
+    end
 end
 
 function GameManager:createPlayer(r, c)
@@ -973,23 +1011,31 @@ function GameManager:createGlass(pos1, pos2, r, c)
 end
 
 function GameManager:drawDown(camera)
-	camera:attach()
-	
-    for _, layer in ipairs(self.downLayers) do
-        layer:draw(self.tileOffsetRow or 0, self.tileOffsetCol or 0)
+    if self.downCanvas and self.tileset then
+		camera:attach()
+		
+        love.graphics.draw(
+			self.downCanvas, 
+			(self.tileOffsetCol or 0) * self.tileset.tileWidth,
+			(self.tileOffsetRow or 0) * self.tileset.tileHeight
+		)
+			
+		camera:detach()
     end
-	
-	camera:detach()
 end
 
 function GameManager:drawUp(camera)
-	camera:attach()
-	
-    for _, layer in ipairs(self.upLayers) do
-        layer:draw(self.tileOffsetRow or 0, self.tileOffsetCol or 0)
+    if self.upCanvas then
+		camera:attach()
+		
+        love.graphics.draw(
+			self.upCanvas, 
+			(self.tileOffsetCol or 0) * self.tileset.tileWidth,
+			(self.tileOffsetRow or 0) * self.tileset.tileHeight
+		)
+		
+		camera:detach()
     end
-	
-	camera:detach()
 end
 
 function GameManager:drawEnemiesLegs(camera)
@@ -1023,7 +1069,7 @@ function GameManager:drawGlasses(camera, broken)
 end
 
 function GameManager:drawExit(camera)
-    if self.state == "level" and #self.enemies == 0 then
+    if self.state == "level" and not self:hasEnemies() then
 		camera:attach()
 		
 		if self.exitPos then
@@ -1465,6 +1511,7 @@ function GameManager:setStart(text)
 	self.startNameText = self:getGlobal("start_" .. text)
 	self.startSynopsis = self:getGlobal("synopsis_" .. text)
 	self.startAlpha = 0
+	self.wasStartName = true
 end
 
 function GameManager:drawStart()
@@ -1932,7 +1979,9 @@ function GameManager:setBlackFogVisible(ind, visible, t, wait)
 			Timer.cancel(fog.timer)
 		end
 		
-		fog.timer = Timer.tween(t, fog, {alpha = alpha}, "in-out-quad")
+		fog.timer = Timer.tween(t, fog, {alpha = alpha}, "in-out-quad", function()
+			fog.alpha = alpha
+		end)
 	end
 	
 	if wait then
@@ -2005,6 +2054,42 @@ end
 
 function GameManager:setHideEnemies(hide)
 	self.hideEnemies = hide
+end
+
+function GameManager:drawEnemiesBehavior(camera)
+	if settings.SHOW_BEHAVIOR == 1 then
+		camera:attach()
+		for _, enemy in ipairs(self.enemies) do
+			enemy:drawBehavior()
+		end
+		camera:detach()
+	end
+end
+
+function GameManager:onOpenDoor(ind, callback)
+	self.doors[ind].openCallback = callback
+end
+
+function GameManager:excludeFrozenEnemies(exclude)
+	self.excludeFrozen = exclude
+end
+
+function GameManager:hasEnemies()
+	local hasEnemies
+	
+	if self.excludeFrozen then
+		hasEnemies = false
+		for _, enemy in ipairs(self.enemies) do
+			if not enemy.frozen then
+				hasEnemies = true
+				break
+			end
+		end
+	else
+		hasEnemies = #self.enemies ~= 0
+	end
+	
+	return hasEnemies
 end
 
 return GameManager

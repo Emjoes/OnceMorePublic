@@ -27,13 +27,13 @@ function level:script()
 	self:closeDoor(1)
 	self:closeDoor(2)
 	
-	self:createEnemy(1, 7.5, 3, {
-		{"walk", 7.5, 3},
+	self:createEnemy(1, 7.5, 10.5, {
+		{"walk", 7.5, 10.5},
 		{"turn", 0},
 		{"stay", 1},
 		{"turn", 180},
 		{"stay", 0.25},
-		{"walk", 13.5, 3},
+		{"walk", 13.5, 10.5},
 		{"turn", 180},
 		{"stay", 1},
 		{"turn", 0},
@@ -133,6 +133,13 @@ function level:script()
 	}):setFrozen(true))
 	
 	self:addBlackFog(16, 46, 3, 3)
+	self:addBlackFog(16, 43, 3, 3)
+	
+	self:onOpenDoor(2, function()
+		if self.blackFogs[2] and self.blackFogs[2].alpha == 1 then
+			self:setBlackFogVisible(2, false, 0.5)
+		end
+	end)
 
 	self:setExitArrow(17.5, 45)
 	self:setExitCollider(16.5, 41.5, 3, 1.5)
@@ -193,6 +200,7 @@ function level:keypressed(key)
 		
 		self:setGlobalTimer(function(wait) self:skipScene1(wait) end)
     end
+	
 	self:defaultKeypressed(key)
 end
 
@@ -205,6 +213,8 @@ function level:keyreleased(key)
 end
 
 function level:leave()
+	self:setProgress(math.min(self:getProgress(), 4))
+	
 	self:defaultLeave()
 end
 
@@ -212,6 +222,8 @@ function level:loadScene1(wait)
 	local enemy = self.addEnemies[1]
 
 	wait(1)
+	
+	self:goProgress()
 	
 	self:fadeCamera("in", 0.2, wait, true)
 	wait(0.1)
@@ -236,8 +248,6 @@ function level:loadScene1(wait)
 	
 	self:fadeCamera("out", 0.2, wait, true)
 	wait(0.1)
-	
-	self:goProgress()
 	
 	self.player:manualMove(13, 48, 20, 0.125, wait)
 	

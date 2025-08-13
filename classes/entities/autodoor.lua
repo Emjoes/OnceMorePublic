@@ -92,7 +92,11 @@ function Autodoor:update(dt)
         return
     end
 	
-	local collisions = self.collider.world:queryCircleArea(self.closedX, self.closedY, settings.AUTODOOR_RADIUS, { "Player", "Enemy" })
+	local collisions = self.collider.world:queryCircleArea(
+		self.closedX, self.closedY, 
+		settings.AUTODOOR_RADIUS, 
+		{ "Player", "Enemy" }
+	)
 
     if #collisions > 0 then
         if not self.isOpen and not self.isOpening then
@@ -109,6 +113,10 @@ function Autodoor:update(dt)
 					self.tween = nil
 				end
 			)
+		
+			if self.openCallback then
+				self.openCallback()
+			end
         end
     else
         if self.isOpen and not self.isClosing then

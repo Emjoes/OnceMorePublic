@@ -10,7 +10,7 @@ local WeaponManager = {
         rifle = { 0.09, true, 24 },
         minigun = { 0.025, true, 999 },
 		knife = { 0, false, -1 },
-        shotgun = { 0.8, false, 6, 30, 6 },
+        shotgun = { 0.8, false, 6, 30, 8 },
     },
 
     weaponShifts = {

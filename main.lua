@@ -26,12 +26,15 @@ function love.load()
 	suit.theme = theme
 	
 	if settings.DEBUG == 0 then
-		settings.START_STATE = "main_menu"
 		settings.GOD_MODE = 0
+		
+		settings.START_STATE = "main_menu"
+		settings.MOVE_CAMERA = 0
 		settings.SHOW_HITBOX = 0
-		settings.SHOW_GRID = 0
 		settings.SHOW_AREAS = 0
 		settings.SHOW_PATHFIND = 0
+		settings.SHOW_BEHAVIOR = 0
+		settings.SHOW_GRID = 0
 	end
 
 	gamestates = {

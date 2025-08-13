@@ -1,15 +1,34 @@
 return {
-	NAME = "Once More",
-	VERSION = "0.0.1.24",
+	NAME = "Once More",                       -- game name
+	VERSION = "0.0.1.25",                     -- game version
 	
-	DEBUG = 0,
+	DEBUG = 0,                                -- 0 - standard game
+	                                          -- 1 - features for debug can be turned on
 	
-	START_STATE = "main_menu",
-	GOD_MODE = 1,
-    SHOW_HITBOX = 0,
-	SHOW_GRID = 0,
-	SHOW_AREAS = 0,
-	SHOW_PATHFIND = 0,
+	GOD_MODE = 0,                             -- 0 - standard game
+	                                          -- 1 - player can't be killed
+											  -- 2 - player gets minigun
+											  -- 3 - player can't be killed & gets minigun
+	
+	START_STATE = "main_menu",                -- state on game start
+	
+	MOVE_CAMERA = 0,                          -- 0 - standard game
+	                                          -- 1 - moves camera by arrow buttons
+											  
+    SHOW_HITBOX = 0,                          -- 0 - standard game
+	                                          -- 1 - shows world hitboxes
+											  
+	SHOW_AREAS = 0,                           -- 0 - standard game
+	                                          -- 1 - shows areas of enemies vision and hearing & camera position
+	
+	SHOW_PATHFIND = 0,                        -- 0 - standard game
+	                                          -- 1 - shows enemies pathfinding
+									
+	SHOW_BEHAVIOR = 0,                        -- 0 - standard game
+	                                          -- 1 - shows enemies behavior pathfinding
+											  
+	SHOW_GRID = 0,                            -- 0 - standard game
+	                                          -- 1 - shows game grid
 	
 	FILL_COLOR_DAY   = { 0.47, 0.18, 0.20 },
 	FILL_COLOR_NIGHT = { 0.20, 0.11, 0.30 },
@@ -35,7 +54,7 @@ return {
 	
 	CORPSE_VELOCITY = 100,
 	
-	AUTODOOR_RADIUS = 15,
+	AUTODOOR_RADIUS = 20,
 
     BULLET_SPEED = 600,
 	BULLET_RADIUS = 1,

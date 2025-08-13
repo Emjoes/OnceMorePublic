@@ -23,6 +23,7 @@ SOFTWARE.
 ]]--
 
 local function lerp(a, b, x) return a + (b - a)*x end
+local function lerp_dt(a, b, factor, dt) return a + (b - a) * (1 - math.pow(1 - factor, dt * 60)) end
 local function csnap(v, x) return math.ceil(v/x)*x - x/2 end
 
 -- Shake according to https://jonny.morrill.me/en/blog/gamedev-how-to-implement-a-camera-shake-effect/
@@ -246,8 +247,8 @@ function Camera:update(dt)
             if target_y < 0 then self.screen_y = csnap(self.screen_y - self.h/self.scale, self.h/self.scale) end
             if target_y >= self.h then self.screen_y = csnap(self.screen_y + self.h/self.scale, self.h/self.scale) end
         end
-        self.x = lerp(self.x, self.screen_x, self.follow_lerp_x)
-        self.y = lerp(self.y, self.screen_y, self.follow_lerp_y)
+        self.x = lerp_dt(self.x, self.screen_x, self.follow_lerp_x, dt)
+        self.y = lerp_dt(self.y, self.screen_y, self.follow_lerp_y, dt)
 
         -- Apply bounds
         if self.bound then
@@ -282,8 +283,8 @@ function Camera:update(dt)
         self.last_target_x, self.last_target_y = self.target_x, self.target_y
 
         -- Scroll towards target with lerp
-        self.x = lerp(self.x, self.x + scroll_x, self.follow_lerp_x)
-        self.y = lerp(self.y, self.y + scroll_y, self.follow_lerp_y)
+        self.x = lerp_dt(self.x, self.x + scroll_x, self.follow_lerp_x, dt)
+        self.y = lerp_dt(self.y, self.y + scroll_y, self.follow_lerp_y, dt)
 
         -- Apply bounds
         if self.bound then

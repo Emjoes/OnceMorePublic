@@ -20,12 +20,12 @@ function level:script()
 
 	self:createLayout()
 	
-	player = self:createPlayer(3, 5)
+	player = self:createPlayer(2.5, 5)
 	player.rotation = math.pi
 	self:setLastWeaponToPlayer()
 
-	self:setExitArrow(17.5, 48)
-	self:setExitCollider(16.5, 44.5, 3, 1.5)
+	self:setExitArrow(2.5, 8)
+	self:setExitCollider(0.5, 4.5, 3, 1.5)
 end
 
 function level:enter(old_state, params)

@@ -4,6 +4,7 @@ function love.conf(t)
     t.window.borderless = true
     t.window.fullscreen = true
 	t.window.resizable = false
+	t.window.vsync = 1
 	t.window.icon = "assets/gfx/imgs/hud/icon.png"
 	t.console = true
 end

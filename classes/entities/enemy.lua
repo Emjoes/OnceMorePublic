@@ -391,6 +391,14 @@ function Enemy:update(player, params, state, start, dt)
     if self:isAlive() then
 		self.x, self.y = self.collider:getPosition()
 		
+		if self.weapon and self.weapon.ammo == self.weapon.maxAmmo and self.shootOnceRadius then
+			local dist = (self.x - player.x) ^ 2 + (self.y - player.y) ^ 2
+			if dist <= self.shootOnceRadius * self.shootOnceRadius then
+				self.weapon.cooldown = 0
+				self.shootOnceRadius = nil
+			end
+		end
+		
 		if self.collider:enter("Player") then
 			self:killPlayer(params.camera)
 			if self:isKilled() then return end
@@ -947,7 +955,7 @@ function Enemy:killPlayer(camera)
 		local collider = data.collider
 		local player = collider.owner
 		
-		if settings.GOD_MODE == 1 then
+		if settings.GOD_MODE == 1 or settings.GOD_MODE == 3 then
 			local dx, dy = self.x - player.x, self.y - player.y
 			return self:kill(math.atan2(dy, dx))
 		elseif player:isAlive() then
@@ -1075,6 +1083,33 @@ function Enemy:remove()
 			self.weapon = nil
 		end
 	end
+end
+
+-- Draws enemy behavior path for debug
+function Enemy:drawBehavior()
+	local startX, startY
+	local endX, endY
+	
+	love.graphics.setColor(0.25, 0.25, 1)
+	
+	for _, bh in ipairs(self.behavior) do
+		if bh[1] == "walk" then
+			if endX and endY then
+				startX, startY = endX, endY
+			end
+			endX, endY = bh[3] - 0.5, bh[2] - 0.5
+			if startX and startY then
+				love.graphics.line(startX * self.tileWidth, startY * self.tileHeight, endX * self.tileWidth, endY * self.tileHeight)
+			end
+		end
+	end
+	
+	if self.cycle then
+		startX, startY = self.behavior[1][3] - 0.5, self.behavior[1][2] - 0.5
+		love.graphics.line(endX * self.tileWidth, endY * self.tileHeight, startX * self.tileWidth, startY * self.tileHeight)
+	end
+	
+	love.graphics.setColor(1, 1, 1)
 end
 
 return Enemy

@@ -19,12 +19,150 @@ function level:script()
 
 	self:createLayout()
 	
-	player = self:createPlayer(18, 45)
+	player = self:createPlayer(18.5, 45)
 	self:setLastWeaponToPlayer()
 	
 	self:closeDoor(2)
 	
+	self:createEnemy(1, 9, 3, {
+		{"walk", 18, 3},
+		{"walk", 18, 10},
+		{"walk", 9, 10},
+		{"walk", 9, 3},
+	}):setNewWeapon("rifle")
+	
+	self:createEnemy(1, 6, 13, {
+		{"walk", 6, 20},
+		{"walk", 3, 20},
+		{"walk", 3, 13},
+		{"walk", 6, 13},
+	}):setNewWeapon("rifle")
+	
+	self:createEnemy(1, 15, 13, {
+		{"walk", 18, 13},
+		{"walk", 18, 20},
+		{"walk", 15, 20},
+		{"walk", 15, 13},
+	}):setNewWeapon("shotgun")
+	
+	self:createEnemy(1, 10, 14, {
+		{"walk", 10, 14},
+		{"turn", 30},
+		{"stay", -1}
+	})
+	
+	self:createEnemy(1, 10, 19, {
+		{"walk", 10, 19},
+		{"turn", 330},
+		{"stay", -1}
+	})
+	
+	self:createEnemy(1, 11, 16.5, {
+		{"walk", 11, 16.5},
+		{"turn", 0},
+		{"stay", -1},
+	})
+	
+	self:createEnemy(1, 3, 40, {
+		{"walk", 3, 33},
+		{"walk", 6, 33},
+		{"walk", 6, 40},
+		{"walk", 3, 40},
+	}):setNewWeapon("shotgun")
+	
+	self:createEnemy(1, 4.5, 23, {
+		{"walk", 3, 23},
+		{"walk", 3, 30},
+		{"walk", 16.5, 30},
+		{"stay", 0.25},
+		{"turn", 90},
+		{"stay", 3},
+		{"walk", 3, 30},
+		{"walk", 3, 23},
+		{"walk", 4.5, 23},
+		{"stay", 0.25},
+		{"turn", 270},
+		{"stay", 3},
+	}):setNewWeapon("shotgun")
+	
+	self:createEnemy(1, 18, 30, {
+		{"walk", 18, 23},
+		{"walk", 4.5, 23},
+		{"stay", 0.25},
+		{"turn", 270},
+		{"stay", 3},
+		{"walk", 18, 23},
+		{"walk", 18, 30},
+		{"walk", 16.5, 30},
+		{"stay", 0.25},
+		{"turn", 90},
+		{"stay", 3},
+		{"walk", 18, 30},
+	}):setNewWeapon("shotgun")
+	
+	self:createEnemy(1, 10, 26.5, {
+		{"walk", 10, 26.5},
+		{"turn", 0},
+		{"stay", -1},
+	}):setNewWeapon("rifle")
+	
+	self:createEnemy(1, 11, 26.5, {
+		{"walk", 11, 26.5},
+		{"turn", 180},
+		{"stay", -1},
+	}):setNewWeapon("rifle")
+	
+	self.angryEnemy1 = self:createEnemy(1, 10.5, 34, {
+		{"walk", 10.5, 34},
+		{"turn", 90},
+		{"stay", -1},
+	}):setNewWeapon("pistol")
+	
+	self.angryEnemy2 = self:createEnemy(1, 10.5, 39, {
+		{"walk", 10.5, 39},
+		{"turn", 270},
+		{"stay", -1},
+	}):setNewWeapon("pistol")
+	
+	self:createEnemy(1, 18, 40, {
+		{"walk", 15, 40},
+		{"walk", 15, 33},
+		{"walk", 18, 33},
+		{"walk", 18, 40},
+	}):setNewWeapon("rifle")
+	
+	self:createEnemy(1, 12, 43, {
+		{"walk", 12, 43},
+		{"turn", 110},
+		{"stay", -1},
+	}):setNewWeapon("pistol")
+	
+	self:createEnemy(1, 4, 49, {
+		{"walk", 4, 49},
+		{"turn", 45},
+		{"stay", -1, "unarmed"},
+	}):setNewWeapon("pistol")
+	
+	self.elevatorEnemy = self:createEnemy(1, 2.5, 5, {
+		{"walk", 2.5, 5},
+		{"turn", 180},
+		{"stay", -1},
+	}):setNewWeapon("shotgun"):setFrozen("true")
+	self.elevatorEnemy.rotation = math.pi
+	
+	self:addBlackFog(1, 3, 3, 3)
 	self:addBlackFog(1, 6, 3, 3)
+	
+	self:onOpenDoor(1, function()
+		if self.blackFogs[1] and self.blackFogs[1].alpha == 1 then
+			self:setBlackFogVisible(1, false, 0.25)
+			self.elevatorEnemy:setFrozen(false)
+			self.elevatorEnemy.weapon.cooldown = self.elevatorEnemy.weapon.fireDelay * 0.75
+			self.elevatorEnemy.shootOnceRadius = 30
+		end
+	end)
+	
+	self:excludeFrozenEnemies(true)
 
 	self:setExitArrow(2.5, 5)
 	self:setExitCollider(0.5, 1.5, 3, 1.5)
