@@ -1,5 +1,7 @@
 local hf = require "classes.helpers.helpfunctions"
 
+local settings = require "config.settings"
+
 local TileLayer = {}
 TileLayer.__index = TileLayer
 
@@ -59,28 +61,47 @@ function TileLayer:new(world, tileSheet, mapData, colClass)
     return self
 end
 
-function TileLayer:draw(offsetRow, offsetCol)
+function TileLayer:draw(camera, offsetRow, offsetCol)
+    local zoom = settings.ZOOM
+	
+    local screenW, screenH = canvas:getDimensions()
+    local camX, camY = camera.x - screenW / zoom / 2, camera.y - screenH / zoom / 2
+
     local tileW, tileH = self.tileSheet.tileWidth, self.tileSheet.tileHeight
+
+    local scaledTileW = tileW * zoom
+    local scaledTileH = tileH * zoom
+
+    local offRow = offsetRow or 0
+    local offCol = offsetCol or 0
+	local buffer = 16
 
     for y = 1, self.height do
         for x = 1, self.width do
-            local row, col = self.mapData[y][x][1], self.mapData[y][x][2]
-            if row ~= 0 and col ~= 0 then
-                local cell = self.colliderMap[y] and self.colliderMap[y][x]
-                local skip = false
-                if cell then
-                    for _, c in ipairs(cell) do
-                        if c:isDestroyed() then skip = true; break end
+            local worldX = (x - 1 + offCol) * tileW
+            local worldY = (y - 1 + offRow) * tileH
+
+            if worldX > camX - buffer and worldX < camX + screenW / zoom + buffer and
+               worldY > camY - buffer and worldY < camY + screenH / zoom + buffer then
+
+                local row, col = self.mapData[y][x][1], self.mapData[y][x][2]
+                if row ~= 0 and col ~= 0 then
+                    local cell = self.colliderMap[y] and self.colliderMap[y][x]
+                    local skip = false
+                    if cell then
+                        for _, c in ipairs(cell) do
+                            if c:isDestroyed() then skip = true; break end
+                        end
                     end
-                end
-                if not skip then
-                    local quad = self.tileSheet.tiles[row][col]
-                    love.graphics.draw(
-                        self.tileSheet.image,
-                        quad,
-                        (x - 1 + (offsetCol or 0)) * tileW,
-                        (y - 1 + (offsetRow or 0)) * tileH
-                    )
+                    if not skip then
+                        local quad = self.tileSheet.tiles[row][col]
+                        love.graphics.draw(
+                            self.tileSheet.image,
+                            quad,
+                            worldX,
+                            worldY
+                        )
+                    end
                 end
             end
         end

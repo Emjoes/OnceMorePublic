@@ -1,5 +1,7 @@
 local TileSheet = require "classes.helpers.tilesheet"
 
+local settings = require "config.settings"
+
 local SimpleAnimation = {}
 SimpleAnimation.__index = SimpleAnimation
 
@@ -36,11 +38,22 @@ function SimpleAnimation:update(dt)
     end
 end
 
-function SimpleAnimation:draw(row, col, rotation, scaleX, scaleY)
+function SimpleAnimation:draw(camera, row, col, rotation, scaleX, scaleY)
+	local zoom = settings.ZOOM
+	
+	local screenW, screenH = canvas:getDimensions()
+	local camX, camY = camera.x - screenW / zoom / 2, camera.y - screenH / zoom / 2
+	local buffer = 16
+	
     local x = (col - 1) * self.tileWidth
     local y = (row - 1) * self.tileHeight
-    local quad = self.frames[self.currentFrame]
-    love.graphics.draw(self.sheet.image, quad, x, y, rotation or 0, scaleX or 1, scaleY or 1)
+	
+	if x > camX - buffer and x < camX + screenW / zoom + buffer and
+	   y > camY - buffer and y < camY + screenH / zoom + buffer then
+	   
+		local quad = self.frames[self.currentFrame]
+		love.graphics.draw(self.sheet.image, quad, x, y, rotation or 0, scaleX or 1, scaleY or 1)
+	end
 end
 
 return SimpleAnimation

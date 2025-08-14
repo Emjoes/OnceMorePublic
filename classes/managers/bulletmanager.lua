@@ -60,13 +60,13 @@ function BulletManager:update(camera, dt)
             local shouldDestroy = false
             if closest then
                 local cls = closest.collision_class
-                if cls == "Enemy" and collider.collision_class == "Bullet_Player" then
+                if cls == "Enemy" and (collider.collision_class == "Bullet_Player" or collider.collision_class == "Bullet") then
                     if closest.owner and not closest.owner.frozen then
                         closest.owner:kill(math.atan2(vy, vx))
                     end
                     shouldDestroy = true
 
-                elseif cls == "Player" and collider.collision_class == "Bullet_Enemy" then
+                elseif cls == "Player" and (collider.collision_class == "Bullet_Enemy" or collider.collision_class == "Bullet") then
                     if (settings.GOD_MODE == 0 or settings.GOD_MODE == 2) and closest.owner then
                         closest.owner:kill(math.atan2(vy, vx))
                     end
@@ -105,30 +105,30 @@ end
 
 function BulletManager:draw(camera)
     camera:attach()
+	
+    local zoom = settings.ZOOM
+	
+    local screenW, screenH = canvas:getDimensions()
+    local camX, camY = camera.x - screenW / zoom / 2, camera.y - screenH / zoom / 2
+	local buffer = 16
 
-    local imgW, imgH = self.bulletImage:getWidth(), self.bulletImage:getHeight()
+	for i = #self.bullets, 1, -1 do
+		local collider = self.bullets[i]
+		if not collider:isDestroyed() then
+			local x, y = collider:getPosition()
 
-    for i = #self.bullets, 1, -1 do
-        local collider = self.bullets[i]
-        if not collider:isDestroyed() then
-            local x, y = collider:getPosition()
-            local dx, dy = x - camera.x, y - camera.y
-            local dist = math.sqrt(dx * dx + dy * dy)
-
-			local vx, vy = collider:getLinearVelocity()
-			local angle = math.atan2(vy, vx) + math.pi / 2
-			
-			love.graphics.setColor(1, 1, 1, 1)
-			love.graphics.draw(
-				self.bulletImage,
-				x, y,
-				angle,
-				0.3, 0.6,
-				imgW / 2, imgH / 2
-			)
-			love.graphics.setColor(1, 1, 1, 1)
-        end
-    end
+			if x > camX - buffer and x < camX + screenW / zoom + buffer and
+			   y > camY - buffer and y < camY + screenH / zoom + buffer then
+			   
+				local vx, vy = collider:getLinearVelocity()
+				local angle = math.atan2(vy, vx) + math.pi / 2
+				love.graphics.draw(
+					self.bulletImage, x, y, angle, 0.3, 0.6,
+					self.bulletImage:getWidth() / 2, self.bulletImage:getHeight() / 2
+				)
+			end
+		end
+	end
 
     camera:detach()
 end
@@ -139,7 +139,7 @@ function BulletManager:shoot(world, fromX, fromY, angle, owner, shootAngle, shoo
         local dy = math.sin(bulletAngle - math.pi / 2)
 
         local collider = world:newCircleCollider(fromX, fromY, 1)
-        collider:setCollisionClass("Bullet_" .. owner)
+        collider:setCollisionClass(owner ~= "" and "Bullet_" .. owner or "Bullet")
         collider:setLinearVelocity(dx * speed, dy * speed)
         collider:setType("dynamic")
         collider:setGravityScale(0)

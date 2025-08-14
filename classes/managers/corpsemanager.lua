@@ -79,18 +79,28 @@ end
 function CorpseManager:draw(camera)
 	camera:attach()
 
+	local zoom = settings.ZOOM
+	
+	local screenW, screenH = canvas:getDimensions()
+	local camX, camY = camera.x - screenW / zoom / 2, camera.y - screenH / zoom / 2
+	local buffer = 16
+	
     for _, corpse in ipairs(self.corpses) do
         local x, y = corpse.body:getPosition()
         local angle = corpse.body:getAngle()
 		
-        love.graphics.draw(
-            corpse.image,
-            corpse.quad,
-            x, y,
-            angle,
-            CorpseManager.scale, CorpseManager.scale,
-            CorpseManager.tileSize / 2, CorpseManager.tileSize / 2
-        )
+		if x > camX - buffer and x < camX + screenW / zoom + buffer and
+           y > camY - buffer and y < camY + screenH / zoom + buffer then
+        
+			love.graphics.draw(
+				corpse.image,
+				corpse.quad,
+				x, y,
+				angle,
+				CorpseManager.scale, CorpseManager.scale,
+				CorpseManager.tileSize / 2, CorpseManager.tileSize / 2
+			)
+		end
     end
 	
 	camera:detach()

@@ -123,7 +123,7 @@ function Weapon:checkWall(world, rotation)
 	return hit
 end
 
-function Weapon:tryShoot(camera, world)
+function Weapon:tryShoot(camera, world, frendlyFire)
 	if not self:canShoot(world) then return end
 	
 	self.cooldown = self.fireDelay
@@ -143,7 +143,7 @@ function Weapon:tryShoot(camera, world)
 	
 	am:play("assets/sfx/sounds/weapons/" .. self.name .. ".wav")
 
-	bm:shoot(world, startX, startY, self.owner.rotation, self.owner.name, self.shootAngle, self.shootBullets)
+	bm:shoot(world, startX, startY, self.owner.rotation, frendlyFire and "" or self.owner.name, self.shootAngle, self.shootBullets)
 end
 
 function Weapon:drop(r, c, tw, th)
@@ -210,21 +210,31 @@ function Weapon:drawDropped(camera)
 	local oy = self.wm.weaponSheet.tileHeight / 2
 	local scale = 0.25
 	
-	hf.drawOutlineImage(
-		image, 
-		quad, 
-		self.dropX, self.dropY, 
-		{
-			width = 2,
-			color = { self.wm.dropColor[1], self.wm.dropColor[2], self.wm.dropColor[3], 1 },
-			rotation = self.isThrown and math.rad(self.throwAng) or math.rad(rotation),
-			sx = scale,
-			sy = scale,
-			ox = ox,
-			oy = oy,
-			camera = camera
-		}
-	)
+	local zoom = settings.ZOOM
+		
+	local screenW, screenH = canvas:getDimensions()
+	local camX, camY = camera.x - screenW / zoom / 2, camera.y - screenH / zoom / 2
+	local buffer = 16
+	
+	if self.dropX > camX - buffer and self.dropX < camX + screenW / zoom + buffer and
+	   self.dropY > camY - buffer and self.dropY < camY + screenH / zoom + buffer then
+	
+		hf.drawOutlineImage(
+			image, 
+			quad, 
+			self.dropX, self.dropY, 
+			{
+				width = 2,
+				color = { self.wm.dropColor[1], self.wm.dropColor[2], self.wm.dropColor[3], 1 },
+				rotation = self.isThrown and math.rad(self.throwAng) or math.rad(rotation),
+				sx = scale,
+				sy = scale,
+				ox = ox,
+				oy = oy,
+				camera = camera
+			}
+		)
+	end
 end
 
 function Weapon:throw(angle)

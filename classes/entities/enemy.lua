@@ -422,6 +422,10 @@ function Enemy:update(player, params, state, start, dt)
 			end
 			
 			if self.triggerPos then
+				if not self.wasTriggered then
+					self.wasTriggered = true
+				end
+			
 				if lastTrigger == nil then
 					self.goToTriggerDelay = self.seeSomething and 0 or settings.ENEMY_REACTION_TIME
 				end
@@ -711,15 +715,25 @@ end
 function Enemy:drawBody(camera)
     if self:isAlive() then
 		camera:attach()
+		
+		local zoom = settings.ZOOM
+		
+		local screenW, screenH = canvas:getDimensions()
+		local camX, camY = camera.x - screenW / zoom / 2, camera.y - screenH / zoom / 2
+		local buffer = 16
+		
+		if self.x > camX - buffer and self.x < camX + screenW / zoom + buffer and
+           self.y > camY - buffer and self.y < camY + screenH / zoom + buffer then
 
-		love.graphics.draw(
-			self.bodySheet.image,
-			self.bodySheet.tiles[self.bodyPos[1]][self.bodyPos[2]],
-			self.x, self.y,
-			self.rotation,
-			self.scale, self.scale,
-			self.width / 2, self.height / 2
-		)
+			love.graphics.draw(
+				self.bodySheet.image,
+				self.bodySheet.tiles[self.bodyPos[1]][self.bodyPos[2]],
+				self.x, self.y,
+				self.rotation,
+				self.scale, self.scale,
+				self.width / 2, self.height / 2
+			)
+		end
 
 		camera:detach()
 	end
@@ -730,14 +744,24 @@ function Enemy:drawLegs(camera)
     if self:isAlive() then
 		camera:attach()
 
-		love.graphics.draw(
-			self.legsAnimation.sheet.image,
-			self.legsAnimation.frames[self.legsAnimation.currentFrame],
-			self.x, self.y,
-			self.legsRotation,
-			self.scale, self.scale,
-			self.width / 2, self.height / 2
-		)
+		local zoom = settings.ZOOM
+		
+		local screenW, screenH = canvas:getDimensions()
+		local camX, camY = camera.x - screenW / zoom / 2, camera.y - screenH / zoom / 2
+		local buffer = 16
+		
+		if self.x > camX - buffer and self.x < camX + screenW / zoom + buffer and
+           self.y > camY - buffer and self.y < camY + screenH / zoom + buffer then
+			   
+			love.graphics.draw(
+				self.legsAnimation.sheet.image,
+				self.legsAnimation.frames[self.legsAnimation.currentFrame],
+				self.x, self.y,
+				self.legsRotation,
+				self.scale, self.scale,
+				self.width / 2, self.height / 2
+			)
+		end
 
 		camera:detach()
 	end
@@ -913,6 +937,11 @@ function Enemy:tryShoot(player, camera, world)
 			self:setWeapon(nil)
 		end
 	end
+end
+
+-- Shoots without any checks
+function Enemy:shoot(camera, world, frendlyFire)
+	self.weapon:tryShoot(camera, world, frendlyFire)
 end
 
 -- Kill enemy

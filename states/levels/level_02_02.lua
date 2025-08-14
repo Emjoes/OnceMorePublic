@@ -20,7 +20,6 @@ function level:script()
 	self:createLayout()
 	
 	player = self:createPlayer(18.5, 45)
-	self:setLastWeaponToPlayer()
 	
 	self:closeDoor(2)
 	
@@ -114,13 +113,13 @@ function level:script()
 	
 	self.angryEnemy1 = self:createEnemy(1, 10.5, 34, {
 		{"walk", 10.5, 34},
-		{"turn", 90},
+		{"turn", 87},
 		{"stay", -1},
 	}):setNewWeapon("pistol")
 	
 	self.angryEnemy2 = self:createEnemy(1, 10.5, 39, {
 		{"walk", 10.5, 39},
-		{"turn", 270},
+		{"turn", 267},
 		{"stay", -1},
 	}):setNewWeapon("pistol")
 	
@@ -166,6 +165,16 @@ function level:script()
 
 	self:setExitArrow(2.5, 5)
 	self:setExitCollider(0.5, 1.5, 3, 1.5)
+	
+	self:setGlobalTimer(function(wait)
+		wait(30)
+		if self.angryEnemy1 and self.angryEnemy1:isAlive() and not self.angryEnemy1.wasTriggered
+				and self.angryEnemy2 and self.angryEnemy2:isAlive() and not self.angryEnemy2.wasTriggered then
+			
+			self.angryEnemy1:shoot(self.params.camera, self.params.world, true)
+			self.angryEnemy2:shoot(self.params.camera, self.params.world, true)
+		end
+	end)
 end
 
 function level:enter(old_state, params)

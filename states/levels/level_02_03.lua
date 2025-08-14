@@ -8,6 +8,11 @@ local options = require "config.options"
 
 local level = GameManager:new("level")
 
+local p = {
+	START = 1,
+	AFTER_FIRST_SCENE = 2,
+}
+
 function level:load()
 	self:setNextState("scene_02_01")
 	self:setMusicContinue(false)
@@ -20,12 +25,43 @@ function level:script()
 
 	self:createLayout()
 	
-	player = self:createPlayer(2.5, 5)
-	player.rotation = math.pi
-	self:setLastWeaponToPlayer()
+	self:createPlayer(2.5, 5).rotation = math.pi
+
+	if self:getProgress() == p.START and options.game.skipSeen ~= 2 
+			or self:getProgress() == p.AFTER_FIRST_SCENE and options.game.skipSeen == 0 then
+			
+		self:setState("scene")
+		self:lockCamera(2.5, 5)
+		
+		self:setWeaponToPlayer()
+	
+		self:addBlackFog(1, 3, 3, 3)
+	else
+		self:setState("level")
+	end
+	
+	self.enemy1 = self:createEnemy(1, 9.5, 46.5, {
+		{"walk", 10.5, 19.5},
+		{"turn", 270},
+		{"stay", -1},
+	}):setNewWeapon("shotgun")
+	self.enemy1.rotation = math.pi / 2 + math.pi / 6
+	
+	self.enemy2 = self:createEnemy(1, 11.5, 46.5, {
+		{"walk", 10.5, 33.5},
+		{"turn", 270},
+		{"stay", -1},
+	}):setNewWeapon("shotgun")
+	self.enemy2.rotation = math.pi / 2 - math.pi / 6
 
 	self:setExitArrow(2.5, 8)
 	self:setExitCollider(0.5, 4.5, 3, 1.5)
+	
+	if self:getProgress() == p.START and options.game.skipSeen ~= 2 
+			or self:getProgress() == p.AFTER_FIRST_SCENE and options.game.skipSeen == 0 then
+			
+		self:setGlobalTimer(function(wait) self:loadScene1(wait) end)
+	end
 end
 
 function level:enter(old_state, params)
@@ -58,6 +94,71 @@ end
 
 function level:leave()
 	self:defaultLeave()
+end
+
+function level:loadScene1(wait)
+	self:attachLines(0)
+	
+	self.boss = self:createEnemy(2, 10.5, 49)
+	self.boss.rotation = math.pi * 3 / 2
+	
+	self:lockCamera(10, 48.5)
+	
+	self:goProgress()
+	
+	wait(1.5)
+	
+	self:createText("level_02_03_01", wait)
+	
+	wait(0.5)
+	
+	self.enemy1:manualMove(6.5, 45.5, "run")
+	
+	wait(0.25)
+	
+	self.enemy2:manualMove(14.5, 45.5, "run")
+	
+	wait(function() return self.enemy1.manualTarget == nil end)
+	
+	self.enemy1:manualMove(6.5, 36, "run")
+	
+	wait(function() return self.enemy2.manualTarget == nil end)
+	
+	self.enemy2:manualMove(14.5, 36, "run", nil, wait)
+	
+	wait(0.5)
+	
+	self.boss.rotation = math.pi / 2
+	
+	wait(0.25)
+	
+	self:createText("level_02_03_02", wait)
+	
+	wait(0.5)
+	
+	self:fadeCamera("in", 0.2, wait, true)
+	wait(0.1)
+	
+	self:lockCamera(self.player.x, self.player.y, 0, true)
+	
+	self.enemy1:setPosition(10.5, 19.5)
+	self.enemy2:setPosition(10.5, 33.5)
+	
+	wait(0.1)
+	self:fadeCamera("out", 0.2, wait, true)
+	
+	wait(0.75)
+	
+	self:setBlackFogVisible(1, false, 0.25, wait)
+	
+	wait(0.5)
+	
+	self.player.isAiming = false
+	self.boss:remove()
+	self:setState("level")
+	self:detachLines(0.5)
+		
+	self:goProgress()
 end
 
 function level:createLayout()

@@ -48,23 +48,33 @@ end
 
 function Glass:draw(camera)
     camera:attach()
-
-    local quad = self.quadIntact
+	
+	local zoom = settings.ZOOM
+		
+	local screenW, screenH = canvas:getDimensions()
+	local camX, camY = camera.x - screenW / zoom / 2, camera.y - screenH / zoom / 2
+	local buffer = 16
+	   
     local x, y = self.collider:getPosition()
 	
-	if self.broken then
-		quad = self.quadBroken
-	end
-	
-	if quad then
-		love.graphics.draw(
-			self.image,
-			quad,
-			x - self.bounds.x, y - self.bounds.y,
-			0,
-			1, 1,
-			self.width / 2, self.height / 2
-		)
+	if x > camX - buffer and x < camX + screenW / zoom + buffer and
+	   y > camY - buffer and y < camY + screenH / zoom + buffer then
+	   
+		local quad = self.quadIntact
+		if self.broken then
+			quad = self.quadBroken
+		end
+		
+		if quad then
+			love.graphics.draw(
+				self.image,
+				quad,
+				x - self.bounds.x, y - self.bounds.y,
+				0,
+				1, 1,
+				self.width / 2, self.height / 2
+			)
+		end
 	end
 
     camera:detach()

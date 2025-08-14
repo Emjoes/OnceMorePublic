@@ -80,6 +80,7 @@ function love.load()
     world:setQueryDebugDrawing(true)
 	
 	world:addCollisionClass("Exit")
+	world:addCollisionClass("Bullet")
 	world:addCollisionClass("Bullet_Player")
 	world:addCollisionClass("Bullet_Enemy")
 	world:addCollisionClass("InvWall")
@@ -244,6 +245,7 @@ function love.load()
 end
 
 function love.update(dt)
+	collectgarbage("step", 3)
 	Timer.update(dt)
 end
 

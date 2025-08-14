@@ -26,7 +26,6 @@ function level:script()
 	self:closeDoor(12)
 	
 	self:createPlayer(12.5, 10.5)
-	self:setLastWeaponToPlayer()
 	self:setMouse(9, 10)
 	
 	self:createEnemy(1, 2.5, 9.5, {

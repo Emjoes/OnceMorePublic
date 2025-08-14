@@ -14,7 +14,7 @@ local defaultSettings = {
     },
     video = {
         shake    = 1,         -- Enable or disable screen shake effect
-        fps      = 60,        -- Target frames per second
+        fps      = 240,        -- Target frames per second
     },
     audio = {
         master   = 0.5,       -- Master volume (0.0 - 1.0)

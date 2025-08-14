@@ -111,12 +111,8 @@ function GameManager:defaultEnter(old_state, params)
 			
 			self:script()
 			
-			if self.state == "level" and self.player and not self.startName then
-				if settings.GOD_MODE >= 2 then
-					self.player:setNewWeapon("minigun")
-				elseif self.wasStartName and not self.player.weapon and sm:get("level") > settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][2] then
-					self.player:setNewWeapon(settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][1])
-				end
+			if self.state == "level" and not self.startName then
+				self:setWeaponToPlayer()
 			end
 			
 			if not self.offStartMusic then
@@ -128,12 +124,8 @@ function GameManager:defaultEnter(old_state, params)
 
 	self:script()
 			
-	if self.state == "level" and self.player and not self.startName then
-		if settings.GOD_MODE >= 2 then
-			self.player:setNewWeapon("minigun")
-		elseif self.wasStartName and not self.player.weapon and sm:get("level") > settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][2] then
-			self.player:setNewWeapon(settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][1])
-		end
+	if self.state == "level" and not self.startName then
+		self:setWeaponToPlayer()
 	end
 	
 	if not self.offStartMusic then
@@ -806,35 +798,11 @@ function GameManager:setDayTime(day)
 end
 
 function GameManager:addToLayer(layer, map, class)
-    if class == "Wall" then
-        self:buildPathMap(map)
-    end
-
-    local tileLayer = TileLayer:new(self.params.world, self.tileset, map, class)
-    table.insert(layer, tileLayer)
-
-    local targetCanvas
-    if layer == self.downLayers then
-        if not self.downCanvas then
-            self.downCanvas = love.graphics.newCanvas(tileLayer.width * tileLayer.tileSheet.tileWidth,
-                                                      tileLayer.height * tileLayer.tileSheet.tileHeight)
-        end
-        targetCanvas = self.downCanvas
-    elseif layer == self.upLayers then
-        if not self.upCanvas then
-            self.upCanvas = love.graphics.newCanvas(tileLayer.width * tileLayer.tileSheet.tileWidth,
-                                                    tileLayer.height * tileLayer.tileSheet.tileHeight)
-        end
-        targetCanvas = self.upCanvas
-    end
-
-    if targetCanvas then
-        love.graphics.push("all")
-        love.graphics.setCanvas({targetCanvas, stencil = false})
-        tileLayer:draw(0, 0)
-        love.graphics.pop()
-        love.graphics.setCanvas()
-    end
+	if class == "Wall" then
+		self:buildPathMap(map)
+	end
+	
+	table.insert(layer, TileLayer:new(self.params.world, self.tileset, map, class))
 end
 
 function GameManager:createPlayer(r, c)
@@ -929,8 +897,27 @@ function GameManager:fadeCamera(toColor, duration, wait, realCamera)
     end
 end
 
+function GameManager:setWeaponToPlayer()
+	if self.player then
+		if settings.GOD_MODE >= 2 then
+			self.player:setNewWeapon("minigun")
+		elseif not self.player.weapon and self.wasStartName and sm:get("level") > settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][2] then
+			self.player:setNewWeapon(settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][1])
+		elseif not self.player.weapon and self.params.lastWeapon then
+			self:setLastWeaponToPlayer()
+		elseif not self.player.weapon then
+			self.player:setNewWeapon("pistol")
+			self.player.weapon.ammo = 1
+		end
+	end
+end
+
 function GameManager:setLastWeaponToPlayer()
 	if self.params.lastWeapon then
+		if self.params.lastWeapon.ammo == 0 then
+			self.params.lastWeapon.ammo = 1
+		end
+		
 		local weapon = wm:createWeapon(self.params.lastWeapon.name, self.player)
 		weapon.ammo = self.params.lastWeapon.ammo
 		self.player:setWeapon(weapon)
@@ -1011,31 +998,23 @@ function GameManager:createGlass(pos1, pos2, r, c)
 end
 
 function GameManager:drawDown(camera)
-    if self.downCanvas and self.tileset then
-		camera:attach()
-		
-        love.graphics.draw(
-			self.downCanvas, 
-			(self.tileOffsetCol or 0) * self.tileset.tileWidth,
-			(self.tileOffsetRow or 0) * self.tileset.tileHeight
-		)
-			
-		camera:detach()
+	camera:attach()
+	
+    for _, layer in ipairs(self.downLayers) do
+        layer:draw(self.params.camera, self.tileOffsetRow or 0, self.tileOffsetCol or 0)
     end
+	
+	camera:detach()
 end
 
 function GameManager:drawUp(camera)
-    if self.upCanvas then
-		camera:attach()
-		
-        love.graphics.draw(
-			self.upCanvas, 
-			(self.tileOffsetCol or 0) * self.tileset.tileWidth,
-			(self.tileOffsetRow or 0) * self.tileset.tileHeight
-		)
-		
-		camera:detach()
+	camera:attach()
+	
+    for _, layer in ipairs(self.upLayers) do
+        layer:draw(self.params.camera, self.tileOffsetRow or 0, self.tileOffsetCol or 0)
     end
+	
+	camera:detach()
 end
 
 function GameManager:drawEnemiesLegs(camera)
@@ -1073,7 +1052,7 @@ function GameManager:drawExit(camera)
 		camera:attach()
 		
 		if self.exitPos then
-			self.exitArrow:draw(self.exitPos[1], self.exitPos[2])
+			self.exitArrow:draw(self.params.camera, self.exitPos[1], self.exitPos[2])
 		end
 		
 		camera:detach()
