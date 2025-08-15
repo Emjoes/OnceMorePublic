@@ -133,7 +133,7 @@ function BulletManager:draw(camera)
     camera:detach()
 end
 
-function BulletManager:shoot(world, fromX, fromY, angle, owner, shootAngle, shootBullets)
+function BulletManager:shoot(world, fromX, fromY, angle, owner, weapon, shootAngle, shootBullets)
     local function createBullet(bulletAngle, speed)
         local dx = math.cos(bulletAngle - math.pi / 2)
         local dy = math.sin(bulletAngle - math.pi / 2)
@@ -145,6 +145,8 @@ function BulletManager:shoot(world, fromX, fromY, angle, owner, shootAngle, shoo
         collider:setGravityScale(0)
         collider:setSensor(true)
         collider:setBullet(true)
+		
+		collider.weapon = weapon
 
         table.insert(self.bullets, collider)
     end

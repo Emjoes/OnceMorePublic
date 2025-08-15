@@ -129,7 +129,7 @@ function Player:drawBody(camera)
 			self.x + (self.mx or 0), self.y + (self.my or 0),
 			self.rotation,
 			self.scale, self.scale,
-			self.width / 2, self.height / 2
+			self.width / 2 - (self.bodyPos[3] or 0), self.height / 2 - (self.bodyPos[4] or 0)
 		)
 
 		camera:detach()

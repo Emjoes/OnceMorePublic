@@ -53,6 +53,8 @@ function level:script()
 		{"stay", -1},
 	}):setNewWeapon("shotgun")
 	self.enemy2.rotation = math.pi / 2 - math.pi / 6
+	
+	self.boss = self:createEnemy(2, 10.5, 49, {"stay", -1})
 
 	self:setExitArrow(2.5, 8)
 	self:setExitCollider(0.5, 4.5, 3, 1.5)
@@ -61,6 +63,11 @@ function level:script()
 			or self:getProgress() == p.AFTER_FIRST_SCENE and options.game.skipSeen == 0 then
 			
 		self:setGlobalTimer(function(wait) self:loadScene1(wait) end)
+	else
+		self.enemy1:setPosition(10.5, 19.5)
+		self.enemy2:setPosition(10.5, 33.5)
+		
+		self.boss:setPosition(1000, 1000)
 	end
 end
 
@@ -81,6 +88,15 @@ function level:mousepressed(x, y, button)
 end
 
 function level:keypressed(key)
+	if not self.isStartFading and key == options.controls.skip 
+			and (self:getProgress() == p.START and options.game.skipSeen ~= 2 
+			or self:getProgress() == p.AFTER_FIRST_SCENE and options.game.skipSeen == 0) then
+		
+		self:goProgress()
+	
+		self:setGlobalTimer(function(wait) self:skipScene1(wait) end)
+	end
+	
 	self:defaultKeypressed(key)
 end
 
@@ -93,18 +109,17 @@ function level:keyreleased(key)
 end
 
 function level:leave()
+	self:setProgress(math.min(self:getProgress(), 2))
+	
 	self:defaultLeave()
 end
 
 function level:loadScene1(wait)
 	self:attachLines(0)
 	
-	self.boss = self:createEnemy(2, 10.5, 49)
 	self.boss.rotation = math.pi * 3 / 2
 	
 	self:lockCamera(10, 48.5)
-	
-	self:goProgress()
 	
 	wait(1.5)
 	
@@ -154,11 +169,32 @@ function level:loadScene1(wait)
 	wait(0.5)
 	
 	self.player.isAiming = false
-	self.boss:remove()
+	self.boss:setPosition(1000, 1000)
 	self:setState("level")
 	self:detachLines(0.5)
 		
 	self:goProgress()
+end
+
+function level:skipScene1(wait)
+	self:skipSceneStart(wait)
+	
+	self.player.isAiming = false
+	self:setState("level")
+	
+	self.enemy1.manualTarget = nil
+	self.enemy2.manualTarget = nil
+	
+	self.enemy1:setPosition(10.5, 19.5)
+	self.enemy2:setPosition(10.5, 33.5)
+	
+	self:setBlackFogVisible(1, false, 0)
+	
+	self.boss:setPosition(1000, 1000)
+	
+	self:detachLines(0)
+	
+	self:skipSceneEnd(wait)
 end
 
 function level:createLayout()

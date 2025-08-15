@@ -290,13 +290,13 @@ function level:loadScene1(wait)
 	enemy1:manualMove(4.5, 10, "run")
 	enemy1:manualTrigger(4.5, 4.5, "Player", false)
 	
-	self:goProgress()
-	
 	self.player.isAiming = false
 	self:setState("level")
 	self:switchMusic("levels/level_01_01_01")
 	self:setMouse(4, 9)
 	self:detachLines(0.5)
+	
+	self:goProgress()
 end
 
 function level:skipScene1(wait)

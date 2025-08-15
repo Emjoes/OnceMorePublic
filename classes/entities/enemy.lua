@@ -251,7 +251,8 @@ function Enemy:checkHearingBullet()
 		if (self.triggerType ~= "Player" or self.triggerReachedTime ~= nil) 
 		        and self.lastHeardBullet ~= col 
 		        and self:existsPath({ x = cx, y = cy })
-		        and (not self:hasObstacle(x, y, tx, ty) or math.random(100) < settings.ENEMY_HEAR_CHANCE) then
+		        and (not self:hasObstacle(x, y, tx, ty) or math.random(100) < settings.ENEMY_HEAR_CHANCE)
+				and col.weapon and not col.weapon.silent then
 			
 			self.triggerPos = { x = cx, y = cy }
 			self.triggerType = "Bullet_Player"
@@ -322,7 +323,11 @@ function Enemy:checkVision()
 			if col.collision_class == "Player" then
 				closestPlayer = { x = tx, y = ty }
 				break
-			elseif col.collision_class == "Bullet_Player" and not closestPlayer and col ~= self.lastHeardBullet then
+			elseif col.collision_class == "Bullet_Player" 
+					and not closestPlayer 
+					and col ~= self.lastHeardBullet 
+					and col.weapon and not col.weapon.silent then
+					
 				closestBullet = { x = tx, y = ty, col = col }
 			end
 		end
@@ -731,7 +736,7 @@ function Enemy:drawBody(camera)
 				self.x, self.y,
 				self.rotation,
 				self.scale, self.scale,
-				self.width / 2, self.height / 2
+				self.width / 2 - (self.bodyPos[3] or 0), self.height / 2 - (self.bodyPos[4] or 0)
 			)
 		end
 

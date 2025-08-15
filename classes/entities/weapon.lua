@@ -143,7 +143,7 @@ function Weapon:tryShoot(camera, world, frendlyFire)
 	
 	am:play("assets/sfx/sounds/weapons/" .. self.name .. ".wav")
 
-	bm:shoot(world, startX, startY, self.owner.rotation, frendlyFire and "" or self.owner.name, self.shootAngle, self.shootBullets)
+	bm:shoot(world, startX, startY, self.owner.rotation, frendlyFire and "" or self.owner.name, self, self.shootAngle, self.shootBullets)
 end
 
 function Weapon:drop(r, c, tw, th)
@@ -177,6 +177,8 @@ function Weapon:pick(owner, noSound)
 
 	self.dropX = nil
 	self.dropY = nil
+	
+	self.cooldown = 0
 	
 	self.offsetX = (self.wm.weaponShifts[owner.number][self.name] or self.wm.weaponShifts[owner.number].pistol)[1]
 	self.offsetY = (self.wm.weaponShifts[owner.number][self.name] or self.wm.weaponShifts[owner.number].pistol)[2]

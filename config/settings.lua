@@ -1,11 +1,11 @@
 return {
 	NAME = "Once More",                       -- game name
-	VERSION = "0.0.1.26",                     -- game version
+	VERSION = "0.0.1.27",                     -- game version
 	
 	DEBUG = 0,                                -- 0 - standard game
 	                                          -- 1 - features for debug can be turned on
 	
-	GOD_MODE = 3,                             -- 0 - standard game
+	GOD_MODE = 1,                             -- 0 - standard game
 	                                          -- 1 - player can't be killed
 											  -- 2 - player gets minigun
 											  -- 3 - player can't be killed & gets minigun
@@ -73,18 +73,19 @@ return {
 	TEXT_LINE_SPACING = 8,
 	
 	BODY_POSES = {
-		unarmed = { 1, 1 },
-		pistol  = { 1, 2 },
-		bike    = { 1, 3 },
-		rifle   = { 1, 4 },
-		minigun = { 1, 4 },
-		knife   = { 1, 5 },
-		corpse  = { 2, 1 },
-		shotgun = { 1, 4 },
+		unarmed       = { 1, 1 },
+		pistol        = { 1, 2 },
+		bike          = { 1, 3 },
+		rifle         = { 1, 4 },
+		minigun       = { 1, 4 },
+		knife         = { 1, 5 },
+		corpse        = { 2, 1 },
+		shotgun       = { 2, 2 },
+		pistol_silent = { 2, 3, 0, -16 },
 	},
 	
 	LEVEL_WEAPONS = {
-		{ "pistol",  1 },
+		{ "pistol_silent",  1 },
 		{ "rifle",   1 },
 		{ "shotgun", 2 },
 	},

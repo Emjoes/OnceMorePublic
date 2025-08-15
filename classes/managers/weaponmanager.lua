@@ -11,6 +11,7 @@ local WeaponManager = {
         minigun = { 0.025, true, 999 },
 		knife = { 0, false, -1 },
         shotgun = { 0.8, false, 6, 30, 8 },
+        pistol_silent = { 0.4, false, 8 },
     },
 
     weaponShifts = {
@@ -19,21 +20,24 @@ local WeaponManager = {
 			rifle = { -1.4, -18 },
 			minigun = { -1.4, -18 },
 			knife = { 0, 0 },
-			shotgun = { -1.4, -18 },
+			shotgun = { -1.4, -15 },
+            pistol_silent = { -2, -27 },
         },
         enemy_01 = {
             pistol = { 2, -23 },
 			rifle = { 1.4, -18 },
 			minigun = { 1.4, -18 },
 			knife = { 0, 0 },
-			shotgun = { 1.4, -18 },
+			shotgun = { 1.4, -15 },
+            pistol_silent = { 2, -28 },
         },
         enemy_02 = {
             pistol = { 2, -23 },
 			rifle = { 1.4, -18 },
 			minigun = { 1.4, -18 },
 			knife = { 0, 0 },
-			shotgun = { 1.4, -18 },
+			shotgun = { 1.4, -15 },
+            pistol_silent = { 2, -28 },
         },
     },
 	
@@ -43,6 +47,7 @@ local WeaponManager = {
 		minigun = { 1, 2 },
 		knife = { 1, 3, 45 },
 		shotgun = { 1, 4 },
+		pistol_silent = { 1, 5 },
 	},
 	
 	droppedWeapons = {},
@@ -62,6 +67,8 @@ function WeaponManager:createWeapon(name, owner)
 		weapon.shootAngle = preset[4]
 		weapon.shootBullets = preset[5]
 	end
+	
+	weapon.silent = name:lower():find("silent") ~= nil
 	
 	return weapon
 end
