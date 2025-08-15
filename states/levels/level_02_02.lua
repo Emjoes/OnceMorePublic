@@ -1,6 +1,7 @@
 local Timer = require "libraries.hump.timer"
 
 local GameManager = require "classes.managers.gamemanager"
+local tm = require "classes.managers.textmanager"
 local wm = require "classes.managers.weaponmanager"
 
 local settings = require "config.settings"
@@ -166,15 +167,7 @@ function level:script()
 	self:setExitArrow(2.5, 5)
 	self:setExitCollider(0.5, 1.5, 3, 1.5)
 	
-	self:setGlobalTimer(function(wait)
-		wait(30)
-		if self.angryEnemy1 and self.angryEnemy1:isAlive() and not self.angryEnemy1.wasTriggered
-				and self.angryEnemy2 and self.angryEnemy2:isAlive() and not self.angryEnemy2.wasTriggered then
-			
-			self.angryEnemy1:shoot(self.params.camera, self.params.world, true)
-			self.angryEnemy2:shoot(self.params.camera, self.params.world, true)
-		end
-	end)
+	self:createDialog("level_02_02_01")
 end
 
 function level:enter(old_state, params)
@@ -182,6 +175,32 @@ function level:enter(old_state, params)
 end
 
 function level:update(dt)
+	if tm.dialogActive 
+			and (self.angryEnemy1 and self.angryEnemy1:isAlive() and self.angryEnemy1.wasTriggered
+			or self.angryEnemy2 and self.angryEnemy2:isAlive() and self.angryEnemy2.wasTriggered) then
+			
+		tm.clearDialog()
+	end
+	
+	if tm.dialogActive and tm.dialogIndex == #tm.dialogs and tm.dialogVisibleLength >= tm.dialogCurrentLength
+			and self.angryEnemy1 and self.angryEnemy1:isAlive() and not self.angryEnemy1.wasTriggered
+			and self.angryEnemy2 and self.angryEnemy2:isAlive() and not self.angryEnemy2.wasTriggered then
+		
+		tm.clearDialog()
+		self:setGlobalTimer(function(wait)
+			self.angryEnemy1:setFrozen(true)
+			self.angryEnemy2:setFrozen(true)
+			wait(0.25)
+			self:playSound("weapons/pistol")
+			wait(0.1)
+			self:playSound("weapons/pistol")
+			wait(0.1)
+			self.angryEnemy1:kill(math.pi)
+			wait(0.1)
+			self.angryEnemy2:kill(0)
+		end)
+	end
+	
 	self:defaultUpdate(dt)
 end
 

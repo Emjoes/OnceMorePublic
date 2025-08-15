@@ -1,5 +1,6 @@
 local utf8 = require "utf8"
 local json = require "libraries.dkjson"
+local hf = require "classes.helpers.helpfunctions"
 
 local settings = require "config.settings"
 local options = require "config.options"
@@ -26,8 +27,24 @@ TextManager.lastCameraIndex = -1
 TextManager.buttonSkipped = false
 TextManager.characters = {}
 
+TextManager.dialogs = nil
+TextManager.dialogIndex = 1
+TextManager.dialogActive = false
+TextManager.dialogVisibleLength = 0
+TextManager.dialogTimer = 0
+TextManager.dialogTimerSpeed = 0.5
+TextManager.dialogSpeedUp = false
+TextManager.dialogCurrentText = nil
+TextManager.dialogCurrentLength = 0
+TextManager.dialogCurrentPos = nil
+TextManager.dialogHoldTime = 2
+TextManager.dialogPauseTime = 1
+TextManager._dialogState = "idle"
+TextManager._dialogHoldTimer = 0
+TextManager._dialogPauseTimer = 0
+
 function TextManager.load(sceneName, gamemanager)
-	local lang = options.game.language
+    local lang = options.game.language
 
     local data = love.filesystem.read("config/dialogs.json")
     local parsed = json.decode(data)
@@ -48,141 +65,310 @@ function TextManager.load(sceneName, gamemanager)
     TextManager.speedUp = false
     TextManager.active = true
     TextManager.lastCameraIndex = -1
-	TextManager.buttonSkipped = false
+    TextManager.buttonSkipped = false
 end
 
-function TextManager.update(dt)
-    if not TextManager.active or not TextManager.currentText then return end
+function TextManager.loadDialog(sceneName, gamemanager)
+    local lang = options.game.language
 
-    local current = TextManager.texts[TextManager.currentIndex]
-    if current and current.camera and TextManager.lastCameraIndex ~= TextManager.currentIndex then
-        local r, c, t = current.camera[1], current.camera[2], current.camera[3]
-        if TextManager.gamemanager and TextManager.gamemanager.lockCamera and settings.TEXT_MOVE_CAMERA == 1 then
-            TextManager.gamemanager:lockCamera(r, c, t or 0.25)
-            TextManager.lastCameraIndex = TextManager.currentIndex
+    local data = love.filesystem.read("config/dialogs.json")
+    local parsed = json.decode(data)
+
+    TextManager.characters = parsed[lang].meta.characters or parsed["english"].meta.characters
+    local entries = nil
+    if parsed[lang] and parsed[lang][sceneName] then
+        entries = parsed[lang][sceneName]
+    else
+        entries = parsed["english"][sceneName]
+    end
+
+    TextManager.dialogs = {}
+    if entries then
+        for _, e in ipairs(entries) do
+            if e and e.text and e.pos then
+                table.insert(TextManager.dialogs, e)
+            end
         end
     end
 
-    local delay = TextManager.speedUp and TextManager.fastTypingDelay or TextManager.typingDelay
-    TextManager.timer = TextManager.timer + dt
+    TextManager.gamemanager = gamemanager
+    TextManager.dialogIndex = 1
+    TextManager.dialogActive = (#TextManager.dialogs > 0)
+    TextManager.dialogVisibleLength = 0
+    TextManager.dialogTimer = 0
+    TextManager.dialogSpeedUp = false
+    TextManager.dialogCurrentText = nil
+    TextManager.dialogCurrentLength = 0
+    TextManager.dialogCurrentPos = nil
+    TextManager._dialogState = "idle"
+    TextManager._dialogHoldTimer = 0
+    TextManager._dialogPauseTimer = 0
+	
+    if TextManager.dialogActive then
+        TextManager:_loadDialogEntry(TextManager.dialogIndex)
+    end
+end
 
-    while TextManager.timer >= delay do
-        TextManager.timer = TextManager.timer - delay
-        TextManager.visibleLength = TextManager.visibleLength + 1
-        if TextManager.visibleLength >= TextManager.currentTextLength then
-            TextManager.visibleLength = TextManager.currentTextLength
-            break
+function TextManager:_loadDialogEntry(index)
+    local entry = TextManager.dialogs[index]
+    if not entry then
+        TextManager.dialogActive = false
+        return
+    end
+
+    TextManager.dialogCurrentText = tostring(entry.text or "")
+    TextManager.dialogCurrentLength = utf8.len(TextManager.dialogCurrentText)
+    TextManager.dialogVisibleLength = 0
+    TextManager.dialogTimer = 0
+    TextManager.dialogSpeedUp = false
+
+    TextManager.dialogCurrentPos = entry.pos
+
+    TextManager._dialogState = "revealing"
+    TextManager._dialogHoldTimer = 0
+    TextManager._dialogPauseTimer = 0
+end
+
+function TextManager.update(dt)
+    if TextManager.active and TextManager.currentText then
+        local current = TextManager.texts[TextManager.currentIndex]
+        if current and current.camera and TextManager.lastCameraIndex ~= TextManager.currentIndex then
+            local r, c, t = current.camera[1], current.camera[2], current.camera[3]
+            if TextManager.gamemanager and TextManager.gamemanager.lockCamera and settings.TEXT_MOVE_CAMERA == 1 then
+                TextManager.gamemanager:lockCamera(r, c, t or 0.25)
+                TextManager.lastCameraIndex = TextManager.currentIndex
+            end
+        end
+
+        local delay = TextManager.speedUp and TextManager.fastTypingDelay or TextManager.typingDelay
+        TextManager.timer = TextManager.timer + dt
+
+        while TextManager.timer >= delay do
+            TextManager.timer = TextManager.timer - delay
+            TextManager.visibleLength = TextManager.visibleLength + 1
+            if TextManager.visibleLength >= TextManager.currentTextLength then
+                TextManager.visibleLength = TextManager.currentTextLength
+                break
+            end
+        end
+    end
+	
+    if TextManager.dialogActive and TextManager.dialogCurrentText then
+        local delay = TextManager.dialogSpeedUp and TextManager.fastTypingDelay or TextManager.typingDelay
+        if TextManager._dialogState == "revealing" then
+            TextManager.dialogTimer = TextManager.dialogTimer + dt * TextManager.dialogTimerSpeed
+            while TextManager.dialogTimer >= delay do
+                TextManager.dialogTimer = TextManager.dialogTimer - delay
+                TextManager.dialogVisibleLength = TextManager.dialogVisibleLength + 1
+                if TextManager.dialogVisibleLength >= TextManager.dialogCurrentLength then
+                    TextManager.dialogVisibleLength = TextManager.dialogCurrentLength
+                    TextManager._dialogState = "holding"
+                    TextManager._dialogHoldTimer = 0
+                    break
+                end
+            end
+        elseif TextManager._dialogState == "holding" then
+            TextManager._dialogHoldTimer = TextManager._dialogHoldTimer + dt
+            if TextManager._dialogHoldTimer >= TextManager.dialogHoldTime then
+                TextManager._dialogState = "pausing"
+                TextManager._dialogPauseTimer = 0
+                TextManager.dialogVisibleLength = 0
+            end
+        elseif TextManager._dialogState == "pausing" then
+            TextManager._dialogPauseTimer = TextManager._dialogPauseTimer + dt
+            if TextManager._dialogPauseTimer >= TextManager.dialogPauseTime then
+                TextManager.dialogIndex = TextManager.dialogIndex + 1
+                if TextManager.dialogs[TextManager.dialogIndex] then
+                    TextManager:_loadDialogEntry(TextManager.dialogIndex)
+                else
+                    TextManager.dialogActive = false
+                    TextManager.dialogCurrentText = nil
+                    TextManager.dialogCurrentLength = 0
+                    TextManager.dialogCurrentPos = nil
+                    TextManager._dialogState = "idle"
+                end
+            end
         end
     end
 end
 
 function TextManager.draw()
-    if not TextManager.active or not TextManager.currentText then return end
+    if TextManager.active and TextManager.currentText then
+        local screenWidth = canvas:getWidth()
+        local screenHeight = canvas:getHeight()
 
-    local screenWidth = canvas:getWidth()
-    local screenHeight = canvas:getHeight()
-	
-	local offsetY = TextManager.offsetY
+        local offsetY = TextManager.offsetY
 
-    local font = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 16)
-    local prevFont = love.graphics.getFont()
-    love.graphics.setFont(font)
-
-    local bytePos = utf8.offset(TextManager.currentText, TextManager.visibleLength + 1)
-    local visible = bytePos and TextManager.currentText:sub(1, bytePos - 1) or TextManager.currentText
-
-    local lines = {}
-    for line in visible:gmatch("([^\n]*)") do
-        if line ~= "" then table.insert(lines, line) end
-    end
-
-    local lineHeight = font:getHeight()
-    local totalHeight = #lines * (lineHeight + offsetY) - offsetY
-
-    local current = TextManager.texts[TextManager.currentIndex]
-    local startX = screenWidth / 2
-    local startY = screenHeight - settings.SCENE_LINES_HEIGHT / 2
-    if current.pos == "up" then
-        startY = settings.SCENE_LINES_HEIGHT / 2
-    end
-    startY = startY - totalHeight / 2
-
-    local nameMeta = TextManager.characters[current.char]
-    local nameStr, nameWidth = "", 0
-    if nameMeta then
-        nameStr = nameMeta.name .. ": "
-        nameWidth = font:getWidth(nameStr)
-    end
-
-    for i, line in ipairs(lines) do
-        local y = startY + (i - 1) * (lineHeight + offsetY)
-
-        if i == 1 and nameMeta then
-            local hex = nameMeta.color
-            local r = tonumber(hex:sub(2,3), 16) / 255
-            local g = tonumber(hex:sub(4,5), 16) / 255
-            local b = tonumber(hex:sub(6,7), 16) / 255
-			
-            love.graphics.setColor(r, g, b)
-			
-            love.graphics.print(nameStr, startX - (nameWidth + font:getWidth(line)) / 2, y)
-			
-            love.graphics.setColor(1, 1, 1)
-			
-            love.graphics.print(line, startX - font:getWidth(line) / 2 + nameWidth / 2, y)
-        else
-            love.graphics.print(line, startX - font:getWidth(line) / 2, y)
+        if not TextManager.font then
+            TextManager.font = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 16)
         end
+        local font = TextManager.font
+
+        local prevFont = love.graphics.getFont()
+        love.graphics.setFont(font)
+
+        local bytePos = utf8.offset(TextManager.currentText, TextManager.visibleLength + 1)
+        local visible = bytePos and TextManager.currentText:sub(1, bytePos - 1) or TextManager.currentText
+
+        local lines = {}
+        for line in visible:gmatch("([^\n]*)") do
+            if line ~= "" then table.insert(lines, line) end
+        end
+
+        local lineHeight = font:getHeight()
+        local totalHeight = #lines * (lineHeight + offsetY) - offsetY
+
+        local current = TextManager.texts[TextManager.currentIndex]
+        local startX = screenWidth / 2
+        local startY = screenHeight - settings.SCENE_LINES_HEIGHT / 2
+        if current.pos == "up" then
+            startY = settings.SCENE_LINES_HEIGHT / 2
+        end
+        startY = startY - totalHeight / 2
+
+        local nameMeta = TextManager.characters[current.char]
+        local nameStr, nameWidth = "", 0
+        if nameMeta then
+            nameStr = nameMeta.name .. ": "
+            nameWidth = font:getWidth(nameStr)
+        end
+
+        for i, line in ipairs(lines) do
+            local y = startY + (i - 1) * (lineHeight + offsetY)
+
+            if i == 1 and nameMeta then
+                local hex = nameMeta.color
+                local r = tonumber(hex:sub(2,3), 16) / 255
+                local g = tonumber(hex:sub(4,5), 16) / 255
+                local b = tonumber(hex:sub(6,7), 16) / 255
+
+                love.graphics.setColor(r, g, b)
+
+                love.graphics.print(nameStr, startX - (nameWidth + font:getWidth(line)) / 2, y)
+
+                love.graphics.setColor(1, 1, 1)
+
+                love.graphics.print(line, startX - font:getWidth(line) / 2 + nameWidth / 2, y)
+            else
+                love.graphics.print(line, startX - font:getWidth(line) / 2, y)
+            end
+        end
+
+        love.graphics.setFont(prevFont)
+        love.graphics.setColor(1, 1, 1)
     end
 
-    love.graphics.setFont(prevFont)
-    love.graphics.setColor(1, 1, 1)
+    if TextManager.dialogActive and TextManager.dialogCurrentText and TextManager.dialogVisibleLength > 0 then
+        if not TextManager.dialogFont then
+            TextManager.dialogFont = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 16)
+        end
+        local font = TextManager.dialogFont
+
+        local cam = (TextManager.gamemanager and TextManager.gamemanager.params and TextManager.gamemanager.params.camera) and TextManager.gamemanager.params.camera or nil
+
+        local bytePos = utf8.offset(TextManager.dialogCurrentText, TextManager.dialogVisibleLength + 1)
+        local visible = bytePos and TextManager.dialogCurrentText:sub(1, bytePos - 1) or TextManager.dialogCurrentText
+
+        local lines = {}
+        for line in visible:gmatch("([^\n]*)") do
+            table.insert(lines, line)
+        end
+
+        local lineHeight = font:getHeight() / settings.ZOOM
+        local totalHeight = #lines * lineHeight
+
+        local pos = TextManager.dialogCurrentPos
+        local tileW = 16
+        local tileH = 16
+        if TextManager.gamemanager and TextManager.gamemanager.tileset then
+            tileW = TextManager.gamemanager.tileset.tileWidth or tileW
+            tileH = TextManager.gamemanager.tileset.tileHeight or tileH
+        elseif TextManager.gamemanager and TextManager.gamemanager.spriteset then
+            tileW = TextManager.gamemanager.spriteset.tileWidth or tileW
+            tileH = TextManager.gamemanager.spriteset.tileHeight or tileH
+        end
+
+        local worldX, worldY = 0, 0
+        if pos and pos[1] and pos[2] then
+            worldX = (pos[2] - 0.5) * tileW
+            worldY = (pos[1] - 0.5) * tileH
+        end
+
+        local screenX, screenY
+        if cam then
+            screenX, screenY = cam:toWorldCoords(worldX, worldY)
+        end
+
+		local prevFont = love.graphics.getFont()
+		love.graphics.setFont(font)
+
+		local camX, camY = cam.x, cam.y
+
+		local startY = worldY - totalHeight / 2
+		for i, line in ipairs(lines) do
+			local y = startY + (i - 1) * lineHeight
+			local w = font:getWidth(line)
+			local h = font:getHeight()
+
+			local screenX = (worldX - camX) * cam.scale + love.graphics.getWidth() / 2
+			local screenY = (y - camY) * cam.scale + love.graphics.getHeight() / 2
+
+			hf.drawOutlineText(
+				line, screenX, screenY, 
+				2, 0, 
+				cam.scale / settings.ZOOM, cam.scale / settings.ZOOM, 
+				w / 2, h / 2
+			)
+		end
+		
+		love.graphics.setFont(prevFont)
+    end
 end
 
 function TextManager.mousepressed(x, y, button)
     if not TextManager.active then return end
-	
-	if settings.DEBUG == 1 and button == 3 then
+
+    if settings.DEBUG == 1 and button == 3 then
         TextManager.active = false
-		
-		local current = TextManager.texts[#TextManager.texts]
-		
-		if current and current.camera and not TextManager.buttonSkipped then
-			local r, c, t = current.camera[1], current.camera[2], current.camera[3]
-			if TextManager.gamemanager and TextManager.gamemanager.lockCamera and settings.TEXT_MOVE_CAMERA == 1 then
-				TextManager.buttonSkipped = true
-				TextManager.gamemanager:lockCamera(r, c, t or 0.25)
-				TextManager.lastCameraIndex = TextManager.currentIndex
-			end
-		end
-		
+
+        local current = TextManager.texts[#TextManager.texts]
+
+        if current and current.camera and not TextManager.buttonSkipped then
+            local r, c, t = current.camera[1], current.camera[2], current.camera[3]
+            if TextManager.gamemanager and TextManager.gamemanager.lockCamera and settings.TEXT_MOVE_CAMERA == 1 then
+                TextManager.buttonSkipped = true
+                TextManager.gamemanager:lockCamera(r, c, t or 0.25)
+                TextManager.lastCameraIndex = TextManager.currentIndex
+            end
+        end
+
         if TextManager.doneCallback then TextManager.doneCallback() end
-		
+
         return
     end
-	
-	if button == 1 or button == 2 then
-		if TextManager.visibleLength < TextManager.currentTextLength then
-			TextManager.speedUp = true
-		else
-			TextManager.speedUp = false
-			TextManager.currentIndex = TextManager.currentIndex + 1
-			if TextManager.texts[TextManager.currentIndex] then
-				local next = TextManager.texts[TextManager.currentIndex]
-				TextManager.currentText = next.text
-				TextManager.currentTextLength = utf8.len(next.text)
-				TextManager.visibleLength = 0
-				TextManager.timer = 0
-			else
-				TextManager.active = false
-				if TextManager.doneCallback then TextManager.doneCallback() end
-			end
-		end
-	end
+
+    if button == 1 or button == 2 then
+        if TextManager.visibleLength < TextManager.currentTextLength then
+            TextManager.speedUp = true
+        else
+            TextManager.speedUp = false
+            TextManager.currentIndex = TextManager.currentIndex + 1
+            if TextManager.texts[TextManager.currentIndex] then
+                local next = TextManager.texts[TextManager.currentIndex]
+                TextManager.currentText = next.text
+                TextManager.currentTextLength = utf8.len(next.text)
+                TextManager.visibleLength = 0
+                TextManager.timer = 0
+            else
+                TextManager.active = false
+                if TextManager.doneCallback then TextManager.doneCallback() end
+            end
+        end
+    end
 end
 
 function TextManager.isFinished()
-    return not TextManager.active
+    return not TextManager.active and not TextManager.dialogActive
 end
 
 function TextManager.onFinish(callback)
@@ -190,6 +376,11 @@ function TextManager.onFinish(callback)
 end
 
 function TextManager.clear()
+	TextManager.clearText()
+	TextManager.clearDialog()
+end
+
+function TextManager.clearText()
     TextManager.texts = {}
     TextManager.currentIndex = 1
     TextManager.currentText = ""
@@ -199,69 +390,84 @@ function TextManager.clear()
     TextManager.speedUp = false
     TextManager.active = false
     TextManager.lastCameraIndex = -1
-	TextManager.buttonSkipped = false
+    TextManager.buttonSkipped = false
     if TextManager.doneCallback then TextManager.doneCallback() end
 end
 
+function TextManager.clearDialog()
+    TextManager.dialogs = nil
+    TextManager.dialogIndex = 1
+    TextManager.dialogActive = false
+    TextManager.dialogVisibleLength = 0
+    TextManager.dialogTimer = 0
+    TextManager.dialogSpeedUp = false
+    TextManager.dialogCurrentText = nil
+    TextManager.dialogCurrentLength = 0
+    TextManager.dialogCurrentPos = nil
+    TextManager._dialogState = "idle"
+    TextManager._dialogHoldTimer = 0
+    TextManager._dialogPauseTimer = 0
+end
+
 function TextManager:getGlobal(name)
-	local lang = options.game.language
-	
+    local lang = options.game.language
+
     if not self.globals then
         local data = love.filesystem.read("config/dialogs.json")
         local parsed = json.decode(data)
         self.globals = parsed
     end
-	
+
     return self.globals[lang].meta.globals[name]
 end
 
 function TextManager.upper(str, limit)
-	local lang = options.game.language
-	str = tostring(str)
+    local lang = options.game.language
+    str = tostring(str)
 
-	if lang == "russian" then
-		local map = {
-			["а"]="А", ["б"]="Б", ["в"]="В", ["г"]="Г", ["д"]="Д", ["е"]="Е",
-			["ё"]="Ё", ["ж"]="Ж", ["з"]="З", ["и"]="И", ["й"]="Й", ["к"]="К",
-			["л"]="Л", ["м"]="М", ["н"]="Н", ["о"]="О", ["п"]="П", ["р"]="Р",
-			["с"]="С", ["т"]="Т", ["у"]="У", ["ф"]="Ф", ["х"]="Х", ["ц"]="Ц",
-			["ч"]="Ч", ["ш"]="Ш", ["щ"]="Щ", ["ъ"]="Ъ", ["ы"]="Ы", ["ь"]="Ь",
-			["э"]="Э", ["ю"]="Ю", ["я"]="Я"
-		}
+    if lang == "russian" then
+        local map = {
+            ["а"]="А", ["б"]="Б", ["в"]="В", ["г"]="Г", ["д"]="Д", ["е"]="Е",
+            ["ё"]="Ё", ["ж"]="Ж", ["з"]="З", ["и"]="И", ["й"]="Й", ["к"]="К",
+            ["л"]="Л", ["м"]="М", ["н"]="Н", ["о"]="О", ["п"]="П", ["р"]="Р",
+            ["с"]="С", ["т"]="Т", ["у"]="У", ["ф"]="Ф", ["х"]="Х", ["ц"]="Ц",
+            ["ч"]="Ч", ["ш"]="Ш", ["щ"]="Щ", ["ъ"]="Ъ", ["ы"]="Ы", ["ь"]="Ь",
+            ["э"]="Э", ["ю"]="Ю", ["я"]="Я"
+        }
 
-		local count = 0
-		
-		return (str:gsub("[%z\1-\127\194-\244][\128-\191]*", function(c)
-			count = count + 1
-			if not limit or count <= limit then
-				return map[c] or string.upper(c)
-			else
-				return c
-			end
-		end))
-	else
-		if not limit then
-			return string.upper(str)
-		end
-		
-		local result = {}
-		local i = 0
-		
-		for uchar in str:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
-			i = i + 1
-			if i <= limit then
-				table.insert(result, string.upper(uchar))
-			else
-				table.insert(result, uchar)
-			end
-		end
-		
-		return table.concat(result)
-	end
+        local count = 0
+
+        return (str:gsub("[%z\1-\127\194-\244][\128-\191]*", function(c)
+            count = count + 1
+            if not limit or count <= limit then
+                return map[c] or string.upper(c)
+            else
+                return c
+            end
+        end))
+    else
+        if not limit then
+            return string.upper(str)
+        end
+
+        local result = {}
+        local i = 0
+
+        for uchar in str:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+            i = i + 1
+            if i <= limit then
+                table.insert(result, string.upper(uchar))
+            else
+                table.insert(result, uchar)
+            end
+        end
+
+        return table.concat(result)
+    end
 end
 
 function TextManager.upperfirst(str)
-	return TextManager.upper(str, 1)
+    return TextManager.upper(str, 1)
 end
 
 return TextManager

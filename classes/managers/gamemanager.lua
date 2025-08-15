@@ -1235,6 +1235,10 @@ function GameManager:createText(sceneName, wait)
 	end
 end
 
+function GameManager:createDialog(sceneName)
+	tm.loadDialog(sceneName, self)
+end
+
 function GameManager:waitText(wait)
 	wait(function() return tm.isFinished() end)
 end

@@ -54,7 +54,11 @@ function level:script()
 	}):setNewWeapon("shotgun")
 	self.enemy2.rotation = math.pi / 2 - math.pi / 6
 	
-	self.boss = self:createEnemy(2, 10.5, 49, {"stay", -1})
+	self.boss = self:createEnemy(2, 10.5, 49, {
+		{"stay", -1}
+	}):setFrozen(true)  -- убрать frozen позже
+	
+	self:excludeFrozenEnemies(true)
 
 	self:setExitArrow(2.5, 8)
 	self:setExitCollider(0.5, 4.5, 3, 1.5)
@@ -121,7 +125,7 @@ function level:loadScene1(wait)
 	
 	self:lockCamera(10, 48.5)
 	
-	wait(1.5)
+	wait(1)
 	
 	self:createText("level_02_03_01", wait)
 	

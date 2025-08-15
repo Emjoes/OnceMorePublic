@@ -164,6 +164,13 @@
     "level_02_01_04": [
       { "text": "Черт!", "char": "alex" }
     ],
+    "level_02_02_01": [
+      { "text": "Я что-то не понял,\nна что это ты намекаешь?!", "pos": [12, 39] },
+      { "text": "Успокойся! Я лишь говорю,\nчто она перебила кучу наших.", "pos": [9, 34] },
+      { "text": "То есть по-твоему я не могу\nсправиться с какой-то бабой?!", "pos": [12, 39] },
+      { "text": "Тебе лучше опустить оружие,\nу нас другая проблема.", "pos": [9, 34] },
+      { "text": "НЕ СМЕЙ МНЕ УКАЗЫВАТЬ, МЕРЗКИЙ", "pos": [12, 39] },
+    ],
     "level_02_03_01": [
       { "text": "Задержите ее, насколько сможете. Подмога уже в пути.", "char": "mike" },
       { "text": "Поняли, босс.", "char": "bandits" }
@@ -337,6 +344,13 @@
 	],
 	"level_02_01_04": [
 	  { "text": "Damn!", "char": "alex" }
+	],
+	"level_02_02_01": [
+	  { "text": "I don't get it,\nwhat are you implying?!", "pos": [12, 39] },
+	  { "text": "Calm down! I'm just saying\nshe took out a bunch of our guys.", "pos": [9, 34] },
+	  { "text": "So you're saying I can't\nhandle some woman?!", "pos": [12, 39] },
+	  { "text": "You'd better lower your weapon,\nwe have a bigger problem.", "pos": [9, 34] },
+	  { "text": "DON'T YOU DARE TELL ME\nWHAT TO DO, SCUM", "pos": [12, 39] }
 	],
 	"level_02_03_01": [
 	  { "text": "Hold her off as long as you can. Backup is on the way.", "char": "mike" },
