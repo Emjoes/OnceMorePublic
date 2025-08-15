@@ -56,9 +56,7 @@ function level:script()
 	
 	self.boss = self:createEnemy(2, 10.5, 49, {
 		{"stay", -1}
-	}):setFrozen(true)  -- убрать frozen позже
-	
-	self:excludeFrozenEnemies(true)
+	}):setFrozen(true)
 
 	self:setExitArrow(2.5, 8)
 	self:setExitCollider(0.5, 4.5, 3, 1.5)
@@ -81,6 +79,17 @@ end
 
 function level:update(dt)
 	self:defaultUpdate(dt)
+	
+	if self.player and self.player:isAlive() then
+		if #self.enemies == 1 and self.enemies[1] == self.boss 
+				and not self:hasBullets("Enemy") 
+				and self:getProgress() < 4 then
+				
+			self:setProgress(4)
+		
+			self:setGlobalTimer(function(wait) self:loadScene2(wait) end)
+		end
+	end
 end
 
 function level:draw()
@@ -199,6 +208,41 @@ function level:skipScene1(wait)
 	self:detachLines(0)
 	
 	self:skipSceneEnd(wait)
+end
+
+function level:loadScene2(wait)
+	wait(1)
+	
+	self:fadeCamera("in", 0.2, wait, true)
+	wait(0.1)
+	
+	self:removeBullets()
+	self:setState("scene")
+	self:attachLines(0)
+	
+	self.player:stopMoving()
+	self.player:setPosition(5, 48)
+	self.player.rotation = math.pi / 4
+	
+	if not self.player.weapon then
+		self:getDroppedWeapon():pick(self.player, true)
+	end
+	
+	self.boss:setPosition(3, 50)
+	self.boss.rotation = math.pi * 5 / 4
+	
+	self:lockCamera(3.5, 48.5)
+	
+	wait(0.1)
+	self:fadeCamera("out", 0.2, wait, true)
+	
+	wait(1)
+	
+	self:createText("level_02_03_03", wait)
+	
+	wait(1)
+	
+	self:switchToNextState()
 end
 
 function level:createLayout()

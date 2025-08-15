@@ -1,9 +1,13 @@
 local utf8 = require "utf8"
+
 local json = require "libraries.dkjson"
+local suit = require "libraries.suit"
+
 local hf = require "classes.helpers.helpfunctions"
 
 local settings = require "config.settings"
 local options = require "config.options"
+local theme = require "config.theme"
 
 local TextManager = {}
 TextManager.__index = TextManager
@@ -42,6 +46,12 @@ TextManager.dialogPauseTime = 1
 TextManager._dialogState = "idle"
 TextManager._dialogHoldTimer = 0
 TextManager._dialogPauseTimer = 0
+
+TextManager.buttonMarginHorizontal = 40
+TextManager.buttonMarginVertical = 120
+TextManager.buttonHeight = 40
+TextManager.buttonPaddingHorizontal = 20
+TextManager.buttonPaddingVertical = 10
 
 function TextManager.load(sceneName, gamemanager)
     local lang = options.game.language
@@ -129,9 +139,48 @@ function TextManager:_loadDialogEntry(index)
     TextManager._dialogPauseTimer = 0
 end
 
+function TextManager.isChoice()
+	local current = TextManager.texts[TextManager.currentIndex]
+	return current and current.choice
+end
+
 function TextManager.update(dt)
-    if TextManager.active and TextManager.currentText then
+	if TextManager.active and TextManager.currentText then
         local current = TextManager.texts[TextManager.currentIndex]
+		
+        if current and current.choice then
+			local buttonFont = TextManager.gamemanager.params.fonts.pixel16
+		
+			if not current.buttonWidth then
+				current.buttonWidth = -1
+				for i, ch in ipairs(current.choice) do
+					local tw = buttonFont:getWidth(ch.text) + TextManager.buttonPaddingHorizontal * 2
+					if current.buttonWidth < tw then
+						current.buttonWidth = tw
+					end
+				end
+			end
+			
+			local canvasH = canvas:getHeight()
+            for i, ch in ipairs(current.choice) do
+                if suit.Button(
+					ch.text, 
+					{font = buttonFont}, 
+					TextManager.buttonMarginHorizontal, 
+					canvasH - TextManager.buttonMarginVertical - (#current.choice - i + 1) * (TextManager.buttonHeight + TextManager.buttonPaddingVertical) + TextManager.buttonPaddingVertical, 
+					current.buttonWidth, 
+					TextManager.buttonHeight
+				).hit then
+                    TextManager.currentIndex = ch.id
+                    TextManager.currentText = TextManager.texts[TextManager.currentIndex].text
+                    TextManager.currentTextLength = #TextManager.currentText
+                    TextManager.visibleLength = 0
+					TextManager.speedUp = false
+                    return
+                end
+            end
+        end
+
         if current and current.camera and TextManager.lastCameraIndex ~= TextManager.currentIndex then
             local r, c, t = current.camera[1], current.camera[2], current.camera[3]
             if TextManager.gamemanager and TextManager.gamemanager.lockCamera and settings.TEXT_MOVE_CAMERA == 1 then
@@ -325,7 +374,7 @@ function TextManager.draw()
     end
 end
 
-function TextManager.mousepressed(x, y, button)
+function TextManager.mousereleased(x, y, button)
     if not TextManager.active then return end
 
     if settings.DEBUG == 1 and button == 3 then
@@ -346,14 +395,14 @@ function TextManager.mousepressed(x, y, button)
 
         return
     end
-
+	
     if button == 1 or button == 2 then
         if TextManager.visibleLength < TextManager.currentTextLength then
             TextManager.speedUp = true
-        else
+        elseif not TextManager.isChoice() then
             TextManager.speedUp = false
             TextManager.currentIndex = TextManager.currentIndex + 1
-            if TextManager.texts[TextManager.currentIndex] then
+            if TextManager.texts[TextManager.currentIndex] and not TextManager.texts[TextManager.currentIndex - 1]["end"] then
                 local next = TextManager.texts[TextManager.currentIndex]
                 TextManager.currentText = next.text
                 TextManager.currentTextLength = utf8.len(next.text)

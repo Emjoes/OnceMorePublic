@@ -18,6 +18,12 @@ theme.startColorNight = {
 	active   = { bg = { 0.55, 0.15, 0.00, 1.00 }, fg = { 1.00, 1.00, 1.00, 1.00 } },
 }
 
+theme.choiceColor = {
+	normal   = { bg = { 0.00, 0.00, 0.00, 1.00 }, fg = { 1.00, 1.00, 1.00, 1.00 } },
+	hovered  = { bg = { 0.80, 0.40, 0.00, 1.00 }, fg = { 1.00, 1.00, 1.00, 1.00 } },
+	active   = { bg = { 0.55, 0.15, 0.00, 1.00 }, fg = { 1.00, 1.00, 1.00, 1.00 } },
+}
+
 theme.color = theme.defaultColor
 theme.cornerRadius = 15
 
@@ -85,9 +91,11 @@ function theme.Button(text, opt, x, y, w, h)
 		love.graphics.draw(text, x + dx, y + dy, 0, scale, scale)
 	else
 		love.graphics.setColor(c.fg[1], c.fg[2], c.fg[3], a0)
+		local prevFont = love.graphics.getFont()
 		love.graphics.setFont(opt.font)
 		y = y + theme.getVerticalOffsetForAlign(opt.valign, opt.font, h)
 		love.graphics.printf(tostring(text), x + 2, y, w - 4, opt.align or "center")
+		love.graphics.setFont(prevFont)
 	end
 end
 

@@ -177,6 +177,14 @@
     ],
     "level_02_03_02": [
       { "text": "А я пока приготовлю сюрприз для этой сумасшедшей...", "char": "mike" }
+    ],
+    "level_02_03_03": [
+      { "text": "Выбери вариант...", "char": "mike", "choice": [
+		{ "text": "Вариант 1", "id": 2 },
+		{ "text": "Вариант 2", "id": 3 }
+	  ] },
+	  { "text": "Ты выбрала вариант 1", "char": "mike", "end": true },
+	  { "text": "Ты выбрала вариант 2", "char": "mike", "end": true }
     ]
   },
   "english": {
@@ -358,6 +366,14 @@
 	],
 	"level_02_03_02": [
 	  { "text": "Meanwhile, I’ll prepare a little surprise for that lunatic...", "char": "mike" }
+    ],
+    "level_02_03_03": [
+      { "text": "Выбери вариант...", "char": "mike", "choice": [
+		{ "text": "Вариант 1", "id": 2 },
+		{ "text": "Вариант 2", "id": 3 }
+	  ] },
+	  { "text": "Ты выбрала вариант 1", "char": "mike", "end": true },
+	  { "text": "Ты выбрала вариант 2", "char": "mike", "end": true }
     ]
   }
 }

@@ -365,7 +365,7 @@ function GameManager:defaultDraw(params)
 	if not self.isStartWaiting then
 		self:debugdraw()
 
-		if self.state ~= "scene" then
+		if self.state ~= "scene" or tm.isChoice() then
 			self.params.cursor:draw()
 		end
 	end
@@ -377,8 +377,6 @@ function GameManager:defaultMousepressed(x, y, button)
 	if not self.isStartWaiting then
 		if self.state == "level" and not self.startName then
 			self.player:mousepressed(x, y, button, self.params)
-		elseif self.state == "scene" then
-			tm.mousepressed(x, y, button)
 		end
 	end
 end
@@ -403,18 +401,22 @@ function GameManager:defaultMousereleased(x, y, button)
 		else
 			self:playSound("other/level_cant_start")
 		end
+	elseif self.state == "scene" then
+		tm.mousereleased(x, y, button)
     end
 end
 
 function GameManager:defaultKeypressed(key)
 	if not self.isStartFading then
 		if key == "escape" and not self.leaving and self.identity ~= "main_menu" then
+			self:cancelGlobalTimer()
 			self.wasLevelComplete = self.completeScene
 			self:setLevelComplete(false)
-			self:setMusicContinue(self.identity == "options_menu")
+			self:setMusicContinue(self.identity == "options_menu" or self.identity == "levels_menu")
 			self:setNextState("main_menu")
 			self:setFadeOnLeave(true, 0.2, 0.1)
 			self:switchToNextState()
+			return
 		end
 		
 		if self.state == "level" and not self.startName then
@@ -1092,12 +1094,14 @@ function GameManager:switchToNextState(skipped)
 			if self.completeScene then
 				sm:set("level", math.min(sm:get("level") + 1, settings.LEVEL_COUNT))
 				self.params.nextState = self.nextState
-				Timer.after(self.fadeOnLeaveWait, function() 
+				self:setGlobalTimer(function(wait)
+					wait(self.fadeOnLeaveWait)
 					am:stopAllSounds()
 					Gamestate.switch(self.params.gamestates.scene_complete, self.params)
 				end)
 			else
-				Timer.after(self.fadeOnLeaveWait, function() 
+				self:setGlobalTimer(function(wait)
+					wait(self.fadeOnLeaveWait)
 					am:stopAllSounds()
 					Gamestate.switch(self.nextState, self.params)
 				end)
@@ -1809,6 +1813,8 @@ function GameManager:drawUi()
 		end
 		
 		love.graphics.setColor(1, 1, 1, self.startAlpha)
+	elseif tm.isChoice() then
+		suit.theme.color = theme.choiceColor
 	else
 		suit.theme.color = theme.defaultColor
 	end

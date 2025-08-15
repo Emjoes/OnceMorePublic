@@ -8,7 +8,7 @@ local settings = require "config.settings"
 local ui = GameManager:new("ui")
 
 function ui:load()
-	self:setIdentity("options_menu")
+	self:setIdentity("levels_menu")
 end
 
 function ui:script()
