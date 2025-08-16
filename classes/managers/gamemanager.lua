@@ -42,6 +42,8 @@ function GameManager:new(state)
 	self.hudArrowRight:setFilter("nearest", "nearest")
 	self.hudLock:setFilter("nearest", "nearest")
 	
+	self.leaving = false
+	
 	self:reset()
 	
     return self
@@ -66,15 +68,14 @@ function GameManager:reset()
 	self.fadeOnLeave = true
 	self.fadeOnLeaveTime = 0.2
 	self.fadeOnLeaveWait = 0.1
-	self.leaving = false
 
 	self.blinkTimer = 0
 	
 	self.overlayColor = {0, 0, 0, 0}
 	
-	self.switchedComplete = false
-	
 	self.hideEnemies = false
+	
+	self.switchedComplete = false
 	
 	self.isDay = true
 	
@@ -85,6 +86,8 @@ function GameManager:reset()
 end
 
 function GameManager:defaultEnter(old_state, params)
+	self.leaving = false
+	
 	am:stop("assets/sfx/musics/levels/complete.wav")
 	
 	if self.musicStopOnLeave == nil then
@@ -202,6 +205,7 @@ function GameManager:defaultUpdate(dt, params)
 							self:switchToNextState()
 						end
 					end
+					
 					if self.completeScene and not self.switchedComplete then
 						self.switchedComplete = true
 						self:playSound("other/complete")
@@ -1272,6 +1276,10 @@ function GameManager:isPlayingSound(sound)
 	return am:isPlayingSound("assets/sfx/sounds/" .. sound .. ".wav")
 end
 
+function GameManager:isPlayingMusic(music)
+	return am:isPlayingMusic("assets/sfx/musics/" .. music .. ".wav")
+end
+
 function GameManager:setState(state)
 	self.state = state
 end
@@ -2064,10 +2072,9 @@ function GameManager:excludeFrozenEnemies(exclude)
 end
 
 function GameManager:hasEnemies()
-	local hasEnemies
+	local hasEnemies = false
 	
 	if self.excludeFrozen then
-		hasEnemies = false
 		for _, enemy in ipairs(self.enemies) do
 			if not enemy.frozen then
 				hasEnemies = true
@@ -2075,7 +2082,12 @@ function GameManager:hasEnemies()
 			end
 		end
 	else
-		hasEnemies = #self.enemies ~= 0
+		for _, enemy in ipairs(self.enemies) do
+			if not enemy.exclude then
+				hasEnemies = true
+				break
+			end
+		end
 	end
 	
 	return hasEnemies

@@ -417,9 +417,11 @@ function Enemy:update(player, params, state, start, dt)
 		
 		if state == "level" and not self.frozen and not start then
 			local lastTrigger = self.triggerPos
-		
-			self:checkHearing()
-			self:checkVision()
+			
+			if not self.noChecking then
+				self:checkHearing()
+				self:checkVision()
+			end
 			
 			if self.canShootPlayer then
 				self.goToTriggerDelay = 0
@@ -1144,6 +1146,11 @@ function Enemy:drawBehavior()
 	end
 	
 	love.graphics.setColor(1, 1, 1)
+end
+
+-- Sets if enemy need to check hearing and vision
+function Enemy:setChecking(checking)
+	self.noChecking = not checking
 end
 
 return Enemy

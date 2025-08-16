@@ -54,8 +54,9 @@ function level:script()
 	}):setNewWeapon("shotgun")
 	self.enemy2.rotation = math.pi / 2 - math.pi / 6
 	
-	self.boss = self:createEnemy(2, 10.5, 49, {
-		{"stay", -1}
+	self.boss = self:createEnemy(2, 3, 50, {
+		{"walk", 3, 50},
+		{"stay", -1},
 	}):setFrozen(true)
 
 	self:setExitArrow(2.5, 8)
@@ -88,6 +89,12 @@ function level:update(dt)
 			self:setProgress(4)
 		
 			self:setGlobalTimer(function(wait) self:loadScene2(wait) end)
+		end
+	
+		if self.state == "level" and self.boss and self.boss:isAlive() then
+			local dx = self.player.x - self.boss.x
+			local dy = self.player.y - self.boss.y
+			self.boss.rotation = math.atan2(dy, dx) + math.pi / 2
 		end
 	end
 end
@@ -130,6 +137,7 @@ end
 function level:loadScene1(wait)
 	self:attachLines(0)
 	
+	self.boss:setPosition(10.5, 49)
 	self.boss.rotation = math.pi * 3 / 2
 	
 	self:lockCamera(10, 48.5)
@@ -231,18 +239,22 @@ function level:loadScene2(wait)
 	self.boss:setPosition(3, 50)
 	self.boss.rotation = math.pi * 5 / 4
 	
-	self:lockCamera(3.5, 48.5)
+	self:lockCamera(4.5, 47.5)
 	
 	wait(0.1)
 	self:fadeCamera("out", 0.2, wait, true)
 	
-	wait(1)
+	wait(0.75)
 	
 	self:createText("level_02_03_03", wait)
 	
-	wait(1)
+	wait(0.75)
 	
-	self:switchToNextState()
+	self.boss:setFrozen(false)
+	self.boss:setChecking(false)
+	self.boss.exclude = true
+	self:detachLines(0.5)
+	self:setState("level")
 end
 
 function level:createLayout()

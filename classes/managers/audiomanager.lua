@@ -90,9 +90,21 @@ function AudioManager:stopAllSounds()
 end
 
 function AudioManager:isPlayingSound(path)
-	function AudioManager:isPlayingSound(path)
-		for _, s in ipairs(soundInstances) do
-			if s[2] == path and s[1]:isPlaying() then
+	for _, s in ipairs(soundInstances) do
+		if s[2] == path and s[1]:isPlaying() then
+			return true
+		end
+	end
+	return false
+end
+
+function AudioManager:isPlayingMusic(path)
+	if path then
+		local entry = musicCache[path]
+		return entry and entry.type == "music" and entry.source:isPlaying() or false
+	else
+		for _, entry in pairs(musicCache) do
+			if entry.type == "music" and entry.source:isPlaying() then
 				return true
 			end
 		end

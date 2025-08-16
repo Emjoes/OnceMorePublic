@@ -178,14 +178,48 @@
     "level_02_03_02": [
       { "text": "А я пока приготовлю сюрприз для этой сумасшедшей...", "char": "mike" }
     ],
-    "level_02_03_03": [
-      { "text": "Выбери вариант...", "char": "mike", "choice": [
-		{ "text": "Вариант 1", "id": 2 },
-		{ "text": "Вариант 2", "id": 3 }
+	"level_02_03_03": [
+	  { "text": "Ну что, поговорим?", "char": "alex" },
+	  { "text": "Как тебе удалось?! Шансы были ничтожны!", "char": "mike" },
+	  { "text": "Кажется, ты не в том положении,\nчтобы задавать вопросы. А я вот в том.", "char": "alex" },
+	  { "text": "Ты зашла так далеко... Это впечатляет.", "char": "mike" },
+	  { "text": "Поэтому отвечу на один вопрос. Но только на один.", "char": "mike" },
+	  { "text": "Больше от меня ты ничего не узнаешь. Хоть убей.", "char": "mike" },
+	  
+	  { "text": "Что ж...", "char": "alex", "choice": [
+		{ "text": "Почему я не могу умереть?", "id": 8 },
+		{ "text": "Что скрывается за «Mile & Stone»?", "id": 11 },
+		{ "text": "Где сейчас находится Виктор?", "id": 14, "lockAfter": 19 },
+		{ "text": "Где сейчас находится Деррик?", "id": 22, "unlockAfter": 19 }
 	  ] },
-	  { "text": "Ты выбрала вариант 1", "char": "mike", "end": true },
-	  { "text": "Ты выбрала вариант 2", "char": "mike", "end": true }
-    ]
+	  
+	  { "text": "Что?! Ты серьёзно? Ну ты даёшь!", "char": "mike" },
+	  { "text": "Ты ещё более сумасшедшая, чем я думал!", "char": "mike" },
+	  { "text": "Ха-ха! Судя по всему, ты и правда под чем-то...", "char": "mike", "goto": 20 },
+	  
+	  { "text": "А тебя не проведёшь... Это и правда не просто стройка.", "char": "mike" },
+	  { "text": "Мы специально тянем время, чтобы провернуть кое-какие дела.", "char": "mike" },
+	  { "text": "Здесь идёт отмыв денег... вернее, шёл. Пока не влезла ты.", "char": "mike", "goto": 20 },
+
+	  { "text": "Крейн? Без понятия. Думаешь,\nмне доверили бы такие сведения?", "char": "mike" },
+	  { "text": "Я в этой тусовке всего пару дней... и уже успел накосячить.", "char": "mike" },
+	  { "text": "Сейчас я работаю не на него, а на его шавку — Деррика Майлза.", "char": "mike" },
+	  { "text": "Знаю только, что недавно Виктор исчез.\nНи слуха, ни духа.", "char": "mike" },
+	  
+	  { "text": "...", "char": "alex", "choice": [
+		{ "text": "Где сейчас находится Деррик?", "id": 19 }
+	  ] },
+	  
+	  { "text": "Со слухом проблемы? Только один вопрос, дорогуша!", "char": "mike", "goto": 21 },
+	  
+	  { "text": "Ты правда хотела узнать именно это?", "char": "mike" },
+	  { "text": "Ладно... Попробуем ещё раз.", "char": "alex", "goto": 7 },
+	  
+	  { "text": "...", "char": "mike" },
+	  { "text": "Не знаю, откуда у тебя такие сведения, но...", "char": "mike" },
+	  { "text": "47, Блэкуотер-авеню, Олд Харбор.\nОгромный особняк, не пропустишь.", "char": "mike" },
+	  { "text": "Но не жди там тёплого приёма. Особенно\nпосле того, что ты здесь устроила.", "char": "mike" }
+	]
   },
   "english": {
     "meta": {
@@ -367,13 +401,47 @@
 	"level_02_03_02": [
 	  { "text": "Meanwhile, I’ll prepare a little surprise for that lunatic...", "char": "mike" }
     ],
-    "level_02_03_03": [
-      { "text": "Выбери вариант...", "char": "mike", "choice": [
-		{ "text": "Вариант 1", "id": 2 },
-		{ "text": "Вариант 2", "id": 3 }
+	"level_02_03_03": [
+	  { "text": "So... shall we talk?", "char": "alex" },
+	  { "text": "How did you manage that?! The odds were impossible!", "char": "mike" },
+	  { "text": "Doesn’t seem like you’re in a position to ask questions. I am.", "char": "alex" },
+	  { "text": "You’ve come this far... That’s impressive.", "char": "mike" },
+	  { "text": "So I’ll answer one question. But only one.", "char": "mike" },
+	  { "text": "You won’t get anything else from me. Even if you kill me.", "char": "mike" },
+	  
+	  { "text": "Well then...", "char": "alex", "choice": [
+		{ "text": "Why can’t I die?", "id": 8 },
+		{ "text": "What’s really behind 'Mile & Stone'?", "id": 11 },
+		{ "text": "Where is Victor now?", "id": 14, "lockAfter": 19 },
+		{ "text": "Where is Derrick now?", "id": 22, "unlockAfter": 19 }
 	  ] },
-	  { "text": "Ты выбрала вариант 1", "char": "mike", "end": true },
-	  { "text": "Ты выбрала вариант 2", "char": "mike", "end": true }
-    ]
+	  
+	  { "text": "What?! Are you serious? You’ve got to be kidding!", "char": "mike" },
+	  { "text": "You’re even crazier than I thought!", "char": "mike" },
+	  { "text": "Ha! Looks like you really are on something...", "char": "mike", "goto": 20 },
+	  
+	  { "text": "You’re not so easily fooled... It’s not just a construction site.", "char": "mike" },
+	  { "text": "We’ve been stalling on purpose, to cover some other business.", "char": "mike" },
+	  { "text": "It’s a money laundering front... well, it was. Until you showed up.", "char": "mike", "goto": 20 },
+
+	  { "text": "Crane? No idea. You think they’d trust me with that kind of info?", "char": "mike" },
+	  { "text": "I’ve only been with this crew a couple of days... and already screwed up.", "char": "mike" },
+	  { "text": "Right now I’m not working for him, but for his lapdog — Derrick Miles.", "char": "mike" },
+	  { "text": "All I know is Victor disappeared recently. No trace, no word.", "char": "mike" },
+	  
+	  { "text": "...", "char": "alex", "choice": [
+		{ "text": "Where is Derrick now?", "id": 19 }
+	  ] },
+	  
+	  { "text": "Got hearing problems? Only one question, darling!", "char": "mike", "goto": 21 },
+	  
+	  { "text": "That’s really what you wanted to know?", "char": "mike" },
+	  { "text": "Alright... Let’s try again.", "char": "alex", "goto": 7 },
+	  
+	  { "text": "...", "char": "mike" },
+	  { "text": "I don’t know how you got that info, but...", "char": "mike" },
+	  { "text": "47 Blackwater Avenue, Old Harbor. Huge mansion, you can’t miss it.", "char": "mike" },
+	  { "text": "But don’t expect a warm welcome. Not after what you’ve done here.", "char": "mike" }
+	]
   }
 }

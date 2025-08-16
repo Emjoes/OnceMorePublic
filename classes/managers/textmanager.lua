@@ -30,6 +30,7 @@ TextManager.gamemanager = nil
 TextManager.lastCameraIndex = -1
 TextManager.buttonSkipped = false
 TextManager.characters = {}
+TextManager.shown = {}
 
 TextManager.dialogs = nil
 TextManager.dialogIndex = 1
@@ -76,6 +77,7 @@ function TextManager.load(sceneName, gamemanager)
     TextManager.active = true
     TextManager.lastCameraIndex = -1
     TextManager.buttonSkipped = false
+	TextManager.shown[TextManager.currentIndex] = true
 end
 
 function TextManager.loadDialog(sceneName, gamemanager)
@@ -150,10 +152,11 @@ function TextManager.update(dt)
 		
         if current and current.choice then
 			local buttonFont = TextManager.gamemanager.params.fonts.pixel16
+			local choices = TextManager.getAvailableChoices()
 		
 			if not current.buttonWidth then
 				current.buttonWidth = -1
-				for i, ch in ipairs(current.choice) do
+				for i, ch in ipairs(choices) do
 					local tw = buttonFont:getWidth(ch.text) + TextManager.buttonPaddingHorizontal * 2
 					if current.buttonWidth < tw then
 						current.buttonWidth = tw
@@ -162,12 +165,12 @@ function TextManager.update(dt)
 			end
 			
 			local canvasH = canvas:getHeight()
-            for i, ch in ipairs(current.choice) do
+            for i, ch in ipairs(choices) do
                 if suit.Button(
 					ch.text, 
 					{font = buttonFont}, 
 					TextManager.buttonMarginHorizontal, 
-					canvasH - TextManager.buttonMarginVertical - (#current.choice - i + 1) * (TextManager.buttonHeight + TextManager.buttonPaddingVertical) + TextManager.buttonPaddingVertical, 
+					canvasH - TextManager.buttonMarginVertical - (#choices - i + 1) * (TextManager.buttonHeight + TextManager.buttonPaddingVertical) + TextManager.buttonPaddingVertical, 
 					current.buttonWidth, 
 					TextManager.buttonHeight
 				).hit then
@@ -176,6 +179,7 @@ function TextManager.update(dt)
                     TextManager.currentTextLength = #TextManager.currentText
                     TextManager.visibleLength = 0
 					TextManager.speedUp = false
+					TextManager.shown[TextManager.currentIndex] = true
                     return
                 end
             end
@@ -374,6 +378,29 @@ function TextManager.draw()
     end
 end
 
+function TextManager.getAvailableChoices()
+    local current = TextManager.texts[TextManager.currentIndex]
+    if not current or not current.choice then return {} end
+
+    local available = {}
+    for _, ch in ipairs(current.choice) do
+        local show = true
+
+        if ch.lockAfter and TextManager.shown[ch.lockAfter] then
+            show = false
+        end
+
+        if ch.unlockAfter and not TextManager.shown[ch.unlockAfter] then
+            show = false
+        end
+
+        if show then
+            table.insert(available, ch)
+        end
+    end
+    return available
+end
+
 function TextManager.mousereleased(x, y, button)
     if not TextManager.active then return end
 
@@ -397,23 +424,31 @@ function TextManager.mousereleased(x, y, button)
     end
 	
     if button == 1 or button == 2 then
-        if TextManager.visibleLength < TextManager.currentTextLength then
-            TextManager.speedUp = true
-        elseif not TextManager.isChoice() then
-            TextManager.speedUp = false
-            TextManager.currentIndex = TextManager.currentIndex + 1
-            if TextManager.texts[TextManager.currentIndex] and not TextManager.texts[TextManager.currentIndex - 1]["end"] then
-                local next = TextManager.texts[TextManager.currentIndex]
-                TextManager.currentText = next.text
-                TextManager.currentTextLength = utf8.len(next.text)
-                TextManager.visibleLength = 0
-                TextManager.timer = 0
-            else
-                TextManager.active = false
-                if TextManager.doneCallback then TextManager.doneCallback() end
-            end
-        end
-    end
+		if TextManager.visibleLength < TextManager.currentTextLength then
+			TextManager.speedUp = true
+		elseif not TextManager.isChoice() then
+			TextManager.speedUp = false
+
+			local prev = TextManager.texts[TextManager.currentIndex]
+			if prev and prev["goto"] then
+				TextManager.currentIndex = prev["goto"]
+			else
+				TextManager.currentIndex = TextManager.currentIndex + 1
+			end
+
+			if TextManager.texts[TextManager.currentIndex] and not prev["end"] then
+				local next = TextManager.texts[TextManager.currentIndex]
+				TextManager.currentText = next.text
+				TextManager.currentTextLength = utf8.len(next.text)
+				TextManager.visibleLength = 0
+				TextManager.timer = 0
+				TextManager.shown[TextManager.currentIndex] = true
+			else
+				TextManager.active = false
+				if TextManager.doneCallback then TextManager.doneCallback() end
+			end
+		end
+	end
 end
 
 function TextManager.isFinished()
@@ -440,6 +475,7 @@ function TextManager.clearText()
     TextManager.active = false
     TextManager.lastCameraIndex = -1
     TextManager.buttonSkipped = false
+	TextManager.shown = {}
     if TextManager.doneCallback then TextManager.doneCallback() end
 end
 
