@@ -37,10 +37,12 @@ function GameManager:new(state)
 	self.hudArrowLeft = love.graphics.newImage("assets/gfx/imgs/hud/arrow_left.png")
 	self.hudArrowRight = love.graphics.newImage("assets/gfx/imgs/hud/arrow_right.png")
 	self.hudLock = love.graphics.newImage("assets/gfx/imgs/hud/lock.png")
+	self.playerIcon = love.graphics.newImage("assets/gfx/imgs/hud/player_icon.png")
 	
 	self.hudArrowLeft:setFilter("nearest", "nearest")
 	self.hudArrowRight:setFilter("nearest", "nearest")
 	self.hudLock:setFilter("nearest", "nearest")
+	self.playerIcon:setFilter("nearest", "nearest")
 	
 	self.leaving = false
 	
@@ -78,6 +80,12 @@ function GameManager:reset()
 	self.switchedComplete = false
 	
 	self.isDay = true
+	
+	self.suicideAlpha = nil
+	self.suicideAlphaStep = nil
+	self.suicideAlphaStepTimer = nil
+	self.suicideBackAlpha = nil
+	self.suicideBackAlphaStep = nil
 	
 	self.buttons = {}
 	self.labels = {}
@@ -280,6 +288,8 @@ function GameManager:defaultUpdate(dt, params)
 			self:loadOptions(dt)
 		end
 	end
+	
+	self:updateSuicideScreen(dt)
 end
 
 function GameManager:defaultDraw(params)
@@ -347,12 +357,16 @@ function GameManager:defaultDraw(params)
 			end
 			
 			self:drawHint()
+	
+			self:drawSuicideScreen()
 			
 			self:drawOverlayColor()
 			
 			self:drawLines()
 			
-			tm.draw()
+			if not self.suicideScreen then
+				tm.draw()
+			end
 			
 			self:drawStart()
 		else
@@ -373,6 +387,8 @@ function GameManager:defaultDraw(params)
 			self.params.cursor:draw()
 		end
 	end
+	
+	self:drawBigOverlayColor()
 		
 	self.params.camera:draw()
 end
@@ -537,6 +553,14 @@ end
 function GameManager:drawOverlayColor()
 	if self.overlayColor then
 		love.graphics.setColor(self.overlayColor)
+		love.graphics.rectangle("fill", 0, 0, canvas:getWidth(), canvas:getHeight())
+		love.graphics.setColor(1, 1, 1, 1)
+	end
+end
+
+function GameManager:drawBigOverlayColor()
+	if self.bigOverlayColor then
+		love.graphics.setColor(self.bigOverlayColor)
 		love.graphics.rectangle("fill", 0, 0, canvas:getWidth(), canvas:getHeight())
 		love.graphics.setColor(1, 1, 1, 1)
 	end
@@ -907,8 +931,13 @@ function GameManager:setWeaponToPlayer()
 	if self.player then
 		if settings.GOD_MODE >= 2 then
 			self.player:setNewWeapon("minigun")
-		elseif not self.player.weapon and self.wasStartName and sm:get("level") > settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][2] then
-			self.player:setNewWeapon(settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][1])
+		elseif not self.player.weapon 
+				and self.wasStartName
+				and sm:get("level") > settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][2] then 
+				
+			if self.identity ~= "level_01_01" then
+				self.player:setNewWeapon(settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][1])
+			end
 		elseif not self.player.weapon and self.params.lastWeapon then
 			self:setLastWeaponToPlayer()
 		elseif not self.player.weapon then
@@ -1828,6 +1857,7 @@ function GameManager:drawUi()
 	end
 		
 	suit.draw()
+	tm.drawChoice()
 	
 	love.graphics.setColor(1, 1, 1, 1)
 end
@@ -2091,6 +2121,135 @@ function GameManager:hasEnemies()
 	end
 	
 	return hasEnemies
+end
+
+function GameManager:setSuicideScreen(set, type)
+    if set then
+        self.suicideScreen = type or 1
+    else
+        self.suicideScreen = nil
+    end
+	
+	if set and type == 1 then
+		self.suicideBackAlpha = 0
+	end
+
+    if set and type == 2 and self.player and self.player.weapon then
+        self:playSound("weapons/" .. self.player.weapon.name)
+    end
+	
+	if set and type == 3 then
+		self.suicideAlpha = 0
+		self.bigOverlayColor = {1, 1, 1, 0}
+	end
+end
+
+function GameManager:updateSuicideScreen(dt)
+	if self.suicideBackAlpha then
+		if not self.suicideBackAlphaStep then
+			self.suicideBackAlphaStep = 10
+		end
+	
+		self.suicideBackAlpha = (self.suicideBackAlpha or 0) + dt * self.suicideBackAlphaStep
+		
+		if self.suicideBackAlpha > 1 then
+			self.suicideBackAlpha = 1
+		end
+	end
+
+	if self.suicideAlpha then
+		if not self.suicideAlphaStep then
+			self.suicideAlphaStep = 7.5
+		elseif self.suicideAlphaStep == 0 then
+			self.suicideAlphaStepTimer = (self.suicideAlphaStepTimer or 0) + dt
+		end
+		
+		if self.suicideAlphaStepTimer and self.suicideAlphaStepTimer > 0.5 then
+			self.suicideAlphaStep = -1
+		end
+		
+		self.suicideAlpha = (self.suicideAlpha or 0) + self.suicideAlphaStep * dt
+		
+		if self.suicideAlpha > 1 then
+			self.suicideAlpha = 1
+			self.suicideAlphaStep = 0
+		elseif self.suicideAlpha < 0 then
+			self.suicideAlpha = nil
+			self.suicideAlphaStep = nil
+			self.suicideAlphaStepTimer = nil
+			self.suicideBackAlpha = nil
+			self.suicideBackAlphaStep = nil
+		end
+		
+		if self.suicideAlpha then
+			self.bigOverlayColor = {1, 1, 1, self.suicideAlpha}
+		else
+			self.bigOverlayColor = nil
+		end
+	end
+end
+
+function GameManager:drawSuicideScreen()
+    if not self.suicideScreen or not self.player or not self.player.weapon then return end
+	
+	local w = canvas:getWidth()
+	local h = canvas:getHeight()
+	
+	love.graphics.setColor({settings.FILL_COLOR_DAY[1], settings.FILL_COLOR_DAY[2], settings.FILL_COLOR_DAY[3], self.suicideBackAlpha or 0})
+	love.graphics.rectangle("fill", 0, 0, w, h)
+
+	local cx, cy = w * 0.5, h * 0.5
+
+	local iconInfo = wm.weaponIcons[self.player.weapon.name] or wm.weaponIcons.pistol
+	local row, col = iconInfo[1], iconInfo[2]
+
+	local tile = nil
+	if wm.weaponSheet and wm.weaponSheet.tiles and wm.weaponSheet.tiles[row] then
+		tile = wm.weaponSheet.tiles[row][col]
+	end
+	
+	if not tile then
+		if wm.weaponSheet and wm.weaponSheet.tiles and wm.weaponSheet.tiles[1] then
+			tile = wm.weaponSheet.tiles[1][1]
+		end
+	end
+
+	local sheetImage = wm.weaponSheet and wm.weaponSheet.image
+	local _, _, tileW, tileH = tile:getViewport()
+
+	local scale = 5
+	local gap = 128
+
+	local function drawTile(img, q, x, y, r, sx, sy, ox, oy, w)
+		if not q then
+			local iw, ih = img:getDimensions()
+			q = love.graphics.newQuad(0, 0, iw, ih, iw, ih)
+		end
+		
+		hf.drawOutlineImage(
+			img, q, x, y,
+			{
+				rotation = r,
+				sx = sx, sy = sy,
+				ox = ox, oy = oy,
+				width = w,
+				color = {1, 1, 1, self.suicideBackAlpha or 0}
+			}
+		)
+	end
+
+	local weaponAngle = 0
+	if self.suicideScreen == 3 then
+		weaponAngle = -math.pi / 8
+	end
+
+	local playerImg = self.playerIcon
+
+	drawTile(sheetImage, tile, cx - gap, cy, weaponAngle, scale, scale, tileW / 2, tileH / 2, 0)
+	
+	drawTile(playerImg, nil, cx + gap, cy, 0, scale, scale, playerImg:getWidth() / 2, playerImg:getHeight() / 2, 0)
+	
+	love.graphics.setColor(1, 1, 1)
 end
 
 return GameManager

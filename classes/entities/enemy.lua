@@ -991,7 +991,7 @@ function Enemy:killPlayer(camera)
 		local collider = data.collider
 		local player = collider.owner
 		
-		if settings.GOD_MODE == 1 or settings.GOD_MODE == 3 then
+		if settings.GOD_MODE == 1 or settings.GOD_MODE == 3 or self.cantKill then
 			local dx, dy = self.x - player.x, self.y - player.y
 			return self:kill(math.atan2(dy, dx))
 		elseif player:isAlive() then
@@ -1151,6 +1151,15 @@ end
 -- Sets if enemy need to check hearing and vision
 function Enemy:setChecking(checking)
 	self.noChecking = not checking
+	
+	return self
+end
+
+-- Sets if enemy can kill by entering player
+function Enemy:setKilling(killing)
+	self.cantKill = not killing
+	
+	return self
 end
 
 return Enemy

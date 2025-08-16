@@ -54,6 +54,150 @@ TextManager.buttonHeight = 40
 TextManager.buttonPaddingHorizontal = 20
 TextManager.buttonPaddingVertical = 10
 
+TextManager.suicideTimers = nil
+TextManager.suicideActive = false
+TextManager._suicide_nextIndex = nil
+TextManager._suicide_prev = nil
+
+TextManager._choiceDrawItems = {}
+
+function TextManager._stripTags(s)
+    if not s then return "" end
+    return (s:gsub("<%/?[%w_]+>", ""))
+end
+
+function TextManager._getPlainLength(s)
+    s = TextManager._stripTags(s or "")
+    return utf8.len(s or "") or 0
+end
+
+function TextManager._buildVisibleLines(s, visibleChars)
+    s = s or ""
+    local len = #s
+    local bytePos = 1
+    local visibleLeft = visibleChars or 0
+
+    local lines = {}
+    local currLine = {}
+    local currSegText = ""
+    local currSegColor = nil
+
+    local function flushSeg()
+        if currSegText ~= "" then
+            table.insert(currLine, { text = currSegText, color = currSegColor })
+            currSegText = ""
+        end
+    end
+
+    local function pushLine()
+        flushSeg()
+        table.insert(lines, currLine)
+        currLine = {}
+    end
+
+    while bytePos <= len and visibleLeft > 0 do
+        local ch = s:sub(bytePos, bytePos)
+        if ch == "<" then
+            local endpos = s:find(">", bytePos, true)
+            if not endpos then
+                local nextByte = utf8.offset(s, 2, bytePos) or (len + 1)
+                local uchar = s:sub(bytePos, nextByte - 1)
+                if uchar == "\n" then
+                    flushSeg()
+                    pushLine()
+                else
+                    currSegText = currSegText .. uchar
+                    visibleLeft = visibleLeft - 1
+                end
+                bytePos = nextByte
+            else
+                local tagContent = s:sub(bytePos + 1, endpos - 1)
+                local isClosing = tagContent:sub(1,1) == "/"
+                local tagName = isClosing and tagContent:sub(2) or tagContent
+                flushSeg()
+                if isClosing then
+                    currSegColor = nil
+                else
+                    currSegColor = tagName
+                end
+                bytePos = endpos + 1
+            end
+        else
+            local nextByte = utf8.offset(s, 2, bytePos) or (len + 1)
+            local uchar = s:sub(bytePos, nextByte - 1)
+            if uchar == "\n" then
+                flushSeg()
+                pushLine()
+            else
+                currSegText = currSegText .. uchar
+                visibleLeft = visibleLeft - 1
+            end
+            bytePos = nextByte
+        end
+    end
+
+    flushSeg()
+    if #currLine > 0 then
+        table.insert(lines, currLine)
+    end
+    if #lines == 0 then table.insert(lines, {}) end
+    return lines
+end
+
+function TextManager._buildAllSegments(s)
+    s = s or ""
+    local len = #s
+    local bytePos = 1
+
+    local segments = {}
+    local currSegText = ""
+    local currSegColor = nil
+
+    local function flushSeg()
+        if currSegText ~= "" then
+            table.insert(segments, { text = currSegText, color = currSegColor })
+            currSegText = ""
+        end
+    end
+
+    while bytePos <= len do
+        local ch = s:sub(bytePos, bytePos)
+        if ch == "<" then
+            local endpos = s:find(">", bytePos, true)
+            if not endpos then
+                local nextByte = utf8.offset(s, 2, bytePos) or (len + 1)
+                local uchar = s:sub(bytePos, nextByte - 1)
+                currSegText = currSegText .. uchar
+                bytePos = nextByte
+            else
+                local tagContent = s:sub(bytePos + 1, endpos - 1)
+                local isClosing = tagContent:sub(1,1) == "/"
+                local tagName = isClosing and tagContent:sub(2) or tagContent
+                flushSeg()
+                if isClosing then
+                    currSegColor = nil
+                else
+                    currSegColor = tagName
+                end
+                bytePos = endpos + 1
+            end
+        else
+            local nextByte = utf8.offset(s, 2, bytePos) or (len + 1)
+            local uchar = s:sub(bytePos, nextByte - 1)
+            if uchar == "\n" then
+                flushSeg()
+                table.insert(segments, { text = "\n", color = nil })
+            else
+                currSegText = currSegText .. uchar
+            end
+            bytePos = nextByte
+        end
+    end
+
+    flushSeg()
+    return segments
+end
+
 function TextManager.load(sceneName, gamemanager)
     local lang = options.game.language
 
@@ -70,14 +214,15 @@ function TextManager.load(sceneName, gamemanager)
     TextManager.gamemanager = gamemanager
     TextManager.currentIndex = 1
     TextManager.currentText = TextManager.texts[1] and TextManager.texts[1].text or ""
-    TextManager.currentTextLength = utf8.len(TextManager.currentText or "")
+    TextManager.currentTextLength = TextManager._getPlainLength(TextManager.currentText or "")
     TextManager.visibleLength = 0
     TextManager.timer = 0
     TextManager.speedUp = false
     TextManager.active = true
     TextManager.lastCameraIndex = -1
     TextManager.buttonSkipped = false
-	TextManager.shown[TextManager.currentIndex] = true
+    TextManager.shown = {}
+    TextManager.shown[TextManager.currentIndex] = true
 end
 
 function TextManager.loadDialog(sceneName, gamemanager)
@@ -115,7 +260,7 @@ function TextManager.loadDialog(sceneName, gamemanager)
     TextManager._dialogState = "idle"
     TextManager._dialogHoldTimer = 0
     TextManager._dialogPauseTimer = 0
-	
+
     if TextManager.dialogActive then
         TextManager:_loadDialogEntry(TextManager.dialogIndex)
     end
@@ -130,7 +275,7 @@ function TextManager:_loadDialogEntry(index)
 
     TextManager.dialogCurrentText = tostring(entry.text or "")
     TextManager.dialogCurrentLength = utf8.len(TextManager.dialogCurrentText)
-    TextManager.dialogVisibleLength = 0
+	TextManager.dialogVisibleLength = 0
     TextManager.dialogTimer = 0
     TextManager.dialogSpeedUp = false
 
@@ -142,44 +287,53 @@ function TextManager:_loadDialogEntry(index)
 end
 
 function TextManager.isChoice()
-	local current = TextManager.texts[TextManager.currentIndex]
-	return current and current.choice
+    local current = TextManager.texts[TextManager.currentIndex]
+    return current and current.choice
 end
 
 function TextManager.update(dt)
-	if TextManager.active and TextManager.currentText then
+    TextManager._choiceDrawItems = {}
+
+    if TextManager.active and TextManager.currentText then
         local current = TextManager.texts[TextManager.currentIndex]
-		
-        if current and current.choice then
-			local buttonFont = TextManager.gamemanager.params.fonts.pixel16
-			local choices = TextManager.getAvailableChoices()
-		
-			if not current.buttonWidth then
-				current.buttonWidth = -1
-				for i, ch in ipairs(choices) do
-					local tw = buttonFont:getWidth(ch.text) + TextManager.buttonPaddingHorizontal * 2
-					if current.buttonWidth < tw then
-						current.buttonWidth = tw
-					end
-				end
-			end
-			
-			local canvasH = canvas:getHeight()
+
+        if current and current.choice and not TextManager.suicideActive then
+            local buttonFont = TextManager.gamemanager.params.fonts.pixel16
+            local choices = TextManager.getAvailableChoices()
+
+            if not current.buttonWidth then
+                current.buttonWidth = -1
+                for i, ch in ipairs(choices) do
+                    local plain = TextManager._stripTags(ch.text or "")
+                    local tw = buttonFont:getWidth(plain) + TextManager.buttonPaddingHorizontal * 2
+                    if current.buttonWidth < tw then
+                        current.buttonWidth = tw
+                    end
+                end
+            end
+
+            local canvasH = canvas:getHeight()
             for i, ch in ipairs(choices) do
-                if suit.Button(
-					ch.text, 
-					{font = buttonFont}, 
-					TextManager.buttonMarginHorizontal, 
-					canvasH - TextManager.buttonMarginVertical - (#choices - i + 1) * (TextManager.buttonHeight + TextManager.buttonPaddingVertical) + TextManager.buttonPaddingVertical, 
-					current.buttonWidth, 
-					TextManager.buttonHeight
-				).hit then
+                local x = TextManager.buttonMarginHorizontal
+                local y = canvasH - TextManager.buttonMarginVertical - (#choices - i + 1) * (TextManager.buttonHeight + TextManager.buttonPaddingVertical) + TextManager.buttonPaddingVertical
+                local w = current.buttonWidth
+                local h = TextManager.buttonHeight
+
+                local res = suit.Button("", { font = buttonFont, id = i }, x, y, w, h)
+                local segments = TextManager._buildAllSegments(ch.text or "")
+                table.insert(TextManager._choiceDrawItems, {
+                    segments = segments,
+                    x = x, y = y, w = w, h = h,
+                    font = buttonFont
+                })
+
+                if res.hit then
                     TextManager.currentIndex = ch.id
                     TextManager.currentText = TextManager.texts[TextManager.currentIndex].text
-                    TextManager.currentTextLength = #TextManager.currentText
+                    TextManager.currentTextLength = TextManager._getPlainLength(TextManager.currentText or "")
                     TextManager.visibleLength = 0
-					TextManager.speedUp = false
-					TextManager.shown[TextManager.currentIndex] = true
+                    TextManager.speedUp = false
+                    TextManager.shown[TextManager.currentIndex] = true
                     return
                 end
             end
@@ -205,7 +359,7 @@ function TextManager.update(dt)
             end
         end
     end
-	
+
     if TextManager.dialogActive and TextManager.dialogCurrentText then
         local delay = TextManager.dialogSpeedUp and TextManager.fastTypingDelay or TextManager.typingDelay
         if TextManager._dialogState == "revealing" then
@@ -243,6 +397,20 @@ function TextManager.update(dt)
             end
         end
     end
+
+    if TextManager.suicideActive and TextManager.suicideTimers then
+        for i = #TextManager.suicideTimers, 1, -1 do
+            local t = TextManager.suicideTimers[i]
+            t.time = t.time - dt
+            if t.time <= 0 then
+                if t.action then pcall(t.action) end
+                table.remove(TextManager.suicideTimers, i)
+            end
+        end
+        if #TextManager.suicideTimers == 0 then
+            TextManager.suicideTimers = nil
+        end
+    end
 end
 
 function TextManager.draw()
@@ -260,50 +428,95 @@ function TextManager.draw()
         local prevFont = love.graphics.getFont()
         love.graphics.setFont(font)
 
-        local bytePos = utf8.offset(TextManager.currentText, TextManager.visibleLength + 1)
-        local visible = bytePos and TextManager.currentText:sub(1, bytePos - 1) or TextManager.currentText
-
-        local lines = {}
-        for line in visible:gmatch("([^\n]*)") do
-            if line ~= "" then table.insert(lines, line) end
-        end
+        local linesSegments = TextManager._buildVisibleLines(TextManager.currentText, TextManager.visibleLength)
 
         local lineHeight = font:getHeight()
-        local totalHeight = #lines * (lineHeight + offsetY) - offsetY
+        local totalLines = #linesSegments
+        local totalHeight = totalLines * (lineHeight + offsetY) - offsetY
 
         local current = TextManager.texts[TextManager.currentIndex]
         local startX = screenWidth / 2
         local startY = screenHeight - settings.SCENE_LINES_HEIGHT / 2
-        if current.pos == "up" then
+        if current and current.pos == "up" then
             startY = settings.SCENE_LINES_HEIGHT / 2
         end
         startY = startY - totalHeight / 2
 
-        local nameMeta = TextManager.characters[current.char]
+        local nameMeta = (current and current.char) and TextManager.characters[current.char]
         local nameStr, nameWidth = "", 0
         if nameMeta then
             nameStr = nameMeta.name .. ": "
             nameWidth = font:getWidth(nameStr)
         end
 
-        for i, line in ipairs(lines) do
+        local function lineWidthFromSegments(segments)
+            local w = 0
+            for _, seg in ipairs(segments) do
+                if seg.text and seg.text ~= "" then
+                    w = w + font:getWidth(seg.text)
+                end
+            end
+            return w
+        end
+
+        for i, segments in ipairs(linesSegments) do
             local y = startY + (i - 1) * (lineHeight + offsetY)
 
+            local cleanLineWidth = lineWidthFromSegments(segments)
+
             if i == 1 and nameMeta then
-                local hex = nameMeta.color
+                local hex = nameMeta.color or "#FFFFFF"
                 local r = tonumber(hex:sub(2,3), 16) / 255
                 local g = tonumber(hex:sub(4,5), 16) / 255
                 local b = tonumber(hex:sub(6,7), 16) / 255
 
                 love.graphics.setColor(r, g, b)
+                love.graphics.print(nameStr, startX - (nameWidth + cleanLineWidth) / 2, y)
+                love.graphics.setColor(1,1,1)
 
-                love.graphics.print(nameStr, startX - (nameWidth + font:getWidth(line)) / 2, y)
-
-                love.graphics.setColor(1, 1, 1)
-
-                love.graphics.print(line, startX - font:getWidth(line) / 2 + nameWidth / 2, y)
+                local x = startX - cleanLineWidth / 2 + nameWidth / 2
+                for _, seg in ipairs(segments) do
+                    if seg.text and seg.text ~= "" then
+                        if seg.color and TextManager.characters[seg.color] and TextManager.characters[seg.color].color then
+                            local hex2 = TextManager.characters[seg.color].color
+                            if type(hex2) == "string" and #hex2 >= 7 and hex2:sub(1,1) == "#" then
+                                local rr = tonumber(hex2:sub(2,3), 16) / 255
+                                local gg = tonumber(hex2:sub(4,5), 16) / 255
+                                local bb = tonumber(hex2:sub(6,7), 16) / 255
+                                love.graphics.setColor(rr, gg, bb)
+                            else
+                                love.graphics.setColor(1,1,1)
+                            end
+                        else
+                            love.graphics.setColor(1,1,1)
+                        end
+                        love.graphics.print(seg.text, x, y)
+                        x = x + font:getWidth(seg.text)
+                    end
+                end
+                love.graphics.setColor(1,1,1)
             else
-                love.graphics.print(line, startX - font:getWidth(line) / 2, y)
+                local x = startX - cleanLineWidth / 2
+                for _, seg in ipairs(segments) do
+                    if seg.text and seg.text ~= "" then
+                        if seg.color and TextManager.characters[seg.color] and TextManager.characters[seg.color].color then
+                            local hex2 = TextManager.characters[seg.color].color
+                            if type(hex2) == "string" and #hex2 >= 7 and hex2:sub(1,1) == "#" then
+                                local rr = tonumber(hex2:sub(2,3), 16) / 255
+                                local gg = tonumber(hex2:sub(4,5), 16) / 255
+                                local bb = tonumber(hex2:sub(6,7), 16) / 255
+                                love.graphics.setColor(rr, gg, bb)
+                            else
+                                love.graphics.setColor(1,1,1)
+                            end
+                        else
+                            love.graphics.setColor(1,1,1)
+                        end
+                        love.graphics.print(seg.text, x, y)
+                        x = x + font:getWidth(seg.text)
+                    end
+                end
+                love.graphics.setColor(1,1,1)
             end
         end
 
@@ -352,29 +565,69 @@ function TextManager.draw()
             screenX, screenY = cam:toWorldCoords(worldX, worldY)
         end
 
-		local prevFont = love.graphics.getFont()
-		love.graphics.setFont(font)
+        local prevFont = love.graphics.getFont()
+        love.graphics.setFont(font)
 
-		local camX, camY = cam.x, cam.y
+        local camX, camY = cam.x, cam.y
 
-		local startY = worldY - totalHeight / 2
-		for i, line in ipairs(lines) do
-			local y = startY + (i - 1) * lineHeight
-			local w = font:getWidth(line)
-			local h = font:getHeight()
+        local startY = worldY - totalHeight / 2
+        for i, line in ipairs(lines) do
+            local y = startY + (i - 1) * lineHeight
+            local w = font:getWidth(line)
+            local h = font:getHeight()
 
-			local screenX = (worldX - camX) * cam.scale + love.graphics.getWidth() / 2
-			local screenY = (y - camY) * cam.scale + love.graphics.getHeight() / 2
+            local screenX = (worldX - camX) * cam.scale + love.graphics.getWidth() / 2
+            local screenY = (y - camY) * cam.scale + love.graphics.getHeight() / 2
 
-			hf.drawOutlineText(
-				line, screenX, screenY, 
-				2, 0, 
-				cam.scale / settings.ZOOM, cam.scale / settings.ZOOM, 
-				w / 2, h / 2
-			)
-		end
-		
-		love.graphics.setFont(prevFont)
+            hf.drawOutlineText(
+                line, screenX, screenY,
+                2, 0,
+                cam.scale / settings.ZOOM, cam.scale / settings.ZOOM,
+                w / 2, h / 2
+            )
+        end
+
+        love.graphics.setFont(prevFont)
+    end
+end
+
+function TextManager.drawChoice()
+    if TextManager._choiceDrawItems and #TextManager._choiceDrawItems > 0 then
+        local prevFont = love.graphics.getFont()
+        for _, it in ipairs(TextManager._choiceDrawItems) do
+            love.graphics.setFont(it.font)
+			
+            local cleanW = 0
+            for _, seg in ipairs(it.segments) do
+                if seg.text ~= "\n" then cleanW = cleanW + it.font:getWidth(seg.text) end
+            end
+            local textX = it.x + (it.w / 2) - (cleanW / 2)
+            local textY = it.y + (it.h / 2) - (it.font:getHeight() / 2)
+            local x = textX
+            for _, seg in ipairs(it.segments) do
+                if seg.text == "\n" then
+				
+                elseif seg.text and seg.text ~= "" then
+                    if seg.color and TextManager.characters[seg.color] and TextManager.characters[seg.color].color then
+                        local hex2 = TextManager.characters[seg.color].color
+                        if type(hex2) == "string" and #hex2 >= 7 and hex2:sub(1,1) == "#" then
+                            local rr = tonumber(hex2:sub(2,3), 16) / 255
+                            local gg = tonumber(hex2:sub(4,5), 16) / 255
+                            local bb = tonumber(hex2:sub(6,7), 16) / 255
+                            love.graphics.setColor(rr, gg, bb)
+                        else
+                            love.graphics.setColor(1,1,1)
+                        end
+                    else
+                        love.graphics.setColor(1,1,1)
+                    end
+                    love.graphics.print(seg.text, x, textY)
+                    x = x + it.font:getWidth(seg.text)
+                end
+            end
+            love.graphics.setColor(1,1,1)
+        end
+        love.graphics.setFont(prevFont)
     end
 end
 
@@ -404,6 +657,8 @@ end
 function TextManager.mousereleased(x, y, button)
     if not TextManager.active then return end
 
+    if TextManager.suicideActive then return end
+
     if settings.DEBUG == 1 and button == 3 then
         TextManager.active = false
 
@@ -422,33 +677,85 @@ function TextManager.mousereleased(x, y, button)
 
         return
     end
-	
+
     if button == 1 or button == 2 then
-		if TextManager.visibleLength < TextManager.currentTextLength then
-			TextManager.speedUp = true
-		elseif not TextManager.isChoice() then
-			TextManager.speedUp = false
+        if TextManager.visibleLength < TextManager.currentTextLength then
+            TextManager.speedUp = true
+        elseif not TextManager.isChoice() then
+            TextManager.speedUp = false
 
-			local prev = TextManager.texts[TextManager.currentIndex]
-			if prev and prev["goto"] then
-				TextManager.currentIndex = prev["goto"]
-			else
-				TextManager.currentIndex = TextManager.currentIndex + 1
-			end
+            local prev = TextManager.texts[TextManager.currentIndex]
 
-			if TextManager.texts[TextManager.currentIndex] and not prev["end"] then
-				local next = TextManager.texts[TextManager.currentIndex]
-				TextManager.currentText = next.text
-				TextManager.currentTextLength = utf8.len(next.text)
-				TextManager.visibleLength = 0
-				TextManager.timer = 0
-				TextManager.shown[TextManager.currentIndex] = true
-			else
-				TextManager.active = false
-				if TextManager.doneCallback then TextManager.doneCallback() end
-			end
-		end
-	end
+            local nextIndex = nil
+            if prev and prev["goto"] then
+                nextIndex = prev["goto"]
+            else
+                nextIndex = TextManager.currentIndex + 1
+            end
+
+            if prev and prev.suicide and TextManager.gamemanager and not TextManager.suicideActive then
+                TextManager.suicideActive = true
+                TextManager._suicide_prev = prev
+                TextManager._suicide_nextIndex = nextIndex
+
+                TextManager.suicideTimers = {
+                    { time = 0.25, action = function()
+                        if TextManager.gamemanager and TextManager.gamemanager.setSuicideScreen then
+                            TextManager.gamemanager:setSuicideScreen(true, 1)
+                        end
+                    end },
+                    { time = 1, action = function()
+                        if TextManager.gamemanager and TextManager.gamemanager.setSuicideScreen then
+                            TextManager.gamemanager:setSuicideScreen(true, 2)
+                        end
+                    end },
+                    { time = 1.2, action = function()
+                        if TextManager.gamemanager and TextManager.gamemanager.setSuicideScreen then
+                            TextManager.gamemanager:setSuicideScreen(true, 3)
+                        end
+                    end },
+                    { time = 1.5, action = function()
+                        if TextManager.gamemanager and TextManager.gamemanager.setSuicideScreen then
+                            TextManager.gamemanager:setSuicideScreen(false)
+                        end
+
+                        TextManager.suicideActive = false
+                        local ni = TextManager._suicide_nextIndex
+                        TextManager._suicide_nextIndex = nil
+                        TextManager._suicide_prev = nil
+
+                        if ni and TextManager.texts[ni] and not (prev and prev["end"]) then
+                            TextManager.currentIndex = ni
+                            local next = TextManager.texts[TextManager.currentIndex]
+                            TextManager.currentText = next.text
+                            TextManager.currentTextLength = TextManager._getPlainLength(TextManager.currentText or "")
+                            TextManager.visibleLength = TextManager.currentTextLength
+                            TextManager.timer = 0
+                            TextManager.shown[TextManager.currentIndex] = true
+                        else
+                            TextManager.active = false
+                            if TextManager.doneCallback then TextManager.doneCallback() end
+                        end
+                    end }
+                }
+
+                return
+            end
+
+            if TextManager.texts[nextIndex] and not prev["end"] then
+                TextManager.currentIndex = nextIndex
+                local next = TextManager.texts[TextManager.currentIndex]
+                TextManager.currentText = next.text
+                TextManager.currentTextLength = TextManager._getPlainLength(TextManager.currentText or "")
+                TextManager.visibleLength = 0
+                TextManager.timer = 0
+                TextManager.shown[TextManager.currentIndex] = true
+            else
+                TextManager.active = false
+                if TextManager.doneCallback then TextManager.doneCallback() end
+            end
+        end
+    end
 end
 
 function TextManager.isFinished()
@@ -460,8 +767,8 @@ function TextManager.onFinish(callback)
 end
 
 function TextManager.clear()
-	TextManager.clearText()
-	TextManager.clearDialog()
+    TextManager.clearText()
+    TextManager.clearDialog()
 end
 
 function TextManager.clearText()
@@ -475,7 +782,12 @@ function TextManager.clearText()
     TextManager.active = false
     TextManager.lastCameraIndex = -1
     TextManager.buttonSkipped = false
-	TextManager.shown = {}
+    TextManager.shown = {}
+    TextManager.suicideTimers = nil
+    TextManager.suicideActive = false
+    TextManager._suicide_nextIndex = nil
+    TextManager._suicide_prev = nil
+    TextManager._choiceDrawItems = {}
     if TextManager.doneCallback then TextManager.doneCallback() end
 end
 

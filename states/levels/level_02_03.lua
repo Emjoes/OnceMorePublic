@@ -14,7 +14,7 @@ local p = {
 }
 
 function level:load()
-	self:setNextState("scene_02_01")
+	self:setNextState("main_menu")
 	self:setMusicContinue(false)
 end
 
@@ -57,7 +57,7 @@ function level:script()
 	self.boss = self:createEnemy(2, 3, 50, {
 		{"walk", 3, 50},
 		{"stay", -1},
-	}):setFrozen(true)
+	}):setFrozen(true):setKilling(false)
 
 	self:setExitArrow(2.5, 8)
 	self:setExitCollider(0.5, 4.5, 3, 1.5)

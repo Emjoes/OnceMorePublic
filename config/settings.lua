@@ -1,6 +1,6 @@
 return {
 	NAME = "Once More",                       -- game name
-	VERSION = "0.0.1.30",                     -- game version
+	VERSION = "0.0.1.31",                     -- game version
 	
 	DEBUG = 0,                                -- 0 - standard game
 	                                          -- 1 - features for debug can be turned on
@@ -90,7 +90,7 @@ return {
 		{ "shotgun", 2 },
 	},
 	
-	LEVEL_COUNT = 3,
+	LEVEL_COUNT = 2,
 	
 	BASE_WIDTH = 1536,
 	BASE_HEIGHT = 864,
