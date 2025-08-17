@@ -14,7 +14,7 @@ local p = {
 }
 
 function level:load()
-	self:setNextState("main_menu")
+	self:setNextState("scene_02_01")
 	self:setMusicContinue(false)
 end
 

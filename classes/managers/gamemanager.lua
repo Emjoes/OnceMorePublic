@@ -17,6 +17,7 @@ local hf = require "classes.helpers.helpfunctions"
 local am = require "classes.managers.audiomanager"
 local bm = require "classes.managers.bulletmanager"
 local cm = require "classes.managers.corpsemanager"
+local pm = require "classes.managers.perkmanager"
 local sm = require "classes.managers.savemanager"
 local tm = require "classes.managers.textmanager"
 local wm = require "classes.managers.weaponmanager"
@@ -338,7 +339,7 @@ function GameManager:defaultDraw(params)
 			end
 			
 			if self.player and self.state == "level" and not self.startName then
-				self.player:drawAmmo()
+				self.player:drawHud(self)
 			end
 				
 			if self.player and self.player:isKilled() then
@@ -396,7 +397,7 @@ end
 function GameManager:defaultMousepressed(x, y, button)
 	if not self.isStartWaiting then
 		if self.state == "level" and not self.startName then
-			self.player:mousepressed(x, y, button, self.params)
+			self.player:mousepressed(x, y, button, self)
 		end
 	end
 end
@@ -405,8 +406,20 @@ function GameManager:defaultMousereleased(x, y, button)
 	local screenH, rectH = canvas:getHeight(), 250
 	local boundsUp, boundsDown = screenH / 2 - rectH / 2, screenH / 2 + rectH / 2
     
-	if boundsUp <= y and y <= boundsDown and self.state == "level" and self.startAlpha == 1 and not self.isStartFading and button == 1 then
-		if (sm:get("level") > settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][2] or self.identity == "level_01_01") then
+	if boundsUp <= y and y <= boundsDown 
+			and self.state == "level" 
+			and self.startAlpha == 1 
+			and not self.isStartFading 
+			and button == 1 then
+			
+		if (self.selectedStartWeapon
+				and sm:get("level") > settings.LEVEL_WEAPONS[self.selectedStartWeapon][2] 
+				or self.identity == "level_01_01")
+				and (self.selectedStartPerk
+				and sm:get("level") > settings.LEVEL_PERKS[self.selectedStartPerk][2] 
+				or self.identity == "level_01_01"
+				or self.identity == "level_02_01") then
+				
 			self.startName = false
 			
 			if self.player then
@@ -935,8 +948,11 @@ function GameManager:setWeaponToPlayer()
 		end
 		
 		if self.identity ~= "level_01_01" then
-			if self.wasStartName and sm:get("level") > settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][2] then
-				self.player:setNewWeapon(settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][1])
+			if self.wasStartName 
+					and self.selectedStartWeapon 
+					and sm:get("level") > settings.LEVEL_WEAPONS[self.selectedStartWeapon][2] then
+					
+				self.player:setNewWeapon(settings.LEVEL_WEAPONS[self.selectedStartWeapon][1])
 			elseif self.params.lastWeapon then
 				self:setLastWeaponToPlayer()
 			else
@@ -1520,6 +1536,7 @@ function GameManager:reload()
 	self:setHintProgress()
 	
 	self.selectedStartWeapon = nil
+	self.selectedStartPerk = nil
 end
 
 function GameManager:reloadAllStates()
@@ -1591,10 +1608,23 @@ function GameManager:drawStart()
 		hf.drawOutlineText(startText, nameX, nameY, 0)
 		
 		local text
-		if sm:get("level") > settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][2] or self.identity == "level_01_01" then
+		if (self.selectedStartWeapon
+				and sm:get("level") > settings.LEVEL_WEAPONS[self.selectedStartWeapon][2] 
+				or self.identity == "level_01_01")
+				and (self.selectedStartPerk
+				and sm:get("level") > settings.LEVEL_PERKS[self.selectedStartPerk][2] 
+				or self.identity == "level_01_01"
+				or self.identity == "level_02_01") then
+				
 			text = tostring(self:getGlobal("click_here"))
-		else
+		elseif self.selectedStartPerk
+				and sm:get("level") > settings.LEVEL_PERKS[self.selectedStartPerk][2] 
+				or self.identity == "level_01_01"
+				or self.identity == "level_02_01" then
+				
 			text = tostring(self:getGlobal("choose_weapon"))
+		else
+			text = tostring(self:getGlobal("choose_perk"))
 		end
 		
 		local showDuration = 0.8
@@ -1612,7 +1642,7 @@ function GameManager:drawStart()
 		love.graphics.setColor(1, 1, 1)
 		love.graphics.setFont(prevFont)
 		
-		self:drawStartChoose()
+		self:drawStartChoice()
 	end
 end
 
@@ -1900,10 +1930,36 @@ function GameManager:loadStartChoose()
 		if buttonWR.hit then
 			self.selectedStartWeapon = self.selectedStartWeapon % #settings.LEVEL_WEAPONS + 1
 		end
+		
+		if self.identity ~= "level_02_01" then
+			if not self.selectedStartPerk then
+				self.selectedStartPerk = 1
+			end
+			
+			bmh = cw - (bmh + bw * 2 + bp * 2 + ww)
+			
+			buttonWL = suit.Button(self.hudArrowLeft, {id = 3}, 
+				bmh, (ch / 2 - rectH / 2 - blackPaddingY) / 2 - bh / 2,
+				bw, bh
+			)
+			
+			buttonWR = suit.Button(self.hudArrowRight, {id = 4}, 
+				bmh + bw + bp * 2 + ww, (ch / 2 - rectH / 2 - blackPaddingY) / 2 - bh / 2,
+				bw, bh
+			)
+
+			if buttonWL.hit then
+				self.selectedStartPerk = (self.selectedStartPerk - 2) % #settings.LEVEL_PERKS + 1
+			end
+
+			if buttonWR.hit then
+				self.selectedStartPerk = self.selectedStartPerk % #settings.LEVEL_PERKS + 1
+			end
+		end
 	end
 end
 
-function GameManager:drawStartChoose()
+function GameManager:drawStartChoice()
 	if self.startAlpha and self.selectedStartWeapon and self.identity ~= "level_01_01" then
 		local scale = settings.WEAPON_DRAW_SCALE
 		local cw, ch = canvas:getWidth(), canvas:getHeight()
@@ -1970,6 +2026,63 @@ function GameManager:drawStartChoose()
 			love.graphics.setColor(1, 1, 1, self.startAlpha)
 			love.graphics.draw(self.hudLock, drawX, drawY, 0, scale, scale, ww / 2, ww / 2)
 			love.graphics.setColor(1, 1, 1)
+		end
+		
+		if self.selectedStartPerk and self.identity ~= "level_02_01" then
+			local perkName = settings.LEVEL_PERKS[self.selectedStartPerk][1]
+			row, col = pm.perkIcons[perkName][1], pm.perkIcons[perkName][2]
+		
+			local lastbmh = bmh
+			bmh = cw - (bmh + bw * 2 + bp * 2 + ww)
+			drawX = drawX - lastbmh + bmh
+			
+			if curLevel > settings.LEVEL_PERKS[self.selectedStartPerk][2] then
+				color = { 1, 1, 1, self.startAlpha }
+			else
+				color = { 0.25, 0.25, 0.25, self.startAlpha }
+			end
+			
+			love.graphics.setColor(0, 0, 0, self.startAlpha)
+		
+			love.graphics.rectangle(
+				"fill", 
+				bmh + bw + bp * 2 + ww - blackPaddingY, 
+				(ch / 2 - rectH / 2 - blackPaddingY) / 2 - bh / 2 - blackPaddingY,
+				bw + blackPaddingY * 2, 
+				bh + blackPaddingY * 2,
+				suit.theme.cornerRadius
+			)
+			
+			love.graphics.rectangle(
+				"fill", 
+				bmh - blackPaddingY, 
+				(ch / 2 - rectH / 2 - blackPaddingY) / 2 - bh / 2 - blackPaddingY, 
+				bw + blackPaddingY * 2, 
+				bh + blackPaddingY * 2,
+				suit.theme.cornerRadius
+			)
+		
+			hf.drawOutlineImage(
+				pm.perkSheet.image,
+				pm.perkSheet.tiles[row][col],
+				drawX, drawY,
+				{
+					width = 0,
+					color = color,
+					rotation = math.rad(rotation),
+					sx = scale,
+					sy = scale,
+					ox = ww / 2,
+					oy = ww / 2,
+					withImage = curLevel > settings.LEVEL_PERKS[self.selectedStartPerk][2],
+				}
+			)
+		
+			if curLevel <= settings.LEVEL_PERKS[self.selectedStartPerk][2] then
+				love.graphics.setColor(1, 1, 1, self.startAlpha)
+				love.graphics.draw(self.hudLock, drawX, drawY, 0, scale, scale, ww / 2, ww / 2)
+				love.graphics.setColor(1, 1, 1)
+			end
 		end
 	end
 end

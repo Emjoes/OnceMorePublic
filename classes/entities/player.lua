@@ -8,6 +8,7 @@ local hf = require "classes.helpers.helpfunctions"
 
 local am = require "classes.managers.audiomanager"
 local cm = require "classes.managers.corpsemanager"
+local pm = require "classes.managers.perkmanager"
 local wm = require "classes.managers.weaponmanager"
 
 local settings = require "config.settings"
@@ -205,44 +206,72 @@ function Player:tryShoot(camera, world)
 	end
 end
 
-function Player:drawAmmo()
-	if self.weapon then
-		local row = (wm.weaponIcons[self.weapon.name] or wm.weaponIcons.pistol)[1]
-		local col = (wm.weaponIcons[self.weapon.name] or wm.weaponIcons.pistol)[2]
-		
-		if wm.weaponSheet.tiles[row] == nil or wm.weaponSheet.tiles[row][col] == nil then
-			row = 1
-			col = 1
+function Player:drawHud(gm)
+	if self:isAlive() then
+		if self.weapon then
+			local row = (wm.weaponIcons[self.weapon.name] or wm.weaponIcons.pistol)[1]
+			local col = (wm.weaponIcons[self.weapon.name] or wm.weaponIcons.pistol)[2]
+			
+			if wm.weaponSheet.tiles[row] == nil or wm.weaponSheet.tiles[row][col] == nil then
+				row = 1
+				col = 1
+			end
+
+			local screenW, screenH = canvas:getDimensions()
+
+			local text = string.format("%d/%d", self.weapon.ammo, self.weapon.maxAmmo)
+			local font = love.graphics.getFont()
+			local textW = font:getWidth(text)
+			local textH = font:getHeight()
+			
+			local bounds = hf.getQuadBounds(wm.weaponSheet.imageData, wm.weaponSheet.tiles[row][col])
+			local qx, qy, qw, qh = wm.weaponSheet.tiles[row][col]:getViewport()
+			
+			local scale = settings.WEAPON_DRAW_SCALE
+			
+			love.graphics.draw(
+				wm.weaponSheet.image, 
+				wm.weaponSheet.tiles[row][col], 
+				settings.WEAPON_ICON_PADDING[1] - bounds.x * scale + qw / 2 * scale,
+				screenH - settings.WEAPON_ICON_PADDING[2] * 2 - textH - (qh + bounds.height) * scale / 2 + qh / 2 * scale,
+				math.rad((wm.weaponIcons[self.weapon.name] or wm.weaponIcons.pistol)[3] or 0),
+				scale, scale,
+				qw / 2, qh / 2
+			)
+			
+			if self.weapon.maxAmmo ~= -1 then
+				hf.drawOutlineText(
+					text,
+					settings.WEAPON_ICON_PADDING[1], 
+					screenH - settings.WEAPON_ICON_PADDING[2] - textH,
+					3
+				)
+			end
 		end
-
-		local screenW, screenH = canvas:getDimensions()
-
-		local text = string.format("%d/%d", self.weapon.ammo, self.weapon.maxAmmo)
-		local font = love.graphics.getFont()
-		local textW = font:getWidth(text)
-		local textH = font:getHeight()
 		
-		local bounds = hf.getQuadBounds(wm.weaponSheet.imageData, wm.weaponSheet.tiles[row][col])
-		local qx, qy, qw, qh = wm.weaponSheet.tiles[row][col]:getViewport()
-		
-		local scale = settings.WEAPON_DRAW_SCALE
-		
-		love.graphics.draw(
-			wm.weaponSheet.image, 
-			wm.weaponSheet.tiles[row][col], 
-			settings.WEAPON_ICON_PADDING[1] - bounds.x * scale + qw / 2 * scale,
-			screenH - settings.WEAPON_ICON_PADDING[2] * 2 - textH - (qh + bounds.height) * scale / 2 + qh / 2 * scale,
-			math.rad((wm.weaponIcons[self.weapon.name] or wm.weaponIcons.pistol)[3] or 0),
-			scale, scale,
-			qw / 2, qh / 2
-		)
-		
-		if self.weapon.maxAmmo ~= -1 then
-			hf.drawOutlineText(
-				text,
-				settings.WEAPON_ICON_PADDING[1], 
-				screenH - settings.WEAPON_ICON_PADDING[2] - textH,
-				3
+		if gm.selectedStartPerk then
+			local perkName = settings.LEVEL_PERKS[gm.selectedStartPerk][1]
+			local row = pm.perkIcons[perkName][1]
+			local col = pm.perkIcons[perkName][2]
+			
+			if pm.perkSheet.tiles[row] == nil or pm.perkSheet.tiles[row][col] == nil then
+				row = 1
+				col = 1
+			end
+			
+			local bounds = hf.getQuadBounds(pm.perkSheet.imageData, pm.perkSheet.tiles[row][col])
+			local qx, qy, qw, qh = wm.weaponSheet.tiles[row][col]:getViewport()
+			
+			local scale = settings.WEAPON_DRAW_SCALE
+			
+			love.graphics.draw(
+				pm.perkSheet.image, 
+				pm.perkSheet.tiles[row][col], 
+				settings.WEAPON_ICON_PADDING[1] - bounds.x * scale + qw / 2 * scale,
+				settings.WEAPON_ICON_PADDING[2] - bounds.y * scale + qh / 2 * scale,
+				0,
+				scale, scale,
+				qw / 2, qh / 2
 			)
 		end
 	end
@@ -269,7 +298,7 @@ function Player:drawCornerText(text, fonts)
 	love.graphics.setFont(prevFont)
 end
 
-function Player:mousepressed(x, y, button, params)
+function Player:mousepressed(x, y, button, gm)
 	if self:isAlive() then
 		if button == 1 then
 			if self.weapon and self.weapon.maxAmmo == -1 then
@@ -279,13 +308,22 @@ function Player:mousepressed(x, y, button, params)
 			end
 		
 			if self.weapon and self.weapon.isAutomatic == false then
-				self:tryShoot(params.camera, params.world)
+				self:tryShoot(gm.params.camera, gm.params.world)
 			end
 		elseif button == 2 then
 			local closestWeapon = self:findClosestWeapon()
 
 			if closestWeapon then
 				closestWeapon:pick(self)
+				
+				if self.weapon.name == "pistol" 
+						and gm.selectedStartPerk 
+						and settings.LEVEL_PERKS[gm.selectedStartPerk][1] == "pistol_silent" then
+					
+					local ammo = self.weapon.ammo
+					self.weapon = wm:createWeapon("pistol_silent", self)
+					self.weapon.ammo = math.max(1, ammo)
+				end
 			elseif self.weapon then
 				self.weapon:drop()
 				self:setWeapon(nil)

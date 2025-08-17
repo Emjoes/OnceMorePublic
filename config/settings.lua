@@ -1,11 +1,11 @@
 return {
 	NAME = "Once More",                       -- game name
-	VERSION = "0.0.2.0",                      -- game version
+	VERSION = "0.0.2.1",                      -- game version
 	
 	DEBUG = 0,                                -- 0 - standard game
 	                                          -- 1 - features for debug can be turned on
 	
-	GOD_MODE = 0,                             -- 0 - standard game
+	GOD_MODE = 1,                             -- 0 - standard game
 	                                          -- 1 - player can't be killed
 											  -- 2 - player gets minigun
 											  -- 3 - player can't be killed & gets minigun
@@ -86,11 +86,15 @@ return {
 	
 	LEVEL_WEAPONS = {
 		{ "pistol_silent",  1 },
-		{ "rifle",   1 },
-		{ "shotgun", 2 },
+		{ "rifle",          1 },
+		{ "shotgun",        2 },
 	},
 	
-	LEVEL_COUNT = 2,
+	LEVEL_PERKS = {
+		{ "pistol_silent",  2 },
+	},
+	
+	LEVEL_COUNT = 3,
 	
 	BASE_WIDTH = 1536,
 	BASE_HEIGHT = 864,
