@@ -103,6 +103,11 @@ function level:update(dt)
 	self:defaultUpdate(dt)
 	
 	if sm:get("level") == 1 then
+		if self.player and self.player:isKilled() then
+			self:setHint()
+			return
+		end
+		
 		if not self.startName and not self:getHint() and self:getHintProgress() == 1 then
 			self:setHint("hint_move")
 			self:goHintProgress()

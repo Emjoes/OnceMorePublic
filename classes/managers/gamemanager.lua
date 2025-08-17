@@ -931,18 +931,18 @@ function GameManager:setWeaponToPlayer()
 	if self.player then
 		if settings.GOD_MODE >= 2 then
 			self.player:setNewWeapon("minigun")
-		elseif not self.player.weapon 
-				and self.wasStartName
-				and sm:get("level") > settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][2] then 
-				
-			if self.identity ~= "level_01_01" then
+			return
+		end
+		
+		if self.identity ~= "level_01_01" then
+			if self.wasStartName and sm:get("level") > settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][2] then
 				self.player:setNewWeapon(settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][1])
+			elseif self.params.lastWeapon then
+				self:setLastWeaponToPlayer()
+			else
+				self.player:setNewWeapon("pistol")
+				self.player.weapon.ammo = 1
 			end
-		elseif not self.player.weapon and self.params.lastWeapon then
-			self:setLastWeaponToPlayer()
-		elseif not self.player.weapon then
-			self.player:setNewWeapon("pistol")
-			self.player.weapon.ammo = 1
 		end
 	end
 end
