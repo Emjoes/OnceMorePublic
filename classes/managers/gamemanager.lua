@@ -149,8 +149,6 @@ function GameManager:defaultUpdate(dt, params)
 		self.player.isAiming = false
 	end
 
-	self.params.camera:update(dt)
-
 	if not self.isStartWaiting then
 		if self.state == "level" and self.startAlpha then
 			if self.startAlpha == 1 then
@@ -288,6 +286,8 @@ function GameManager:defaultUpdate(dt, params)
 			self:loadOptions(dt)
 		end
 	end
+
+	self.params.camera:update(dt)
 	
 	self:updateSuicideScreen(dt)
 end
