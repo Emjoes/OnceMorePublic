@@ -116,7 +116,7 @@ function HelpFunctions.getEdgeRectsMapper(imageData, quad, width)
         { name = "left", x = 0, y = 0, w = width, h = qh },
         { name = "right", x = qw - width, y = 0, w = width, h = qh },
         { name = "top", x = 0, y = 0, w = qw, h = width },
-        { name = "bottom", x = 0, y = qh - width,w = qw, h = width },
+        { name = "bottom", x = 0, y = qh - width, w = qw, h = width },
     }
     local sideSolid = {}
 
@@ -133,6 +133,12 @@ function HelpFunctions.getEdgeRectsMapper(imageData, quad, width)
             if not isSolid then break end
         end
         sideSolid[rect.name] = isSolid
+    end
+
+    if sideSolid.left and sideSolid.right and sideSolid.top and sideSolid.bottom then
+        return function(baseX, baseY)
+            return { { x = baseX, y = baseY, w = qw, h = qh } }
+        end
     end
 
     local solidRects = {}

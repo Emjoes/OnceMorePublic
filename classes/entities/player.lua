@@ -320,6 +320,7 @@ function Player:mousepressed(x, y, button, gm)
 						and gm.selectedStartPerk 
 						and settings.LEVEL_PERKS[gm.selectedStartPerk][1] == "pistol_silent" then
 					
+					gm:playSound("perks/pistol_silent")
 					local ammo = self.weapon.ammo
 					self.weapon = wm:createWeapon("pistol_silent", self)
 					self.weapon.ammo = math.max(1, ammo)

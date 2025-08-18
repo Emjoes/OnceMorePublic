@@ -116,6 +116,14 @@ function level:keypressed(key)
 	
 		self:setGlobalTimer(function(wait) self:skipScene1(wait) end)
 	end
+
+	if not self.isStartFading and key == options.controls.skip 
+			and self.state == "scene" and self:getProgress() >= 5 then
+
+		self:goProgress()
+		
+		self:setGlobalTimer(function(wait) self:skipScene2(wait) end)
+	end
 	
 	self:defaultKeypressed(key)
 end
@@ -244,6 +252,8 @@ function level:loadScene2(wait)
 	wait(0.1)
 	self:fadeCamera("out", 0.2, wait, true)
 	
+	self:goProgress()
+	
 	wait(0.75)
 	
 	self:createText("level_02_03_03", wait)
@@ -256,6 +266,20 @@ function level:loadScene2(wait)
 	self:detachLines(0.5)
 	self:setState("level")
 end
+
+function level:skipScene2(wait)
+	self:skipSceneStart(wait)
+
+	self.boss:setFrozen(false)
+	self.boss:setChecking(false)
+	self.boss.exclude = true
+
+	self:detachLines(0)
+	self:setState("level")
+
+	self:skipSceneEnd(wait)
+end
+
 
 function level:createLayout()
 	self:setMusic("levels/level_02_01_01")

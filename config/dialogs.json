@@ -109,7 +109,7 @@
     "level_01_02_02": [
       { "text": "Ладно, парни. Пойдём глянем, в чём там дело!", "char": "bandit" }
     ],
-    "scene_02_01_01": [
+    "scene_01_01_01": [
       { "text": "Эй, босс! Я так и не поняла, зачем мы едем\nна этих развалюхах, если у нас есть свои байки?", "char": "riley", "camera": [12, 16] },
       { "text": "Господи, Райли, тебе двадцать раз надо\nповторить план, чтобы ты его запомнила?", "char": "tony", "camera": [10, 16] },
       { "text": "Ой, Тони опять включает гения!\nСама уверена, ты и сам ни черта не понял!", "char": "riley", "camera": [12, 16] },
@@ -120,24 +120,24 @@
       { "text": "Значит, торопятся. Очень не хотят потерять груз.", "char": "victor", "camera": [9, 12] },
       { "text": "Далеко им не уйти. Мы на хвосте.", "char": "victor", "camera": [9, 12] }
     ],
-    "scene_02_02_01": [
+    "scene_01_02_01": [
       { "text": "Ну что, профессор? Что там у вас в кейсе?\nСыворотка правды? Или зомби-вирус?", "char": "soldier" },
       { "text": "Содержимое строго засекречено. В любом случае\nвам лучше и не знать для вашего же блага.", "char": "scientist" },
       { "text": "Ого! Неужели все настолько серьезно?", "char": "soldier" },
       { "text": "Поверьте, это перевернет наше видение мира.\nНужно лишь довести дело до конца.", "char": "scientist" },
       { "text": "Ну, если вы так говорите, то не...", "char": "soldier" }
     ],
-    "scene_02_02_02": [
+    "scene_01_02_02": [
       { "text": "Что это было?! Дорога должна быть перекрыта!", "char": "scientist" },
       { "text": "...", "char": "soldier" },
       { "text": "ЛОЖИСЬ!!!", "char": "soldier" }
     ],
-    "scene_02_02_03": [
+    "scene_01_02_03": [
       { "text": "О БОЖЕ!!!", "char": "scientist" },
       { "text": "Сидите тихо, профессор. И не рыпайтесь.\nМои ребята стреляют без предупреждения.", "char": "victor" },
       { "text": "Я... я спокоен! Не стреляйте! Я просто учёный!", "char": "scientist" }
     ],
-    "scene_02_03_01": [
+    "scene_01_03_01": [
       { "text": "Так. Слушайте внимательно — вот что делаем.", "char": "victor" },
       { "text": "Переносим все, что поместится, из грузовика в ту машину.\nРайли и Итан отвезут груз на ней на базу.", "char": "victor" },
       { "text": "Мы с парнями избавимся от байков и\nпустим поисковый отряд по ложному следу.", "char": "victor" },
@@ -332,7 +332,7 @@
     "level_01_02_02": [
       { "text": "Alright guys, let’s go see what’s up!", "char": "bandit" }
     ],
-    "scene_02_01_01": [
+    "scene_01_01_01": [
       { "text": "Hey boss! I still don’t get why we’re riding\nthese wrecks when we have our own bikes?", "char": "riley", "camera": [12, 16] },
       { "text": "God, Riley, do I have to repeat the plan twenty times\nfor you to remember it?", "char": "tony", "camera": [10, 16] },
       { "text": "Oh, Tony’s at it again!\nSure you understood any of it yourself!", "char": "riley", "camera": [12, 16] },
@@ -343,24 +343,24 @@
       { "text": "They’re in a hurry. Don’t want to lose the cargo.", "char": "victor", "camera": [9, 12] },
       { "text": "They won’t get far. We’re on their tail.", "char": "victor", "camera": [9, 12] }
     ],
-    "scene_02_02_01": [
+    "scene_01_02_01": [
       { "text": "So, professor? What’s in the case?\nTruth serum? Or a zombie virus?", "char": "soldier" },
       { "text": "Contents are classified. Better if you never know, for your own good.", "char": "scientist" },
       { "text": "Wow! Is this really that serious?", "char": "soldier" },
       { "text": "Trust me, this will change how we see the world.\nWe just need to see it through.", "char": "scientist" },
       { "text": "Well, if you say so...", "char": "soldier" }
     ],
-    "scene_02_02_02": [
+    "scene_01_02_02": [
       { "text": "What was that?! The road should be blocked!", "char": "scientist" },
       { "text": "...", "char": "soldier" },
       { "text": "GET DOWN!!!", "char": "soldier" }
     ],
-    "scene_02_02_03": [
+    "scene_01_02_03": [
       { "text": "OH GOD!!!", "char": "scientist" },
       { "text": "Sit still, professor. And don’t move.\nMy men shoot without warning.", "char": "victor" },
       { "text": "I... I’m calm! Don’t shoot! I’m just a scientist!", "char": "scientist" }
     ],
-    "scene_02_03_01": [
+    "scene_01_03_01": [
       { "text": "Alright. Listen closely—here’s the plan.", "char": "victor" },
       { "text": "We’ll move whatever fits from the truck into that car.\nRiley and Ethan will ride it to the base.", "char": "victor" },
       { "text": "The rest of us will ditch the bikes and\nsend a false‑trail team after the truck.", "char": "victor" },

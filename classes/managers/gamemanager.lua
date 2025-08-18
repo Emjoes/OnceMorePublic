@@ -1443,36 +1443,43 @@ function GameManager:setInvisibleWalls(r, c, h, w)
 
     self.invisibleWalls = self.invisibleWalls or {}
 
-    for i = 0, w - 1 do
-        local x = (c + i) * tileW + tileW / 2
+    do
+        local x = (c + 0.5) * tileW
         local y = r * tileH + tileH / 2
-        local collider = world:newRectangleCollider(x, y, tileW, tileH)
-        collider:setType("static")
-        collider:setCollisionClass("InvWall")
-        table.insert(self.invisibleWalls, collider)
-
-        y = (r + h - 1) * tileH + tileH / 2
-        collider = world:newRectangleCollider(x, y, tileW, tileH)
+        local collider = world:newRectangleCollider(x, y, w * tileW, tileH)
         collider:setType("static")
         collider:setCollisionClass("InvWall")
         table.insert(self.invisibleWalls, collider)
     end
 
-    for j = 1, h - 2 do
-        local x = c * tileW + tileW / 2
-        local y = (r + j) * tileH + tileH / 2
-        local collider = world:newRectangleCollider(x, y, tileW, tileH)
+    do
+        local x = (c + 0.5) * tileW
+        local y = (r + h - 1) * tileH + tileH / 2
+        local collider = world:newRectangleCollider(x, y, w * tileW, tileH)
         collider:setType("static")
         collider:setCollisionClass("InvWall")
         table.insert(self.invisibleWalls, collider)
+    end
 
-        x = (c + w - 1) * tileW + tileW / 2
-        collider = world:newRectangleCollider(x, y, tileW, tileH)
+    do
+        local x = c * tileW + tileW / 2
+        local y = (r + 0.5) * tileH
+        local collider = world:newRectangleCollider(x, y, tileW, h * tileH)
+        collider:setType("static")
+        collider:setCollisionClass("InvWall")
+        table.insert(self.invisibleWalls, collider)
+    end
+
+    do
+        local x = (c + w - 1) * tileW + tileW / 2
+        local y = (r + 0.5) * tileH
+        local collider = world:newRectangleCollider(x, y, tileW, h * tileH)
         collider:setType("static")
         collider:setCollisionClass("InvWall")
         table.insert(self.invisibleWalls, collider)
     end
 end
+
 
 function GameManager:setGlobalTimer(func)
     if not self.timer then

@@ -79,6 +79,7 @@ function BulletManager:update(camera, dt)
                     if closest.owner and not closest.owner.broken then
                         closest.owner.broken = true
                         am:play("assets/sfx/sounds/entities/glass.wav")
+						shouldDestroy = true
                     end
 
                 elseif cls == "Door" then

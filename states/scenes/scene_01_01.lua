@@ -94,7 +94,7 @@ function scene:script()
 		self:playSound("entities/bike_start")
 		wait(3)
 	
-		self:createText("scene_02_01_01", wait)
+		self:createText("scene_01_01_01", wait)
 		
 		wait(1)
 		
@@ -144,14 +144,18 @@ function scene:mousepressed(x, y, button)
 	self:defaultMousepressed(x, y, button)
 end
 
+function scene:mousereleased(x, y, button)
+	self:defaultMousereleased(x, y, button)
+end
+
 function scene:leave()
 	self:defaultLeave()
 end
 
 function scene:createLayout()
-	self:setMusic("scenes/scene_02_01_01")
-    self:setTileSet("assets/gfx/imgs/scenes/scene_02_tileset.png")
-	self:setSpriteSet("assets/gfx/imgs/scenes/scene_02_spriteset.png")
+	self:setMusic("scenes/scene_01_01_01")
+    self:setTileSet("assets/gfx/imgs/scenes/scene_01_tileset.png")
+	self:setSpriteSet("assets/gfx/imgs/scenes/scene_01_spriteset.png")
 	
 	self:setTileOffset(2, 5)
 	self:setSpriteOffset(5, 4)

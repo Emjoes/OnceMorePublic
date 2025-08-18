@@ -64,7 +64,7 @@ function scene:script()
 	self:setGlobalTimer(function(wait)
 		wait(2)
 		
-		self:createText("scene_02_02_01", wait)
+		self:createText("scene_01_02_01", wait)
 		
 		wait(1)
 		
@@ -97,7 +97,7 @@ function scene:script()
 		
 		wait(1)
 		
-		self:createText("scene_02_02_02", wait)
+		self:createText("scene_01_02_02", wait)
 		
 		wait(0.5)
 		
@@ -116,7 +116,7 @@ function scene:script()
 		
 		self:fadeCamera({0, 0, 0, 0}, 5, wait)
 		
-		self:createText("scene_02_02_03", wait)
+		self:createText("scene_01_02_03", wait)
 		
 		wait(0.5)
 	
@@ -144,13 +144,17 @@ function scene:mousepressed(x, y, button)
 	self:defaultMousepressed(x, y, button)
 end
 
+function scene:mousereleased(x, y, button)
+	self:defaultMousereleased(x, y, button)
+end
+
 function scene:leave()
 	self:defaultLeave()
 end
 
 function scene:createLayout()
-	self:setMusic("scenes/scene_02_01_01")
-	self:setSpriteSet("assets/gfx/imgs/scenes/scene_02_spriteset.png")
+	self:setMusic("scenes/scene_01_01_01")
+	self:setSpriteSet("assets/gfx/imgs/scenes/scene_01_spriteset.png")
 end
 
 return scene
