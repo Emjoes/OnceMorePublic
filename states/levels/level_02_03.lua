@@ -8,11 +8,6 @@ local options = require "config.options"
 
 local level = GameManager:new("level")
 
-local p = {
-	START = 1,
-	AFTER_FIRST_SCENE = 2,
-}
-
 function level:load()
 	self:setNextState("scene_02_01")
 	self:setMusicContinue(false)
@@ -27,9 +22,7 @@ function level:script()
 	
 	self:createPlayer(2.5, 5).rotation = math.pi
 
-	if self:getProgress() == p.START and options.game.skipSeen ~= 2 
-			or self:getProgress() == p.AFTER_FIRST_SCENE and options.game.skipSeen == 0 then
-			
+	if self:isStartScene() then
 		self:setState("scene")
 		self:lockCamera(2.5, 5)
 		
@@ -62,9 +55,7 @@ function level:script()
 	self:setExitArrow(2.5, 8)
 	self:setExitCollider(0.5, 4.5, 3, 1.5)
 	
-	if self:getProgress() == p.START and options.game.skipSeen ~= 2 
-			or self:getProgress() == p.AFTER_FIRST_SCENE and options.game.skipSeen == 0 then
-			
+	if self:isStartScene() then
 		self:setGlobalTimer(function(wait) self:loadScene1(wait) end)
 	else
 		self.enemy1:setPosition(10.5, 19.5)
@@ -108,17 +99,16 @@ function level:mousepressed(x, y, button)
 end
 
 function level:keypressed(key)
-	if not self.isStartFading and key == options.controls.skip 
-			and (self:getProgress() == p.START and options.game.skipSeen ~= 2 
-			or self:getProgress() == p.AFTER_FIRST_SCENE and options.game.skipSeen == 0) then
+	if not self.isStartFading and self.state == "scene" 
+			and key == options.controls.skip and self:isStartScene() then
 		
 		self:goProgress()
 	
 		self:setGlobalTimer(function(wait) self:skipScene1(wait) end)
 	end
 
-	if not self.isStartFading and key == options.controls.skip 
-			and self.state == "scene" and self:getProgress() >= 5 then
+	if not self.isStartFading and self.state == "scene"
+			and key == options.controls.skip  and self:getProgress() >= 5 then
 
 		self:goProgress()
 		

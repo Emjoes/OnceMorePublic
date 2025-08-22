@@ -126,6 +126,10 @@ end
 function Weapon:tryShoot(camera, world, frendlyFire)
 	if not self:canShoot(world) then return end
 	
+	self:shoot(camera, world, frendlyFire)
+end
+
+function Weapon:shoot(camera, world, frendlyFire)
 	self.cooldown = self.fireDelay
 	self.ammo = self.ammo - 1
 

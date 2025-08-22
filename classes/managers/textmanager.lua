@@ -428,10 +428,16 @@ function TextManager.draw()
         local prevFont = love.graphics.getFont()
         love.graphics.setFont(font)
 
-        local linesSegments = TextManager._buildVisibleLines(TextManager.currentText, TextManager.visibleLength)
+        local linesVisible = TextManager._buildVisibleLines(TextManager.currentText, TextManager.visibleLength)
+
+        local linesFull = nil
+        if settings.TEXT_TO_CENTER == 0 then
+            linesFull = TextManager._buildVisibleLines(TextManager.currentText, TextManager.currentTextLength)
+        end
 
         local lineHeight = font:getHeight()
-        local totalLines = #linesSegments
+
+        local totalLines = (linesFull and #linesFull) or #linesVisible
         local totalHeight = totalLines * (lineHeight + offsetY) - offsetY
 
         local current = TextManager.texts[TextManager.currentIndex]
@@ -459,23 +465,34 @@ function TextManager.draw()
             return w
         end
 
-        for i, segments in ipairs(linesSegments) do
+        for i = 1, math.max(#linesVisible, 1) do
+            local segmentsVisible = linesVisible[i] or {}
+            local segmentsFullForLine = linesFull and linesFull[i] or nil
+
             local y = startY + (i - 1) * (lineHeight + offsetY)
 
-            local cleanLineWidth = lineWidthFromSegments(segments)
+            local cleanLineWidth
+            if settings.TEXT_TO_CENTER == 0 and segmentsFullForLine then
+                cleanLineWidth = lineWidthFromSegments(segmentsFullForLine)
+            else
+                cleanLineWidth = lineWidthFromSegments(segmentsVisible)
+            end
 
             if i == 1 and nameMeta then
-                local hex = nameMeta.color or "#FFFFFF"
-                local r = tonumber(hex:sub(2,3), 16) / 255
-                local g = tonumber(hex:sub(4,5), 16) / 255
-                local b = tonumber(hex:sub(6,7), 16) / 255
+                local combinedWidth = nameWidth + cleanLineWidth
+
+                local nameHex = nameMeta.color or "#FFFFFF"
+                local r = tonumber(nameHex:sub(2,3), 16) / 255
+                local g = tonumber(nameHex:sub(4,5), 16) / 255
+                local b = tonumber(nameHex:sub(6,7), 16) / 255
 
                 love.graphics.setColor(r, g, b)
-                love.graphics.print(nameStr, startX - (nameWidth + cleanLineWidth) / 2, y)
+                love.graphics.print(nameStr, startX - (combinedWidth) / 2, y)
                 love.graphics.setColor(1,1,1)
 
-                local x = startX - cleanLineWidth / 2 + nameWidth / 2
-                for _, seg in ipairs(segments) do
+                local x_base = startX - (combinedWidth) / 2 + nameWidth
+                local x = x_base
+                for _, seg in ipairs(segmentsVisible) do
                     if seg.text and seg.text ~= "" then
                         if seg.color and TextManager.characters[seg.color] and TextManager.characters[seg.color].color then
                             local hex2 = TextManager.characters[seg.color].color
@@ -496,8 +513,9 @@ function TextManager.draw()
                 end
                 love.graphics.setColor(1,1,1)
             else
-                local x = startX - cleanLineWidth / 2
-                for _, seg in ipairs(segments) do
+                local x_start = startX - cleanLineWidth / 2
+                local x = x_start
+                for _, seg in ipairs(segmentsVisible) do
                     if seg.text and seg.text ~= "" then
                         if seg.color and TextManager.characters[seg.color] and TextManager.characters[seg.color].color then
                             local hex2 = TextManager.characters[seg.color].color
@@ -590,6 +608,7 @@ function TextManager.draw()
         love.graphics.setFont(prevFont)
     end
 end
+
 
 function TextManager.drawChoice()
     if TextManager._choiceDrawItems and #TextManager._choiceDrawItems > 0 then

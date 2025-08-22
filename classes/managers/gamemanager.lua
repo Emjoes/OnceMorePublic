@@ -303,6 +303,10 @@ function GameManager:defaultDraw(params)
 			cm:draw(self.params.camera)
 				
 			wm:drawDroppedWeapons(self.params.camera, false)
+				
+			wm:drawDroppedWeapons(self.params.camera, true)
+				
+			self:drawEntities(self.params.camera)
 			
 			if self.player then
 				self.player:drawLegs(self.params.camera)
@@ -311,8 +315,6 @@ function GameManager:defaultDraw(params)
 			self:drawEnemiesLegs(self.params.camera)
 			
 			self:drawGlasses(self.params.camera, true)
-				
-			wm:drawDroppedWeapons(self.params.camera, true)
 			
 			bm:draw(self.params.camera)
 			
@@ -321,8 +323,6 @@ function GameManager:defaultDraw(params)
 			end
 				
 			self:drawEnemiesBodies(self.params.camera)
-				
-			self:drawEntities(self.params.camera)
 			
 			self:drawBlackFogs(self.params.camera)
 			
@@ -981,6 +981,12 @@ function GameManager:createEnemy(image, r, c, behavior)
 	return enemy
 end
 
+function GameManager:createNpc(image, r, c, behavior)
+	local enemy = Enemy:new(self.params.world, image, r, c, self.pathMap, behavior, true)
+	table.insert(self.enemies, enemy)
+	return enemy
+end
+
 function GameManager:setExitArrow(r, c)
 	self.exitPos = {r, c}
 end
@@ -1174,13 +1180,15 @@ function GameManager:switchToPrevState()
 end
 
 function GameManager:debugdraw()
-	self.params.world:draw(0.4, self.params.camera, settings.SHOW_HITBOX == 1, settings.SHOW_AREAS == 1)
-	for _, enemy in ipairs(self.enemies) do
-		if settings.SHOW_AREAS == 1 and self.player:isAlive() then
-			enemy:drawVisionCone(self.params.camera)
-		end
-		if settings.SHOW_PATHFIND == 1 and enemy.debugRays then
-			enemy:drawPathfind(self.params.camera)
+	self.params.world:draw(0.4, self.params.camera, settings.SHOW_HITBOX == 1, settings.SHOW_AREAS == 1 and self.state == "level")
+	if self.state == "level" then
+		for _, enemy in ipairs(self.enemies) do
+			if settings.SHOW_AREAS == 1 and self.player:isAlive() then
+				enemy:drawVisionCone(self.params.camera)
+			end
+			if settings.SHOW_PATHFIND == 1 and enemy.debugRays then
+				enemy:drawPathfind(self.params.camera)
+			end
 		end
 	end
 end
@@ -2370,6 +2378,12 @@ function GameManager:drawSuicideScreen()
 	drawTile(playerImg, nil, cx + gap, cy, 0, scale, scale, playerImg:getWidth() / 2, playerImg:getHeight() / 2, 0)
 	
 	love.graphics.setColor(1, 1, 1)
+end
+
+function GameManager:isStartScene()
+	return (self:getProgress() == 1 and options.game.skipSeen ~= 2 
+			or self:getProgress() == 2 and options.game.skipSeen == 0)
+			and not self.skippingScene
 end
 
 return GameManager

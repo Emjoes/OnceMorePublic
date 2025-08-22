@@ -29,35 +29,12 @@ function scene:script()
 		{ 1, 1, 4, 4 }, 
 	}, 0.75 }
 	
-	RIDER_01 = { "rider_01", { 
-		{ 5, 33, 4, 4 },
-	}, 0.75 }
-	RIDER_02 = { "rider_02", { 
-		{ 9, 33, 4, 4 },
-	}, 0.75 }
-	RIDER_03 = { "rider_03", { 
-		{ 13, 33, 4, 4 },
-	}, 0.75 }
-	RIDER_04 = { "rider_04", { 
-		{ 1, 37, 4, 4 },
-	}, 0.75 }
-	RIDER_05 = { "rider_05", { 
-		{ 5, 37, 4, 4 },
-	}, 0.75 }
-	
 	TRUCK = { "truck", {
 		{ 9, 25, 9, 4 },
 	}, 0.75 }
-	
 	CAR = { "car", {
 		{ 9, 29, 9, 4 },
 	}, 0.75 }
-	
-	self:createEntity(RIDER_01, 3, 4, 150)
-	self:createEntity(RIDER_04, 2.25, 6, 165)
-	self:createEntity(RIDER_02, 2, 8, 180)
-	self:createEntity(RIDER_05, 2.25, 10, 195)
-	self:createEntity(RIDER_03, 3, 12, 210)
 	
 	self:createEntity(BIKE_01, 1.5, 4, 55)
 	self:createEntity(BIKE_02, 0.8, 8, 80)
@@ -65,6 +42,12 @@ function scene:script()
 	
 	self:createEntity(TRUCK, 9.75, 7, -10)
 	self:createEntity(CAR, 11.75, 12, 40)
+	
+	self:createEnemy(4, 5, 8.5).rotation = math.rad(150)
+	self:createEnemy(3, 4, 12.5).rotation = math.rad(180)
+	self:createEnemy(5, 5, 16.5).rotation = math.rad(210)
+	self:createEnemy(7, 4.25, 10.5).rotation = math.rad(165)
+	self:createEnemy(6, 4.25, 14.5).rotation = math.rad(195)
 	
 	self:setGlobalTimer(function(wait)
 		wait(1)

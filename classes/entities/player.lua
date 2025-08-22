@@ -206,6 +206,12 @@ function Player:tryShoot(camera, world)
 	end
 end
 
+function Player:shoot(camera, world)
+	if self.weapon then
+		self.weapon:shoot(camera, world)
+	end
+end
+
 function Player:drawHud(gm)
 	if self:isAlive() then
 		if self.weapon then
@@ -412,8 +418,9 @@ function Player:manualMoving(dt)
 		self.collider:setLinearVelocity(dirX * self.manualSpeed, dirY * self.manualSpeed)
 		self.legsRotation = math.atan2(dirY, dirX) + math.pi / 2
 		self.legsAnimation:update(dt)
-		self.rotation = math.atan2(dy, dx) + math.pi / 2
 	end
+	
+	self.rotation = math.atan2(dy, dx) + math.pi / 2
 end
 
 function Player:setPosition(r, c)

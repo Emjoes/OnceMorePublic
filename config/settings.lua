@@ -1,6 +1,6 @@
 return {
 	NAME = "Once More",                       -- game name
-	VERSION = "0.0.2.2",                      -- game version
+	VERSION = "0.0.2.3",                      -- game version
 	
 	DEBUG = 0,                                -- 0 - standard game
 	                                          -- 1 - features for debug can be turned on
@@ -68,6 +68,7 @@ return {
     SCENE_LINES_DURATION = 1,
 	
 	TEXT_MOVE_CAMERA = 1,
+	TEXT_TO_CENTER = 0,
 	TEXT_SLOW_DELAY = 0.05,
 	TEXT_FAST_DELAY = 0.01,
 	TEXT_LINE_SPACING = 8,

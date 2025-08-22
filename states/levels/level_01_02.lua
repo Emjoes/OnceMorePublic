@@ -155,6 +155,10 @@ function level:mousepressed(x, y, button)
 	self:defaultMousepressed(x, y, button)
 end
 
+function level:mousereleased(x, y, button)
+	self:defaultMousereleased(x, y, button)
+end
+
 function level:keypressed(key)
 	if key == options.controls.skip 
 			and (self:getProgress() == 3 

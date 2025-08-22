@@ -12,7 +12,7 @@ local Enemy = {}
 Enemy.__index = Enemy
 
 -- Create logic
-function Enemy:new(world, number, r, c, map, behavior, cycle, rotation, tileWidth, tileHeight)
+function Enemy:new(world, number, r, c, map, behavior, isNpc, cycle, rotation, tileWidth, tileHeight)
     local self = setmetatable({}, Enemy)
 	
     self.width = 64
@@ -22,9 +22,11 @@ function Enemy:new(world, number, r, c, map, behavior, cycle, rotation, tileWidt
 	
 	self.frameDurationWalk = 0.07
 	
+	self.isNpc = isNpc or false
+	
 	self.name = "Enemy"
-	self.number = "enemy_" .. string.format("%02d", number)
-	self.imagesPath = "assets/gfx/imgs/entities/enemies/"
+	self.number = (self.isNpc and "npc_" or "enemy_") .. string.format("%02d", number)
+	self.imagesPath = "assets/gfx/imgs/entities/" .. (self.isNpc and "npcs/" or "enemies/")
 
 	self.legsAnimation = SimpleAnimation:new(self.imagesPath .. self.number .. "_legs.png", self.frameDurationWalk, self.width, self.height)
 	self.bodySheet = TileSheet:new(self.imagesPath .. self.number .. "_bodies.png", self.width, self.height)
@@ -471,15 +473,19 @@ function Enemy:goToManual()
 
 		self.collider:setLinearVelocity(vx, vy)
 		self.collider:setType("dynamic")
-		self.rotation = math.atan2(dy, dx) + math.pi / 2
 		self:animateLegs(vx, vy)
 	else
 		self:stopMoving()
 		self.collider:setPosition(self.manualTarget.x, self.manualTarget.y)
+		
 		self.manualTarget = nil
 		self.manualTarget = nil
 		self.manualSpeed = nil
 		self.legsAnimation.frameDuration = self.frameDurationWalk
+	end
+	
+	if not self.fixedRotation then
+		self.rotation = math.atan2(dy, dx) + math.pi / 2
 	end
 end
 
@@ -948,7 +954,7 @@ end
 
 -- Shoots without any checks
 function Enemy:shoot(camera, world, frendlyFire)
-	self.weapon:tryShoot(camera, world, frendlyFire)
+	self.weapon:shoot(camera, world, frendlyFire)
 end
 
 -- Kill enemy
@@ -1159,6 +1165,13 @@ end
 function Enemy:setKilling(killing)
 	self.cantKill = not killing
 	
+	return self
+end
+
+-- Sets if enemy rotation has to be fixed
+function Enemy:setFixedRotation(fixed)
+	self.fixedRotation = fixed
+
 	return self
 end
 

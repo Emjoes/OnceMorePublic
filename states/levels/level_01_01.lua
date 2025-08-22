@@ -9,11 +9,6 @@ local options = require "config.options"
 
 local level = GameManager:new("level")
 
-local p = {
-	START = 1,
-	AFTER_FIRST_SCENE = 2,
-}
-
 function level:load()
 	self:setNextState("level_01_02")
 	self:setStart("level_01")
@@ -39,9 +34,7 @@ function level:script()
 	})
 	enemy1:setNewWeapon("pistol")
 	
-	if self:getProgress() == p.START and options.game.skipSeen ~= 2 
-			or self:getProgress() == p.AFTER_FIRST_SCENE and options.game.skipSeen == 0 then
-			
+	if self:isStartScene() then
 		player = self:createPlayer(2.5, 9.5)
 		self:setState("scene")
 		self:lockCamera(2, 9)
@@ -88,9 +81,7 @@ function level:script()
 	self:setExitArrow(12.25, 10.5)
 	self:setExitCollider(10.5, 8, 2, 1)
 	
-	if self:getProgress() == p.START and options.game.skipSeen ~= 2 
-			or self:getProgress() == p.AFTER_FIRST_SCENE and options.game.skipSeen == 0 then
-			
+	if self:isStartScene() then
 		self:setGlobalTimer(function(wait) self:loadScene1(wait) end)
 	end
 end
@@ -104,13 +95,17 @@ function level:update(dt)
 	
 	if sm:get("level") == 1 then
 		if self.player and self.player:isKilled() then
-			self:setHint()
+			if self:getHint() then
+				self:setHint()
+			end
 			return
 		end
 		
-		if not self.startName and not self:getHint() and self:getHintProgress() == 1 then
+		if not self.startName and not self:getHint() and self:getHintProgress() <= 2 then
 			self:setHint("hint_move")
-			self:goHintProgress()
+			if self:getHintProgress() == 1 then
+				self:goHintProgress()
+			end
 		end
 		
 		if self:getHintProgress() == 3 then
@@ -204,9 +199,8 @@ function level:keypressed(key)
 		end
 	end
 		
-	if not self.isStartFading and key == options.controls.skip 
-			and (self:getProgress() == p.START and options.game.skipSeen ~= 2 
-			or self:getProgress() == p.AFTER_FIRST_SCENE and options.game.skipSeen == 0) then
+	if not self.isStartFading and self.state == "scene" 
+			and key == options.controls.skip and self:isStartScene() then
 		
 		self:goProgress()
 	
