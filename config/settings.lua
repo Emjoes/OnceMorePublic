@@ -1,6 +1,6 @@
 return {
 	NAME = "Once More",                       -- game name
-	VERSION = "0.0.2.3",                      -- game version
+	VERSION = "0.0.2.4",                      -- game version
 	
 	DEBUG = 0,                                -- 0 - standard game
 	                                          -- 1 - features for debug can be turned on
@@ -15,7 +15,7 @@ return {
 	MOVE_CAMERA = 0,                          -- 0 - standard game
 	                                          -- 1 - moves camera by arrow buttons
 											  
-    SHOW_HITBOX = 0,                          -- 0 - standard game
+    SHOW_HITBOX = 1,                          -- 0 - standard game
 	                                          -- 1 - shows world hitboxes
 											  
 	SHOW_AREAS = 0,                           -- 0 - standard game
