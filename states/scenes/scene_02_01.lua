@@ -1,6 +1,7 @@
 local Timer = require "libraries.hump.timer"
 
 local GameManager = require "classes.managers.gamemanager"
+local wm = require "classes.managers.weaponmanager"
 
 local settings = require "config.settings"
 
@@ -20,15 +21,84 @@ function scene:script()
 	
 	self:createPlayer(19.5, 22.5)
 	
-	self:lockCamera(12.5, 18)
+	self:lockCamera(12.5, 18.5)
 	
-	self.npc = self:createNpc(1, 10, 22.5)
+	self.npc = self:createNpc(1, 9.5, 22.5)
 	self.npc.rotation = math.pi
 	
 	self.boss = self:createEnemy(3, 15.5, 3.5)
 	self.boss.rotation = math.pi / 12
 	
 	self.enemy = self:createEnemy(2, 14.5, 4.5):setNewWeapon("pistol")
+	
+	local function makeWeapon(name, x, y, r, alpha)
+		local w = wm:createWeapon(name)
+		w.fixedStrokeWidth = 0
+		w.fixedRotation = r or 0
+		w.fixedAlpha = alpha or 0.5
+		w:drop(x, y)
+		return w
+	end
+	
+	makeWeapon("pistol", 10.5, 21.5)
+	makeWeapon("pistol_silent", 10.5, 23.5)
+	makeWeapon("rifle", 12.5, 24.5, 90)
+	makeWeapon("shotgun", 14.5, 24.5, 90)
+	self.alexPistol = makeWeapon("pistol_alex", 13.85, 6.65, -15, 1)
+	
+	TARGET_01 = { "target_01", {
+		{ 1, 17, 4, 4 },
+	} }
+	TARGET_02 = { "target_02", {
+		{ 1, 17, 4, 4 },
+	} }
+	TARGET_03 = { "target_03", {
+		{ 1, 17, 4, 4 },
+	} }
+	TARGET_04 = { "target_04", {
+		{ 1, 17, 4, 4 },
+	} }
+	TARGET_05 = { "target_05", {
+		{ 1, 17, 4, 4 },
+	} }
+	
+	TARGET_01_B1 = { "target_01_b1", {
+		{ 1, 1, 4, 4 },
+	} }
+	TARGET_02_B1 = { "target_02_b1", {
+		{ 1, 5, 4, 4 },
+	} }
+	TARGET_03_B1 = { "target_03_b1", {
+		{ 1, 13, 4, 4 },
+	} }
+	TARGET_03_B2 = { "target_03_b2", {
+		{ 1, 9, 4, 4 },
+	} }
+	TARGET_04_B1 = { "target_04_b1", {
+		{ 1, 5, 4, 4 },
+	} }
+	TARGET_05_B1 = { "target_05_b1", {
+		{ 1, 1, 4, 4 },
+	} }
+	
+	TARGET_01_B2 = { "target_01_b2", {
+		{ 1, 21, 4, 4 },
+	} }
+	TARGET_02_B2 = { "target_02_b2", {
+		{ 1, 21, 4, 4 },
+	} }
+	TARGET_04_B2 = { "target_04_b2", {
+		{ 1, 21, 4, 4 },
+	} }
+	TARGET_05_B2 = { "target_05_b2", {
+		{ 1, 21, 4, 4 },
+	} }
+	
+	self:createEntity(TARGET_01, 10, 10)
+	self:createEntity(TARGET_02, 10, 7)
+	self:createEntity(TARGET_03_B1, 10, 4)
+	self:createEntity(TARGET_04, 9, 8.5)
+	self:createEntity(TARGET_05, 9, 5.5)
 	
 	self:setGlobalTimer(function(wait)
 		self.player:manualMove(15.5, 22.5, 25, 0.1, wait)
@@ -45,7 +115,7 @@ function scene:script()
 		
 		self:createText("scene_02_01_02")
 		
-		self.npc:manualMove(10, 15, 60, 0.04, wait)
+		self.npc:manualMove(9.5, 15, 60, 0.04, wait)
 		self.npc:manualMove(15.5, 15, 60, 0.04, wait)
 		self.npc.rotation = math.pi / 2
 		
@@ -109,8 +179,8 @@ function scene:script()
 		
 		wait(0.25)
 		
-		self.player:manualMove(15.5, 7.5, 25, 0.1, wait)
-		self.player:manualMove(14.5, 7.5, 25, 0.1, wait)
+		self.player:manualMove(15.5, 7.5, 35, 0.08, wait)
+		self.player:manualMove(14.5, 7.5, 35, 0.08, wait)
 		
 		self.boss.rotation = math.pi / 2 - math.pi / 6
 		
@@ -118,14 +188,32 @@ function scene:script()
 		
 		self.enemy.rotation = math.pi / 2
 		
-		wait(0.25)
-		
-		self.player:setNewWeapon("pistol")
-		self:playSound("weapons/pick")
-		
 		wait(0.75)
 		
+		self:replaceEntity(TARGET_01, TARGET_01_B2)
+		self:replaceEntity(TARGET_02, TARGET_02_B2)
+		self:replaceEntity(TARGET_04, TARGET_04_B2)
+		self:replaceEntity(TARGET_05, TARGET_05_B2)
+		self:playSound("other/targets_reload")
+		
+		wait(1.25)
+		
+		self:replaceEntity(TARGET_01_B2, TARGET_01)
+		self:replaceEntity(TARGET_02_B2, TARGET_02)
+		self:replaceEntity(TARGET_03_B1, TARGET_03)
+		self:replaceEntity(TARGET_04_B2, TARGET_04)
+		self:replaceEntity(TARGET_05_B2, TARGET_05)
+		self:playSound("other/targets_reload")
+		
+		wait(1)
+		
 		self:createText("scene_02_01_07", wait)
+		
+		wait(0.5)
+		
+		self.alexPistol.fixedAlpha = 0
+		self.player:setNewWeapon("pistol_alex")
+		self:playSound("weapons/pick")
 		
 		wait(0.5)
 		
@@ -135,43 +223,61 @@ function scene:script()
 		
 		self.enemy:setFixedRotation(true)
 		self.enemy:manualMove(14.5, 4.2, 25, 0.1, wait)
-		self.enemy:setFixedRotation(true)
+		self.enemy:setFixedRotation(false)
 		
-		wait(0.5)
+		wait(1)
+		
+		self:fadeCamera("in", 0.1, wait)
+		
+		wait(0.25)
+		
+		self:playSound("weapons/pistol", 5, 0.4, wait)
 		
 		self.player.rotation = 0
+	
+		self:replaceEntity(TARGET_01, TARGET_01_B1)
+		self:replaceEntity(TARGET_02, TARGET_02_B1)
+		self:replaceEntity(TARGET_03, TARGET_03_B2)
+		self:replaceEntity(TARGET_04, TARGET_04_B1)
+		self:replaceEntity(TARGET_05, TARGET_05_B1)
 		
-		wait(0.25)
+		wait(1)
 		
-		do
-			local angles_deg = { -8, 17, -25, 2, 26, -15, 9, -3 }
-
-			for _, deg in ipairs(angles_deg) do
-				self.player.rotation = math.rad(deg)
-
-				self.player:shoot(self.params.camera, self.params.world)
-
-				wait(0.4)
-			end
-		end
+		self:fadeCamera("out", 1, wait)
+	
+		wait(1)
 		
-		self.player.rotation = 0 
-		
-		wait(0.25)
-		
+		self.alexPistol.fixedAlpha = 1
 		self.player:setWeapon(nil)
+		self:playSound("weapons/drop")
 		
-		wait(0.5)
+		wait(1)
 		
-		self.player:manualMove(15.5, 7.5, 40, 0.06, wait)
+		self.player:manualMove(15.5, 7.5, 60, 0.05, wait)
 		
 		self.boss.rotation = math.pi / 2
 		
-		self.player:manualMove(15.5, 20, 40, 0.06, wait)
+		self.player:manualMove(15.5, 20, 60, 0.05, wait)
 		
 		wait(0.5)
 		
 		self:createText("scene_02_01_08", wait)
+		
+		wait(0.5)
+		
+		self.enemy:manualMove(15.5, 5.5, 25, 0.1, wait)
+		
+		wait(0.25)
+		
+		self.enemy.rotation = math.pi / 2
+		
+		wait(1)
+		
+		self.enemy.rotation = math.pi * 3 / 2
+		
+		wait(0.5)
+		
+		self:createText("scene_02_01_09", wait)
 		
 		wait(0.25)
 		
@@ -214,16 +320,13 @@ end
 function scene:createLayout()
 	self:setMusic("scenes/scene_02_01_01")
     self:setTileSet("assets/gfx/imgs/scenes/scene_02_tileset.png")
+    self:setSpriteSet("assets/gfx/imgs/scenes/scene_02_spriteset.png")
 
     NAN = {0, 0}
 
     F01 = {7, 7}
     F02 = {7, 8}
-    F03 = {8, 7}
-    F04 = {8, 8}
-    F05 = {7, 9}
-    F06 = {8, 9}
-    F07 = {7, 10}
+    F03 = {7, 9}
 
     local floorMap = {
         {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
@@ -234,15 +337,57 @@ function scene:createLayout()
         {NAN, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
         {NAN, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
         {NAN, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
-        {NAN, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, NAN},
-        {NAN, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, NAN},
-        {NAN, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, NAN},
-        {NAN, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, NAN},
-        {NAN, F02, F02, F04, F04, F02, F04, F04, F02, F04, F04, F02, F02, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, NAN},
-        {NAN, F01, F05, F06, F05, F07, F06, F05, F07, F06, F05, F06, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, NAN},
+        {NAN, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F01, F01, F01, F01, F01, F01, F01, F02, F02, F02, F02, F02, F02, NAN},
+        {NAN, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F01, F01, F01, F01, F01, F01, F01, F02, F02, F02, F02, F02, F02, NAN},
+        {NAN, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F02, F02, NAN},
+        {NAN, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F02, F02, NAN},
+        {NAN, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F02, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F02, F02, NAN},
+        {NAN, F01, F01, F03, F03, F01, F03, F03, F01, F03, F03, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F02, F02, NAN},
+        {NAN, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F02, F02, NAN},
         {NAN, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, NAN},
         {NAN, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, NAN},
-        {NAN, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, F01, NAN},
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
+    }
+
+    U01 = {9, 3}
+    U02 = {9, 1}
+    U03 = {9, 2}
+    U04 = {8, 2}
+    U05 = {10, 2}
+    U06 = {9, 4}
+    U07 = {8, 7}
+    U08 = {9, 7}
+    U11 = {8, 6}
+    U12 = {9, 6}
+    U13 = {8, 8}
+    U14 = {9, 9}
+    U15 = {11, 9}
+    U16 = {11, 8}
+    U17 = {10, 8}
+    U18 = {8, 4}
+    U19 = {8, 1}
+    U20 = {8, 3}
+    U21 = {9, 8}
+    U22 = {8, 9}
+
+    local upfloorMap = {
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, U11, U07, U07, U07, U07, U22, NAN, NAN},
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, U12, U08, U08, U08, U21, U14, NAN, NAN},
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, U17, U14, NAN, NAN},
+        {NAN, NAN, NAN, U04, U20, NAN, U04, U20, NAN, U04, U20, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, U17, U14, NAN, NAN},
+        {NAN, NAN, U02, U03, U01, U05, U03, U01, U05, U03, U01, U06, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, U17, U14, NAN, NAN},
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, U17, U14, NAN, NAN},
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, U12, U15, NAN, NAN},
+        {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
         {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
     }
 
@@ -335,6 +480,7 @@ function scene:createLayout()
     D12 = {5, 10}
 
     self:addToLayer(self.downLayers, floorMap)
+    self:addToLayer(self.downLayers, upfloorMap)
     self:addToLayer(self.upLayers, wallMap)
     self:addToLayer(self.upLayers, glassMap)
 	

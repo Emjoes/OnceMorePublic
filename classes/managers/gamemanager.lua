@@ -2386,4 +2386,8 @@ function GameManager:isStartScene()
 			and not self.skippingScene
 end
 
+function GameManager:shakeCamera(shake, duration)
+	self.params.camera:shake(shake, duration, options.video.fps)
+end
+
 return GameManager

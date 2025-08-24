@@ -230,9 +230,9 @@ function Weapon:drawDropped(camera)
 			quad, 
 			self.dropX, self.dropY, 
 			{
-				width = 2,
-				color = { self.wm.dropColor[1], self.wm.dropColor[2], self.wm.dropColor[3], 1 },
-				rotation = self.isThrown and math.rad(self.throwAng) or math.rad(rotation),
+				width = self.fixedStrokeWidth or 2,
+				color = { self.wm.dropColor[1], self.wm.dropColor[2], self.wm.dropColor[3], self.fixedAlpha or 1 },
+				rotation = self.fixedRotation and math.rad(self.fixedRotation) or self.isThrown and math.rad(self.throwAng) or math.rad(rotation),
 				sx = scale,
 				sy = scale,
 				ox = ox,

@@ -1,6 +1,6 @@
 return {
 	NAME = "Once More",                       -- game name
-	VERSION = "0.0.2.4",                      -- game version
+	VERSION = "0.0.2.5",                      -- game version
 	
 	DEBUG = 0,                                -- 0 - standard game
 	                                          -- 1 - features for debug can be turned on
@@ -15,7 +15,7 @@ return {
 	MOVE_CAMERA = 0,                          -- 0 - standard game
 	                                          -- 1 - moves camera by arrow buttons
 											  
-    SHOW_HITBOX = 1,                          -- 0 - standard game
+    SHOW_HITBOX = 0,                          -- 0 - standard game
 	                                          -- 1 - shows world hitboxes
 											  
 	SHOW_AREAS = 0,                           -- 0 - standard game
@@ -83,6 +83,7 @@ return {
 		corpse        = { 2, 1 },
 		shotgun       = { 2, 2 },
 		pistol_silent = { 2, 3, 0, -16 },
+		pistol_alex   = { 2, 4 },
 	},
 	
 	LEVEL_WEAPONS = {

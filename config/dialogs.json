@@ -11,7 +11,7 @@
         "victor":    { "name": "Виктор",   "color": "#FFD700" },
 		
 		"mike":      { "name": "Майк",     "color": "#996633" },
-		"steve":     { "name": "Стив",     "color": "#CCCCFF" }, 
+		"steve":     { "name": "Стив",     "color": "#B03060" }, 
 		
         "soldier":   { "name": "Солдат",   "color": "#228B22" },
         "scientist": { "name": "Учёный",   "color": "#CCCCFF" },
@@ -256,8 +256,9 @@
     ],
     "scene_02_01_08": [
       { "text": "С ума сойти!", "char": "mike" },
-      { "text": "Штаны-то у тебя чистые?", "char": "victor" },
-      { "text": "...", "char": "mike" },
+      { "text": "Штаны-то у тебя чистые?", "char": "victor" }
+	],
+	"scene_02_01_09": [
       { "text": "И мы так это оставим?", "char": "mike" },
       { "text": "Если честно — сегодня у меня не было настроения ради забавы\nубивать ни в чём не повинных людей. Кретин!", "char": "victor" },
       { "text": "Простите, босс...", "char": "mike" },
@@ -276,7 +277,7 @@
         "victor":    { "name": "Victor",   "color": "#FFD700" },
 		
 		"mike":      { "name": "Mike",     "color": "#996633" },
-		"steve":     { "name": "Steve",    "color": "#CCCCFF" }, 
+		"steve":     { "name": "Steve",    "color": "#B03060" }, 
 		
         "soldier":   { "name": "Soldier",  "color": "#228B22" },
         "scientist": { "name": "Scientist","color": "#CCCCFF" },

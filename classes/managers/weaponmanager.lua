@@ -12,6 +12,7 @@ local WeaponManager = {
 		knife = { 0, false, -1 },
         shotgun = { 0.8, false, 6, 30, 8 },
         pistol_silent = { 0.4, false, 8 },
+        pistol_alex = { 0.4, false, 8 },
     },
 
     weaponShifts = {
@@ -22,6 +23,7 @@ local WeaponManager = {
 			knife = { 0, 0 },
 			shotgun = { -1.4, -15 },
             pistol_silent = { -2, -27 },
+            pistol_alex = { -2, -22 },
         },
         enemy_01 = {
             pistol = { 2, -23 },
@@ -48,6 +50,7 @@ local WeaponManager = {
 		knife = { 1, 3, 45 },
 		shotgun = { 1, 4 },
 		pistol_silent = { 1, 5 },
+		pistol_alex = { 2, 1 },
 	},
 	
 	droppedWeapons = {},
