@@ -1,6 +1,6 @@
 return {
 	NAME = "Once More",                       -- game name
-	VERSION = "0.0.2.5",                      -- game version
+	VERSION = "0.0.2.6",                      -- game version
 	
 	DEBUG = 0,                                -- 0 - standard game
 	                                          -- 1 - features for debug can be turned on
@@ -39,6 +39,12 @@ return {
     PLAYER_WALK_SPEED = 120,
 	PLAYER_PICK_WEAPON_RADIUS = 20,
 	PLAYER_AIM_SCALE = 0.5,
+	
+	PLAYER_DASH_DISTANCE = 50,
+	PLAYER_DASH_TIME = 0.135,
+	PLAYER_DASH_COOLDOWN = 1.5,
+	PLAYER_DASH_TRAIL_COUNT = 6,
+	PLAYER_DASH_TRAIL_LIFE = 0.2,
 
     ENEMY_HITBOX_RADIUS = 5,
     ENEMY_WALK_SPEED = 60,
@@ -93,7 +99,7 @@ return {
 	},
 	
 	LEVEL_PERKS = {
-		{ "pistol_silent",  2 },
+		{ "dash",  2 },
 	},
 	
 	LEVEL_COUNT = 3,

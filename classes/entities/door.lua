@@ -70,7 +70,7 @@ function Door:new(world, ts, quad, row, col, direction, tileSize)
     return self
 end
 
-function Door:update(dt)
+function Door:update(dt, player)
 	if not self.closed then
 		local angle = self.collider:getAngle()
 		local aVel  = self.collider:getAngularVelocity()

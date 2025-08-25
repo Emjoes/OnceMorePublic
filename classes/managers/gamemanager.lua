@@ -168,6 +168,7 @@ function GameManager:defaultUpdate(dt, params)
 		self.params.world:update(dt)
 		wm:update(dt, self.params.world, self.params.camera)
 		bm:update(self.params.camera, dt)
+		pm:update(dt)
 		tm.update(dt)
 		
 		if self.spriteset then
@@ -440,6 +441,16 @@ function GameManager:defaultMousereleased(x, y, button)
 end
 
 function GameManager:defaultKeypressed(key)
+	if key == options.controls.perk
+			and self.state == "level" and not self.startName
+			and self:isActiveSelectedPerk("dash") then
+		
+		if self.player:tryDash() then
+			self:playSound("perks/dash")
+			pm:usePerk(settings.PLAYER_DASH_COOLDOWN)
+		end
+	end
+
 	if not self.isStartFading then
 		if key == "escape" and not self.leaving and self.identity ~= "main_menu" then
 			self:cancelGlobalTimer()
@@ -1724,7 +1735,7 @@ end
 function GameManager:loadOptions(dt)
 	if self.optionsCategory then
 		local cx, cy = canvas:getWidth() / 2, canvas:getHeight() / 2
-		local mv, mh = 125, 80
+		local mv, mh = 110, 80
 		local wh, wp = 60, 20
 		
 		local sw, sh, smh = 500, 40, 125
@@ -2388,6 +2399,16 @@ end
 
 function GameManager:shakeCamera(shake, duration)
 	self.params.camera:shake(shake, duration, options.video.fps)
+end
+
+function GameManager:isActiveSelectedPerk(name)
+	return self.player and self.player:isAlive() 
+			and self.selectedStartPerk and settings.LEVEL_PERKS[self.selectedStartPerk][1] == name
+			and self:isActivePerk()
+end
+
+function GameManager:isActivePerk()
+	return pm:isActive()
 end
 
 return GameManager

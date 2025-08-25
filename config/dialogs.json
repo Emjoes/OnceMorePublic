@@ -54,6 +54,7 @@
 		"controls_right":      "Движение вправо",
 		"controls_restart":    "Перезапуск уровня",
 		"controls_aim":        "Прицелиться",
+		"controls_perk":       "Использовать навык",
 		"controls_skip":       "Пропуск кат-сцен",		
 		
         "big_level_completed": "Уровень\nпройден",
@@ -320,6 +321,7 @@
 		"controls_right":      "Move right",
 		"controls_restart":    "Restart level",
 		"controls_aim":        "Take aim",
+		"controls_perk":       "Use perk",
 		"controls_skip":       "Skip cutscenes"
 
 		

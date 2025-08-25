@@ -53,6 +53,14 @@ function Player:new(world, x, y)
 
     self.weapon = nil
 
+    self.isDashing = false
+    self.canDash = true
+    self.isInvulnerable = false
+
+    self.trails = {}
+    self.trailTimer = nil
+    self.trailLife = settings.PLAYER_DASH_TRAIL_LIFE
+
     return self
 end
 
@@ -62,6 +70,25 @@ function Player:update(camera, world, state, start, dt)
 		
 		if self.manualTarget then
 			return self:manualMoving(dt)
+		end
+
+		for i = #self.trails, 1, -1 do
+			local tr = self.trails[i]
+			tr.age = tr.age + dt
+			tr.alpha = 1 - (tr.age / tr.life)
+			if tr.alpha <= 0 then
+				table.remove(self.trails, i)
+			end
+		end
+
+		if self.isDashing then
+			self:checkWeapon(dt, state)
+		
+			local mx, my = love.mouse.getPosition()
+			local worldX, worldY = camera:toWorldCoords(mx, my)
+			self.rotation = math.atan2(worldY - self.y, worldX - self.x) + math.pi / 2
+			
+			return
 		end
 	
 		if state == "level" then
@@ -120,8 +147,36 @@ function Player:drawLegs(camera)
 	end
 end
 
+function Player:drawTrails(camera)
+	if #self.trails == 0 then return end
+	if not self.bodyPos then return end
+
+	camera:attach()
+	
+	for i = 1, #self.trails do
+		local tr = self.trails[i]
+		if tr.alpha and tr.alpha > 0 then
+			love.graphics.setColor(1, 1, 1, tr.alpha)
+			love.graphics.draw(
+				self.bodySheet.image,
+				self.bodySheet.tiles[settings.BODY_POSES.unarmed[1]][settings.BODY_POSES.unarmed[2]],
+				tr.x, tr.y,
+				tr.rot,
+				self.scale, self.scale,
+				self.width / 2, self.height / 2
+			)
+		end
+	end
+	
+	love.graphics.setColor(1, 1, 1, 1)
+	
+	camera:detach()
+end
+
 function Player:drawBody(camera)
 	if self:isAlive() then
+		self:drawTrails(camera)
+
 		camera:attach()
 		
 		love.graphics.draw(
@@ -142,6 +197,10 @@ function Player:checkWeapon(dt, state)
 		self.weapon:update(dt)
 		
 		if state == "level" then
+			if self.isDashing then
+				return self:setBodyType("unarmed")
+			end
+		
 			if not self.weapon:checkWall(world) then
 				self:setBodyType(self.weapon.name)
 			else
@@ -201,12 +260,14 @@ function Player:stopShake()
 end
 
 function Player:tryShoot(camera, world)
+	if self.isDashing then return end
 	if self.weapon then
 		self.weapon:tryShoot(camera, world)
 	end
 end
 
 function Player:shoot(camera, world)
+	if self.isDashing then return end
 	if self.weapon then
 		self.weapon:shoot(camera, world)
 	end
@@ -270,6 +331,10 @@ function Player:drawHud(gm)
 			
 			local scale = settings.WEAPON_DRAW_SCALE
 			
+			if not gm:isActivePerk() then
+				love.graphics.setColor(1, 1, 1, 0.3)
+			end
+			
 			love.graphics.draw(
 				pm.perkSheet.image, 
 				pm.perkSheet.tiles[row][col], 
@@ -279,6 +344,10 @@ function Player:drawHud(gm)
 				scale, scale,
 				qw / 2, qh / 2
 			)
+			
+			if not gm:isActivePerk() then
+				love.graphics.setColor(1, 1, 1, 1)
+			end
 		end
 	end
 end
@@ -321,16 +390,6 @@ function Player:mousepressed(x, y, button, gm)
 
 			if closestWeapon then
 				closestWeapon:pick(self)
-				
-				if self.weapon.name == "pistol" 
-						and gm.selectedStartPerk 
-						and settings.LEVEL_PERKS[gm.selectedStartPerk][1] == "pistol_silent" then
-					
-					gm:playSound("perks/pistol_silent")
-					local ammo = self.weapon.ammo
-					self.weapon = wm:createWeapon("pistol_silent", self)
-					self.weapon.ammo = math.max(1, ammo)
-				end
 			elseif self.weapon then
 				self.weapon:drop()
 				self:setWeapon(nil)
@@ -442,6 +501,97 @@ function Player:stopMoving()
 		self.collider:setType("static")
 		self.collider:setLinearVelocity(0, 0)
 		self.legsAnimation.currentFrame = 1
+	end
+end
+
+function Player:_spawnTrail()
+	if not self.bodyPos then return end
+	
+	local maxTrails = settings.PLAYER_DASH_TRAIL_COUNT
+	table.insert(self.trails, 1, { x = self.x, y = self.y, rot = self.rotation, age = 0, life = self.trailLife, alpha = 1 })
+	
+	while #self.trails > maxTrails do
+		table.remove(self.trails)
+	end
+end
+
+function Player:tryDash()
+	if not self:isAlive() then return false end
+	if not self.canDash then return false end
+	if self.isDashing then return false end
+
+	local moving = love.keyboard.isDown(options.controls.up, options.controls.down, options.controls.left, options.controls.right)
+
+	local vx, vy = 0, 0
+	local dirX, dirY
+
+	if moving then
+		vx, vy = self.collider:getLinearVelocity()
+		local speedSq = vx * vx + vy * vy
+		
+		if speedSq > 1e-4 then
+			local len = math.sqrt(speedSq)
+			dirX, dirY = vx / len, vy / len
+		else
+			dirX = math.cos(self.rotation - math.pi / 2)
+			dirY = math.sin(self.rotation - math.pi / 2)
+			
+			local l = math.sqrt(dirX * dirX + dirY * dirY)
+			if l > 0 then dirX, dirY = dirX / l, dirY / l end
+		end
+	else
+		dirX = math.cos(self.rotation - math.pi / 2)
+		dirY = math.sin(self.rotation - math.pi / 2)
+		
+		local l = math.sqrt(dirX * dirX + dirY * dirY)
+		if l > 0 then dirX, dirY = dirX / l, dirY / l end
+	end
+
+	local dist = settings.PLAYER_DASH_DISTANCE
+	local t = settings.PLAYER_DASH_TIME
+	local desiredSpeed = dist / t
+	
+	self.collider:setType("dynamic")
+
+	local mass = self.collider:getMass()
+
+	local curVx, curVy = self.collider:getLinearVelocity()
+	
+	local impulseX = mass * (dirX * desiredSpeed - curVx)
+	local impulseY = mass * (dirY * desiredSpeed - curVy)
+	
+	self.collider:applyLinearImpulse(impulseX, impulseY)
+
+	self.isDashing = true
+	self.canDash = false
+	
+	self.legsAnimation.currentFrame = 4
+	self.legsRotation = self.rotation
+
+	self:_spawnTrail()
+	local trailCount = math.max(1, settings.PLAYER_DASH_TRAIL or 5)
+	local interval = (t / trailCount)
+	self.trailTimer = Timer.every(interval, function() self:_spawnTrail() end)
+
+	Timer.after(t, function()
+		if not self:isAlive() then return end
+		
+		self.isDashing = false
+		if self.trailTimer then Timer.cancel(self.trailTimer); self.trailTimer = nil end
+		if self.collider and not self.collider:isDestroyed() then
+			self.collider:setLinearVelocity(0, 0)
+		end
+		
+		local cd = settings.PLAYER_DASH_COOLDOWN
+		Timer.after(cd, function() self.canDash = true end)
+	end)
+	
+	return true
+end
+
+function Player:keypressed(key)
+	if key == options.controls.perk then
+		self:tryDash()
 	end
 end
 

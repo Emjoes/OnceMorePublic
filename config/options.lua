@@ -10,11 +10,12 @@ local defaultSettings = {
         right    = "d",       -- Move right
         restart  = "r",       -- Restart level
 		aim      = "lshift",  -- Weapon aim
-        skip     = "space",   -- Skip scene
+		perk     = "space",   -- Use perk
+        skip     = "tab",     -- Skip scene
     },
     video = {
         shake    = 1,         -- Enable or disable screen shake effect
-        fps      = 240,        -- Target frames per second
+        fps      = 240,       -- Target frames per second
     },
     audio = {
         master   = 0.5,       -- Master volume (0.0 - 1.0)
@@ -38,6 +39,7 @@ local description = {
         { "right", { type = "Control" } },
         { "restart", { type = "Control" } },
         { "aim", { type = "Control" } },
+        { "perk", { type = "Control" } },
         { "skip", { type = "Control" } },
     },
     video = {
