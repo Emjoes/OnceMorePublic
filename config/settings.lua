@@ -1,6 +1,6 @@
 return {
 	NAME = "Once More",                       -- game name
-	VERSION = "0.0.2.6",                      -- game version
+	VERSION = "0.0.2.7",                      -- game version
 	
 	DEBUG = 0,                                -- 0 - standard game
 	                                          -- 1 - features for debug can be turned on
@@ -15,7 +15,7 @@ return {
 	MOVE_CAMERA = 0,                          -- 0 - standard game
 	                                          -- 1 - moves camera by arrow buttons
 											  
-    SHOW_HITBOX = 0,                          -- 0 - standard game
+    SHOW_HITBOX = 1,                          -- 0 - standard game
 	                                          -- 1 - shows world hitboxes
 											  
 	SHOW_AREAS = 0,                           -- 0 - standard game
@@ -40,9 +40,9 @@ return {
 	PLAYER_PICK_WEAPON_RADIUS = 20,
 	PLAYER_AIM_SCALE = 0.5,
 	
-	PLAYER_DASH_DISTANCE = 50,
+	PLAYER_DASH_DISTANCE = 60,
 	PLAYER_DASH_TIME = 0.135,
-	PLAYER_DASH_COOLDOWN = 1.5,
+	PLAYER_DASH_COOLDOWN = 1,
 	PLAYER_DASH_TRAIL_COUNT = 6,
 	PLAYER_DASH_TRAIL_LIFE = 0.2,
 

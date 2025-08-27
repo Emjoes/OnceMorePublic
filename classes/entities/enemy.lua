@@ -1016,7 +1016,7 @@ function Enemy:hasObstacle(sx, sy, fx, fy, withoutGlass)
 	local obstacle = false
 	
 	self.collider.world:rayCast(sx, sy, fx, fy, function(fixture)
-		local collider = fixture:getUserData() and fixture:getUserData()
+		local collider = fixture:getUserData()
 		local class = collider.collision_class
 		
 		if class == "Wall" or class == "Door" or not withoutGlass and class == "Glass" then

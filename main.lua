@@ -10,6 +10,7 @@ local Cursor = require "classes.entities.cursor"
 local hf = require "classes.helpers.helpfunctions"
 
 local sm = require "classes.managers.savemanager"
+local slm = require "classes.managers.sniperlinesmanager"
 
 local settings = require "config.settings"
 local options = require "config.options"
@@ -78,6 +79,7 @@ function love.load()
 
     world = wf.newWorld(0, 0, true)
     world:setQueryDebugDrawing(true)
+	slm.init(world)
 	
 	world:addCollisionClass("Exit")
 	world:addCollisionClass("Bullet")

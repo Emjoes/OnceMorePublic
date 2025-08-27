@@ -19,6 +19,7 @@ local bm = require "classes.managers.bulletmanager"
 local cm = require "classes.managers.corpsemanager"
 local pm = require "classes.managers.perkmanager"
 local sm = require "classes.managers.savemanager"
+local slm = require "classes.managers.sniperlinesmanager"
 local tm = require "classes.managers.textmanager"
 local wm = require "classes.managers.weaponmanager"
 
@@ -170,6 +171,7 @@ function GameManager:defaultUpdate(dt, params)
 		bm:update(self.params.camera, dt)
 		pm:update(dt)
 		tm.update(dt)
+		slm.update(dt, self)
 		
 		if self.spriteset then
 			self.spriteset:update(dt)
@@ -314,6 +316,8 @@ function GameManager:defaultDraw(params)
 			end
 			
 			self:drawEnemiesLegs(self.params.camera)
+			
+			slm.draw(self.params.camera)
 			
 			self:drawGlasses(self.params.camera, true)
 			
@@ -468,9 +472,7 @@ function GameManager:defaultKeypressed(key)
 				if self.player:isKilled() then
 					self:switchToRestart()
 				elseif self.player:isAlive() and settings.GOD_MODE ~= 0 then
-					if options.video.shake == 1 then
-						self.params.camera:shake(6, 0.25, options.video.fps)
-					end
+					self:shakeCamera()
 					
 					am:play("assets/sfx/sounds/weapons/unarmed.wav")
 					
@@ -550,8 +552,8 @@ function GameManager:defaultLeave()
 	end
 	
 	bm:destroy()
-	
 	cm:destroy()
+	slm.destroy()
 	
 	if self.exitCollider then
 		self.exitCollider:destroy()
@@ -2398,7 +2400,9 @@ function GameManager:isStartScene()
 end
 
 function GameManager:shakeCamera(shake, duration)
-	self.params.camera:shake(shake, duration, options.video.fps)
+	if options.video.shake == 1 then
+		self.params.camera:shake(shake or 6, duration or 0.25, options.video.fps)
+	end
 end
 
 function GameManager:isActiveSelectedPerk(name)
@@ -2409,6 +2413,44 @@ end
 
 function GameManager:isActivePerk()
 	return pm:isActive()
+end
+
+function GameManager:addSniperLine(orientation, a1, a2, b, dir, time)
+	local tileW = self.tileset and self.tileset.tileWidth or self.spriteset and self.spriteset.tileWidth or 16
+	local tileH = self.tileset and self.tileset.tileHeight or self.spriteset and self.spriteset.tileHeight or 16
+	
+    local orient = orientation
+    if orient == "h" then orient = "horizontal" end
+    if orient == "v" then orient = "vertical" end
+
+    local a1n = tonumber(a1)
+    local a2n = tonumber(a2)
+    local bn  = tonumber(b)
+    local timen = tonumber(time) or 0.8
+    local dirn = (dir == -1) and -1 or 1
+
+    if orient == "horizontal" then
+        local col1 = a1n
+        local col2 = a2n
+        local row  = bn
+
+        local x1 = (col1 - 0.5) * tileW
+        local x2 = (col2 - 0.5) * tileW
+        local y  = (row  - 0.5) * tileH
+
+        return slm.add(x1, x2, y, "horizontal", dirn, timen)
+
+    else
+        local row1 = a1n
+        local row2 = a2n
+        local col  = bn
+
+        local y1 = (row1 - 0.5) * tileH
+        local y2 = (row2 - 0.5) * tileH
+        local x  = (col  - 0.5) * tileW
+
+        return slm.add(y1, y2, x, "vertical", dirn, timen)
+    end
 end
 
 return GameManager
