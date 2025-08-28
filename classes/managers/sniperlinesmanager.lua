@@ -1,5 +1,7 @@
 local Timer = require "libraries.hump.timer"
 
+local settings = require "config.settings"
+
 local SniperLinesManager = {}
 
 local lines = {}
@@ -8,79 +10,6 @@ local getBlockersFunc = function() return {} end
 
 SniperLinesManager.color = {1, 1, 0, 0.6}
 SniperLinesManager.lineWidth = 1
-
-local function rayAABB(sx, sy, dx, dy, rx, ry, rw, rh)
-    local eps = 1e-9
-    local tx1 = (rx - sx) / (dx == 0 and eps or dx)
-    local tx2 = (rx + rw - sx) / (dx == 0 and eps or dx)
-    local tmin = math.min(tx1, tx2)
-    local tmax = math.max(tx1, tx2)
-
-    local ty1 = (ry - sy) / (dy == 0 and eps or dy)
-    local ty2 = (ry + rh - sy) / (dy == 0 and eps or dy)
-    local tymin = math.min(ty1, ty2)
-    local tymax = math.max(ty1, ty2)
-
-    local tnear = math.max(tmin, tymin)
-    local tfar = math.min(tmax, tymax)
-
-    if tfar >= 0 and tnear <= tfar then
-        return tnear, tfar
-    end
-    return nil
-end
-
-local function rayCircle(sx, sy, dx, dy, cx, cy, r)
-    local ox = sx - cx
-    local oy = sy - cy
-    local a = dx*dx + dy*dy
-    local b = 2 * (dx*ox + dy*oy)
-    local c = ox*ox + oy*oy - r*r
-    local disc = b*b - 4*a*c
-    if disc < 0 then return nil end
-    local sqrtD = math.sqrt(disc)
-    local t1 = (-b - sqrtD) / (2*a)
-    local t2 = (-b + sqrtD) / (2*a)
-    local t = nil
-    if t1 >= 0 and t2 >= 0 then t = math.min(t1, t2)
-    elseif t1 >= 0 then t = t1
-    elseif t2 >= 0 then t = t2
-    end
-    return t
-end
-
-local function castRayToBlockersFallback(sx, sy, dx, dy, maxRange, blockers)
-    local nearestT = nil
-    local hitX, hitY = nil, nil
-    for i = 1, #blockers do
-        local b = blockers[i]
-        if not b then goto cont end
-        if b.shape == "rect" then
-            local tnear, tfar = rayAABB(sx, sy, dx, dy, b.x, b.y, b.w, b.h)
-            if tnear and tnear >= 0 and tnear <= maxRange then
-                if (nearestT == nil) or (tnear < nearestT) then
-                    nearestT = tnear
-                    hitX = sx + dx * tnear
-                    hitY = sy + dy * tnear
-                end
-            end
-        elseif b.shape == "circle" then
-            local t = rayCircle(sx, sy, dx, dy, b.x, b.y, b.r)
-            if t and t >= 0 and t <= maxRange then
-                if (nearestT == nil) or (t < nearestT) then
-                    nearestT = t
-                    hitX = sx + dx * t
-                    hitY = sy + dy * t
-                end
-            end
-        end
-        ::cont::
-    end
-    if nearestT then
-        return hitX, hitY, nearestT
-    end
-    return nil
-end
 
 local function castRayWorldNearestWithInfo(sx, sy, ex, ey)
     if not physicsWorld then return nil end
@@ -139,7 +68,7 @@ function SniperLinesManager.add(x1, x2, fixed, orientation, dir, time, shootCool
         orientation = orientation,
         sweepDir = 1,
         beamDir = beamDir,
-        time = time or 0.8,
+        baseTime = time or 0.8,
         pos = a,
         active = true,
         maxRange = 2000,
@@ -155,7 +84,13 @@ function SniperLinesManager.add(x1, x2, fixed, orientation, dir, time, shootCool
 		
 		local target = (line.sweepDir == 1) and line.b or line.a
 		
-		local t = Timer.tween(line.time, line, { pos = target }, "in-out-quad", function()
+		local k = 0.2
+        local jitter = (math.random() * 2 - 1) * line.baseTime * k
+        local tweenTime = line.baseTime + jitter
+		
+        if tweenTime < 0.05 then tweenTime = 0.05 end
+
+		local t = Timer.tween(tweenTime, line, { pos = target }, "in-out-quad", function()
 			if not line.active or line.stopped then
 				line.tween = nil
 				return
@@ -201,23 +136,12 @@ function SniperLinesManager.update(dt, gm)
         local hitFraction = nil
         local hitCollider = nil
 
-        if physicsWorld then
-            local exWorld = sx + dx * line.maxRange
-            local eyWorld = sy + dy * line.maxRange
-            local hx, hy, fraction, collider = castRayWorldNearestWithInfo(sx, sy, exWorld, eyWorld)
-            if hx and hy then
-                hitX, hitY, hitFraction, hitCollider = hx, hy, fraction, collider
-            end
-        end
-
-        if not hitX then
-            local blockers = getBlockersFunc() or {}
-            local bx, by, bt = castRayToBlockersFallback(sx, sy, dx, dy, line.maxRange, blockers)
-            if bx and by then
-                hitX, hitY, hitFraction = bx, by, bt
-                hitCollider = nil
-            end
-        end
+		local exWorld = sx + dx * line.maxRange
+		local eyWorld = sy + dy * line.maxRange
+		local hx, hy, fraction, collider = castRayWorldNearestWithInfo(sx, sy, exWorld, eyWorld)
+		if hx and hy then
+			hitX, hitY, hitFraction, hitCollider = hx, hy, fraction, collider
+		end
 
         if not hitX then
             hitX = sx + dx * line.maxRange
@@ -229,8 +153,9 @@ function SniperLinesManager.update(dt, gm)
         line.hitX = hitX
         line.hitY = hitY
 
-		if hitCollider and hitCollider.collision_class == "Player"
-		   and hitCollider.owner and not hitCollider.owner.isDashing and hitCollider.owner:isAlive() then
+		if settings.NO_SNIPER_LINES == 0 and not gm.leaving 
+				and hitCollider and hitCollider.collision_class == "Player"
+				and hitCollider.owner and not hitCollider.owner.isDashing and hitCollider.owner:isAlive() then
 		   
 			local player = hitCollider.owner
 
@@ -252,6 +177,23 @@ function SniperLinesManager.update(dt, gm)
 			end
 			
 			if closeEnough then
+                local glassBroken = false
+
+				physicsWorld:rayCast(sx, sy, line.hitX, line.hitY, function(fixture, x, y, nx, ny, fraction)
+					local ud = fixture:getUserData()
+					
+					if ud and ud.collision_class == "Glass" and not ud.owner.broken then
+						ud.owner.broken = true
+						glassBroken = true
+					end
+					
+					return 1
+				end)
+
+                if glassBroken then
+                    gm:playSound("entities/glass")
+                end
+				
 				player:kill(math.atan2(dy, dx))
 
 				gm:shakeCamera()

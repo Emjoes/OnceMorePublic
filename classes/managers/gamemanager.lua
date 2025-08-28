@@ -96,6 +96,11 @@ function GameManager:reset()
 end
 
 function GameManager:defaultEnter(old_state, params)
+	local ok, res = pcall(function() return old_state and old_state.identity end)
+	if ok and res and res ~= self.identity then
+		self.prevIdentity = old_state.identity
+	end
+
 	self.leaving = false
 	
 	am:stop("assets/sfx/musics/levels/complete.wav")
@@ -126,6 +131,7 @@ function GameManager:defaultEnter(old_state, params)
 			
 			if self.state == "level" and not self.startName then
 				self:setWeaponToPlayer()
+				self:setPerkToPlayer()
 			end
 			
 			if not self.offStartMusic then
@@ -139,6 +145,7 @@ function GameManager:defaultEnter(old_state, params)
 			
 	if self.state == "level" and not self.startName then
 		self:setWeaponToPlayer()
+		self:setPerkToPlayer()
 	end
 	
 	if not self.offStartMusic then
@@ -212,6 +219,12 @@ function GameManager:defaultUpdate(dt, params)
 						local vx, vy = self.player.collider:getLinearVelocity()
 						if vx ~= 0 or vy ~= 0 then
 							self.params.lastWeapon = self.player.weapon
+							self.params.lastPerk = self.selectedStartPerk
+							
+							if type(self.chooseNextState) == "function" then
+								self:chooseNextState(self.player.collider:getEnterCollisionData("Exit"))
+							end
+							
 							self:switchToNextState()
 						end
 					end
@@ -329,13 +342,15 @@ function GameManager:defaultDraw(params)
 				
 			self:drawEnemiesBodies(self.params.camera)
 			
-			self:drawBlackFogs(self.params.camera)
+			self:drawBlackFogsLower(self.params.camera)
 			
 			self:drawDoors(self.params.camera)
 			
 			self:drawGlasses(self.params.camera, false)
 				
 			self:drawUp(self.params.camera)
+			
+			self:drawBlackFogsUpper(self.params.camera)
 
 			self:drawExit(self.params.camera)
 			
@@ -446,7 +461,7 @@ end
 
 function GameManager:defaultKeypressed(key)
 	if key == options.controls.perk
-			and self.state == "level" and not self.startName
+			and self.state == "level" and not self.startName and not self.leaving
 			and self:isActiveSelectedPerk("dash") then
 		
 		if self.player:tryDash() then
@@ -505,12 +520,13 @@ function GameManager:defaultKeyreleased(key)
 			and self.player.weapon then
 		
 		self.player.isAiming = not self.player.isAiming
-		
 	end
 end
 
 function GameManager:defaultLeave()
 	self:cancelGlobalTimer()
+	
+	self:clearExits()
 
 	for _, layer in ipairs(self.downLayers) do
 		layer:destroy()
@@ -988,6 +1004,13 @@ function GameManager:setLastWeaponToPlayer()
 	end
 end
 
+function GameManager:setPerkToPlayer()
+	if self.player and self.identity ~= "level_01_01" and self.identity ~= "level_01_02" and self.params.lastPerk then
+		self.selectedStartPerk = self.params.lastPerk
+		pm.cooldown = 0
+	end
+end
+
 function GameManager:createEnemy(image, r, c, behavior)
 	local enemy = Enemy:new(self.params.world, image, r, c, self.pathMap, behavior)
 	table.insert(self.enemies, enemy)
@@ -1001,23 +1024,53 @@ function GameManager:createNpc(image, r, c, behavior)
 end
 
 function GameManager:setExitArrow(r, c)
-	self.exitPos = {r, c}
+    self.exitPositions = self.exitPositions or {}
+
+    table.insert(self.exitPositions, {r, c})
 end
 
 function GameManager:setExitCollider(r, c, w, h)
-	local tileW = self.tileset.tileWidth
-	local tileH = self.tileset.tileHeight
-	local world = self.params.world
+    local tileW = self.tileset.tileWidth
+    local tileH = self.tileset.tileHeight
+    local world = self.params.world
 
-	local x = c * tileW + w * tileW / 2
-	local y = r * tileH + h * tileH / 2
+    self.exitColliders = self.exitColliders or {}
 
-	local collider = world:newRectangleCollider(x, y, w * tileW, h * tileH)
-	collider:setType("static")
-	collider:setFriction(0)
-	collider:setCollisionClass("Exit")
+    local x = c * tileW + w * tileW / 2
+    local y = r * tileH + h * tileH / 2
 
-	self.exitCollider = collider
+    local collider = world:newRectangleCollider(x, y, w * tileW, h * tileH)
+    collider:setType("static")
+    collider:setFriction(0)
+    collider:setCollisionClass("Exit")
+	collider.r = r
+	collider.c = c
+
+    table.insert(self.exitColliders, collider)
+end
+
+function GameManager:clearExits()
+    if self.exitColliders then
+        for i = #self.exitColliders, 1, -1 do
+            local c = self.exitColliders[i]
+            if c then
+                if c.destroy then
+                    pcall(function() c:destroy() end)
+                elseif c.remove then
+                    pcall(function() c:remove() end)
+                end
+            end
+            self.exitColliders[i] = nil
+        end
+    end
+
+    self.exitColliders = {}
+
+    if self.exitPositions then
+        for i = #self.exitPositions, 1, -1 do self.exitPositions[i] = nil end
+    end
+	
+    self.exitPositions = {}
 end
 
 function GameManager:createDoor(pos, r, c, direction)
@@ -1121,8 +1174,8 @@ function GameManager:drawExit(camera)
     if self.state == "level" and not self:hasEnemies() then
 		camera:attach()
 		
-		if self.exitPos then
-			self.exitArrow:draw(self.params.camera, self.exitPos[1], self.exitPos[2])
+		for _, arrow in ipairs(self.exitPositions) do
+			self.exitArrow:draw(self.params.camera, arrow[1], arrow[2])
 		end
 		
 		camera:detach()
@@ -1565,6 +1618,8 @@ function GameManager:reload()
 	
 	self.selectedStartWeapon = nil
 	self.selectedStartPerk = nil
+	
+	self.partCleared = nil
 end
 
 function GameManager:reloadAllStates()
@@ -2123,7 +2178,7 @@ function GameManager:removeBullets()
 	bm:destroy()
 end
 
-function GameManager:addBlackFog(r, c, h, w)
+function GameManager:addBlackFog(r, c, h, w, upper)
 	local tileWidth = self.tileset and self.tileset.tileWidth or self.spriteset and self.spriteset.tileWidth or 16
 	local tileHeight = self.tileset and self.tileset.tileHeight or self.spriteset and self.spriteset.tileHeight or 16
 
@@ -2132,7 +2187,8 @@ function GameManager:addBlackFog(r, c, h, w)
 		y = r * tileHeight, 
 		w = w * tileWidth, 
 		h = h * tileHeight, 
-		alpha = 1
+		alpha = 1,
+		upper = upper or false
 	}
 	
 	table.insert(self.blackFogs, fog)
@@ -2157,12 +2213,28 @@ function GameManager:setBlackFogVisible(ind, visible, t, wait)
 	end
 end
 
-function GameManager:drawBlackFogs(camera)
+function GameManager:drawBlackFogsLower(camera)
 	camera:attach()
 
 	for _, fog in ipairs(self.blackFogs) do
-		love.graphics.setColor(0, 0, 0, fog.alpha)
-		love.graphics.rectangle("fill", fog.x, fog.y, fog.w, fog.h)
+		if not fog.upper then
+			love.graphics.setColor(0, 0, 0, fog.alpha)
+			love.graphics.rectangle("fill", fog.x, fog.y, fog.w, fog.h)
+		end
+	end
+	love.graphics.setColor(1, 1, 1, 1)
+	
+	camera:detach()
+end
+
+function GameManager:drawBlackFogsUpper(camera)
+	camera:attach()
+
+	for _, fog in ipairs(self.blackFogs) do
+		if fog.upper then
+			love.graphics.setColor(0, 0, 0, fog.alpha)
+			love.graphics.rectangle("fill", fog.x, fog.y, fog.w, fog.h)
+		end
 	end
 	love.graphics.setColor(1, 1, 1, 1)
 	
@@ -2451,6 +2523,12 @@ function GameManager:addSniperLine(orientation, a1, a2, b, dir, time)
 
         return slm.add(y1, y2, x, "vertical", dirn, timen)
     end
+end
+
+function GameManager:closeDoors(a, b)
+	for k = a, b do
+		self:closeDoor(k)
+	end
 end
 
 return GameManager

@@ -1,6 +1,6 @@
 return {
 	NAME = "Once More",                       -- game name
-	VERSION = "0.0.2.7",                      -- game version
+	VERSION = "0.0.2.8",                      -- game version
 	
 	DEBUG = 0,                                -- 0 - standard game
 	                                          -- 1 - features for debug can be turned on
@@ -15,7 +15,7 @@ return {
 	MOVE_CAMERA = 0,                          -- 0 - standard game
 	                                          -- 1 - moves camera by arrow buttons
 											  
-    SHOW_HITBOX = 1,                          -- 0 - standard game
+    SHOW_HITBOX = 0,                          -- 0 - standard game
 	                                          -- 1 - shows world hitboxes
 											  
 	SHOW_AREAS = 0,                           -- 0 - standard game
@@ -29,6 +29,9 @@ return {
 											  
 	SHOW_GRID = 0,                            -- 0 - standard game
 	                                          -- 1 - shows game grid
+	
+	NO_SNIPER_LINES = 0,                      -- 0 - standard game
+											  -- 1 - prevent sniper lines from shooting player
 	
 	FILL_COLOR_DAY   = { 0.47, 0.18, 0.20 },
 	FILL_COLOR_NIGHT = { 0.20, 0.11, 0.30 },

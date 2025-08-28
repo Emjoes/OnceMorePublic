@@ -61,6 +61,10 @@ function love.load()
 		scene_02_01 = require "states.scenes.scene_02_01",
 		
 		level_03_01 = require "states.levels.level_03_01",
+		level_03_02 = require "states.levels.level_03_02",
+		level_03_03 = require "states.levels.level_03_03",
+		level_03_04 = require "states.levels.level_03_04",
+		level_03_05 = require "states.levels.level_03_05",
 	}
 
 	fonts = {

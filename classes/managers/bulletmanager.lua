@@ -125,7 +125,6 @@ function BulletManager:update(camera, dt)
                     elseif cls == "Glass" and other.owner and not other.owner.broken then
 						other.owner.broken = true
 						am:play("assets/sfx/sounds/entities/glass.wav")
-						shouldDestroy = true
 
                     elseif cls == "Door" then
                         if other.body then
