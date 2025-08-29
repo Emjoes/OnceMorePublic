@@ -10,6 +10,8 @@ function Glass:new(world, ts, quadIntact, quadBroken, row, col, tileSize)
     self.ts = ts
     self.quadIntact = quadIntact
     self.quadBroken = quadBroken
+    self.initRow = row
+    self.initCol = col
     self.tileSize = tileSize or 16
 	
     self.broken = false

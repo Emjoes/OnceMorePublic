@@ -96,6 +96,19 @@ function GameManager:reset()
 end
 
 function GameManager:defaultEnter(old_state, params)
+	local function afterScript()
+		self:script()
+		
+		if self.state == "level" and not self.startName then
+			self:setWeaponToPlayer()
+			self:setPerkToPlayer()
+		end
+		
+		if not self.offStartMusic then
+			self:playMusic()
+		end
+	end
+
 	local ok, res = pcall(function() return old_state and old_state.identity end)
 	if ok and res and res ~= self.identity then
 		self.prevIdentity = old_state.identity
@@ -127,30 +140,13 @@ function GameManager:defaultEnter(old_state, params)
 			params.fadeTime = nil
 			params.fadeWait = nil
 			
-			self:script()
-			
-			if self.state == "level" and not self.startName then
-				self:setWeaponToPlayer()
-				self:setPerkToPlayer()
-			end
-			
-			if not self.offStartMusic then
-				self:playMusic()
-			end
+			afterScript()
 		end)
+		
 		return
 	end
 
-	self:script()
-			
-	if self.state == "level" and not self.startName then
-		self:setWeaponToPlayer()
-		self:setPerkToPlayer()
-	end
-	
-	if not self.offStartMusic then
-		self:playMusic()
-	end
+	afterScript()
 end
 
 function GameManager:defaultUpdate(dt, params)
@@ -221,8 +217,8 @@ function GameManager:defaultUpdate(dt, params)
 							self.params.lastWeapon = self.player.weapon
 							self.params.lastPerk = self.selectedStartPerk
 							
-							if type(self.chooseNextState) == "function" then
-								self:chooseNextState(self.player.collider:getEnterCollisionData("Exit"))
+							if type(self.onSwitching) == "function" then
+								self:onSwitching(self.player.collider:getEnterCollisionData("Exit"))
 							end
 							
 							self:switchToNextState()
@@ -1100,12 +1096,13 @@ end
 function GameManager:createGlass(pos1, pos2, r, c)
 	local quad1 = self.tileset.tiles[pos1[1]][pos1[2]]
 	local quad2 = self.tileset.tiles[pos2[1]][pos2[2]]
-    local imageData = self.tileset.imageData
-    local tileWidth = self.tileset.tileWidth
-    local tileHeight = self.tileset.tileHeight
+	local imageData = self.tileset.imageData
+	local tileWidth = self.tileset.tileWidth
+	local tileHeight = self.tileset.tileHeight
 
-    local glass = Glass:new(self.params.world, self.tileset, quad1, quad2, r - 1, c - 1)
-    table.insert(self.glasses, glass)
+	local glass = Glass:new(self.params.world, self.tileset, quad1, quad2, r - 1, c - 1)
+	glass.broken = self.params.rememberedGlasses and self.params.rememberedGlasses[(r - 1) .. "_" .. (c - 1)] or false
+	table.insert(self.glasses, glass)
 	
 	if self.pathMap then
 		if glass.orientation == "vertical" then
@@ -1620,6 +1617,12 @@ function GameManager:reload()
 	self.selectedStartPerk = nil
 	
 	self.partCleared = nil
+	self.wasLevelComplete = nil
+	
+	if self.params then
+		self.params.rememberedGlasses = nil
+		self.params.rememberedCorpses = nil
+	end
 end
 
 function GameManager:reloadAllStates()
@@ -2529,6 +2532,70 @@ function GameManager:closeDoors(a, b)
 	for k = a, b do
 		self:closeDoor(k)
 	end
+end
+
+function GameManager:rememberGlasses()
+    self.params.rememberedGlasses = self.params.rememberedGlasses or {}
+	for _, g in ipairs(self.glasses) do
+		if g.broken then
+			self.params.rememberedGlasses[g.initRow .. "_" .. g.initCol] = true
+		end
+	end
+end
+
+function GameManager:rememberCorpses()
+    self.params.rememberedCorpses = {}
+	for _, c in ipairs(cm.corpses) do
+		local cnew = {
+			name = c.name,
+			x = c.body:getX(),
+			y = c.body:getY(),
+			angle = c.angle
+		}
+		table.insert(self.params.rememberedCorpses, cnew)
+	end
+end
+
+function GameManager:loadRememberCorpses()
+	if self.params.rememberedCorpses then
+		for _, c in ipairs(self.params.rememberedCorpses) do
+			cm:create(self.params.world, c.name, c.x, c.y, c.angle, true)
+		end
+	end
+end
+
+function GameManager:rememberWeapons()
+    self.params.rememberedWeapons = {}
+	for _, weapon in ipairs(wm.droppedWeapons) do
+		if not weapon.isThrown and weapon.dropX and weapon.dropY then
+			local w = {
+				name = weapon.name,
+				ammo = weapon.ammo,
+				dropX = weapon.dropX,
+				dropY = weapon.dropY
+			}
+			table.insert(self.params.rememberedWeapons, w)
+		end
+    end
+end
+
+function GameManager:loadRememberWeapons()
+	for _, weapon in ipairs(self.params.rememberedWeapons) do
+		local w = wm:createWeapon(weapon.name)
+		w.ammo = weapon.ammo
+		w:drop(weapon.dropX, weapon.dropY, nil, nil, true)
+	end
+end
+
+function GameManager:rememberLayout()
+	self:rememberGlasses()
+	self:rememberCorpses()
+	self:rememberWeapons()
+end
+
+function GameManager:loadRememberLayout()
+	self:loadRememberCorpses()
+	self:loadRememberWeapons()
 end
 
 return GameManager

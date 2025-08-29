@@ -11,6 +11,13 @@ HelpFunctions.outlineShader = love.graphics.newShader[[
 ]]
 HelpFunctions.outlineCache = {}
 
+function HelpFunctions.deepcopy(orig)
+    if type(orig) ~= "table" then return orig end
+    local copy = {}
+    for k, v in pairs(orig) do copy[k] = deepcopy(v) end
+    return copy
+end
+
 function HelpFunctions.getQuadBounds(imageData, quad)
     local qx, qy, qw, qh = quad:getViewport()
     local minX, minY = qw, qh

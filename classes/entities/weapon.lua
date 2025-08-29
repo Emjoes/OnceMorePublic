@@ -150,13 +150,13 @@ function Weapon:shoot(camera, world, frendlyFire)
 	bm:shoot(world, startX, startY, self.owner.rotation, frendlyFire and "" or self.owner.name, self, self.shootAngle, self.shootBullets)
 end
 
-function Weapon:drop(r, c, tw, th)
+function Weapon:drop(r, c, tw, th, inCoords)
 	if self.owner and self.owner:isAlive() then
 		am:play("assets/sfx/sounds/weapons/drop.wav")
 	end
 	
-    self.dropX = self.owner and self.owner.x or (c - 0.5) * (tw or 16)
-    self.dropY = self.owner and self.owner.y or (r - 0.5) * (th or 16)
+    self.dropX = inCoords and r or self.owner and self.owner.x or (c - 0.5) * (tw or 16)
+    self.dropY = inCoords and c or self.owner and self.owner.y or (r - 0.5) * (th or 16)
 
 	if self.owner then
 		self.owner.weapon = nil

@@ -11,7 +11,7 @@ local CorpseManager = {
 	scale = 0.75,
 }
 
-function CorpseManager:create(world, name, x, y, angle)
+function CorpseManager:create(world, name, x, y, angle, inplace)
     if not self.corpseImages[name] then
         local path = "assets/gfx/imgs/entities/" .. name .. "_bodies.png"
         self.corpseImages[name] = love.graphics.newImage(path)
@@ -31,7 +31,9 @@ function CorpseManager:create(world, name, x, y, angle)
     local corpse = {}
     local b = hf.getQuadBounds(self.corpseImageDatas[name], self.corpseQuads[name])
 	local w, h = b.width * CorpseManager.scale, b.height * CorpseManager.scale
-
+	
+	corpse.name = name
+	corpse.angle = angle
     corpse.image = self.corpseImages[name]
     corpse.quad = self.corpseQuads[name]
 
@@ -41,11 +43,14 @@ function CorpseManager:create(world, name, x, y, angle)
 
 	local cx = x - offsetX
 	local cy = y - offsetY
+	
+	local ww = w / 3
+	local hh = h / 3
 
 	corpse.body = world:newRectangleCollider(
-		cx - w / 3,
-		cy - h / 3,
-		w / 3 * 2, h / 3 * 2
+		inplace and x - ww or cx - ww,
+		inplace and y - hh or cy - hh,
+		ww * 2, hh * 2
 	)
 	
     corpse.body:setType("dynamic")
@@ -54,11 +59,13 @@ function CorpseManager:create(world, name, x, y, angle)
     corpse.body:setFixedRotation(true)
     corpse.body:setLinearDamping(8)
     corpse.body:setRestitution(0.2)
-
-    corpse.body:setLinearVelocity(
-        settings.CORPSE_VELOCITY * math.cos(angle),
-        settings.CORPSE_VELOCITY * math.sin(angle)
-    )
+	
+	if not inplace then
+		corpse.body:setLinearVelocity(
+			settings.CORPSE_VELOCITY * math.cos(angle),
+			settings.CORPSE_VELOCITY * math.sin(angle)
+		)
+	end
     corpse.body:setAngle(angle + math.pi / 2)
 
     corpse.body:setPreSolve(function(corpseCollider, other, contact)

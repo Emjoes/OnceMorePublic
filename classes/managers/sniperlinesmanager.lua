@@ -58,7 +58,6 @@ end
 
 function SniperLinesManager.add(x1, x2, fixed, orientation, dir, time, shootCooldown)
     local a, b = x1, x2
-    if a > b then a, b = b, a end
 
     local beamDir = (dir == -1) and -1 or 1
     local line = {

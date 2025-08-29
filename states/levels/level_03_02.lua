@@ -16,12 +16,15 @@ end
 
 function level:script()
 	self:setBlockSkipping(true)
+	self:setLevelComplete(false)
 	
 	if self.params.gamestates.level_03_03.partCleared then
 		self:createLayoutCleared()
 	else
 		self:createLayout()
 	end
+	
+	self:loadRememberLayout()
 	
 	if self.prevIdentity == "level_03_01" or self.prevIdentity == "level_03_03" then
 		self:createPlayer(25.5, 19.5).rotation = math.pi * 3 / 2
@@ -38,6 +41,12 @@ function level:script()
 	
 	if self.prevIdentity == "level_03_01" or self.prevIdentity == "level_03_03" then
 		self:setNextState("level_03_04")
+			
+		self:createEnemy(1, 19.5, 14.5, {
+			{"walk", 19.5, 14.5},
+			{"turn", 0},
+			{"stay", -1},
+		}):setNewWeapon("pistol")
 		
 		self:closeDoors(1, 8)
 	
@@ -65,6 +74,10 @@ function level:script()
 			self:setExitCollider(23, 38, 2, 2)
 		end
 	end
+end
+
+function level:onSwitching(exitData)
+	self:rememberLayout()
 end
 
 function level:enter(old_state, params)
