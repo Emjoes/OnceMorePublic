@@ -11,6 +11,7 @@ local level = GameManager:new("level")
 function level:load()
 	self:setNextState("scene_02_01")
 	self:setMusicContinue(false)
+	self:setIdentity("level_02_03")
 end
 
 function level:script()

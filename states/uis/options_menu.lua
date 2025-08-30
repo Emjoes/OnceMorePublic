@@ -12,9 +12,12 @@ function ui:load()
 end
 
 function ui:script()
-	self:setDayTime(false)
-	
-	self:createLayout()
+	if self.prevIdentity == "pause_menu" then
+		self:setFillColor({0, 0, 0, 0})
+		self:fadeCamera({0, 0, 0, 0.8}, 0)
+	elseif self.prevIdentity == "main_menu" then
+		self:setDayTime(false)
+	end
 	
 	self:setOptions("game")
 	
@@ -53,9 +56,14 @@ function ui:script()
 	
 	buttons = {
 		{ "back", function()
-			self:setFadeOnLeave(true, 0.2, 0.1)
+			if self.prevIdentity == "pause_menu" then
+				self:setFadeOnLeave(false)
+			elseif self.prevIdentity == "main_menu" then
+				self:setFadeOnLeave(true, 0.2, 0.1)
+			end
+			
 			self:setMusicContinue(true)
-			self:setNextState("main_menu")
+			self:setNextState(self.prevIdentity)
 			self:switchToNextState()
 		end },
 	}
@@ -81,24 +89,29 @@ function ui:update(dt)
 end
 
 function ui:draw()
+	if self.prevIdentity == "pause_menu" and self.level_state then
+		self.level_state.withoutSuit = true
+		self.level_state:draw()
+		self.level_state.withoutSuit = nil
+	end
 	self:defaultDraw()
 end
 
-function ui:mousepressed(button, x, y)
-	self:defaultMousepressed(button, x, y)
+function ui:mousepressed(x, y, button)
+	self:defaultMousepressed(x, y, button)
 end
 
 function ui:keypressed(key)
+	if key == "escape" and not self.leaving then
+		return self.buttons[#self.buttons].action()
+	end
+	
 	self:defaultKeypressed(key)
 end
 
 function ui:leave()
 	self:saveOptions()
     self:defaultLeave()
-end
-
-function ui:createLayout()
-	self:setMusic("uis/main_menu")
 end
 
 return ui

@@ -14,6 +14,7 @@ local p = {
 function level:load()
 	self:setNextState("scene_01_01")
 	self:setMusicContinue(false)
+	self:setIdentity("level_01_02")
 end
 
 function level:script()

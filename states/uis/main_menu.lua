@@ -19,9 +19,9 @@ function ui:script()
 
 	local buttons = {
 		{ "new_game", function()
+			self:reloadAllStates() 
 			self:setFadeOnLeave(true, 0.2, 1)
 			sm:set("level", 1)
-			self:reloadAllStates() 
 			self:setNextState("level_01_01")
 			self:switchToNextState()
 		end },
@@ -50,8 +50,8 @@ function ui:script()
 	local savedLevel = sm:get("level")
 	if savedLevel ~= 1 then
 		table.insert(buttons, 1, { "continue", function()
-			self:setFadeOnLeave(true, 0.2, 1)
 			self:reloadAllStates()
+			self:setFadeOnLeave(true, 0.2, 1)
 			self:setNextState("level_" .. string.format("%02d", savedLevel) .. "_01")
 			self:switchToNextState()
 		end })
@@ -79,7 +79,6 @@ function ui:enter(old_state, params)
 end
 
 function ui:update(dt)
-
     self:defaultUpdate(dt)
 end
 
@@ -87,8 +86,8 @@ function ui:draw()
 	self:defaultDraw()
 end
 
-function ui:mousepressed(button, x, y)
-	self:defaultMousepressed(button, x, y)
+function ui:mousepressed(x, y, button)
+	self:defaultMousepressed(x, y, button)
 end
 
 function ui:keypressed(key)

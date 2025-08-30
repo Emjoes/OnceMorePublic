@@ -29,9 +29,9 @@ function ui:script()
 			cx - bw / 2, bmv + (i - 1) * (bh + bp),
 			bw, bh
 		}, function()
+			self:reloadAllStates()
 			self:setFadeOnLeave(true, 0.2, 1)
 			self:setMusicContinue(false)
-			self:reloadAllStates()
 			self:setNextState(name)
 			self:switchToNextState()
 		end)
@@ -41,7 +41,7 @@ function ui:script()
 		{ "back", function()
 			self:setFadeOnLeave(true, 0.2, 0.1)
 			self:setMusicContinue(true)
-			self:setNextState("main_menu")
+			self:setNextState(self.prevIdentity)
 			self:switchToNextState()
 		end },
 	}
@@ -70,11 +70,16 @@ function ui:draw()
 	self:defaultDraw()
 end
 
-function ui:mousepressed(button, x, y)
-	self:defaultMousepressed(button, x, y)
+function ui:mousepressed(x, y, button)
+	self:defaultMousepressed(x, y, button)
 end
 
 function ui:keypressed(key)
+	if key == "escape" and not self.leaving then
+		self.buttons[#self.buttons].action()
+		return
+	end
+
 	self:defaultKeypressed(key)
 end
 

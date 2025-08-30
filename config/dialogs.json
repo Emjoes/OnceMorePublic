@@ -25,6 +25,9 @@
         "levels":              "Уровни",
         "options":             "Настройки",
         "exit":                "Выйти",
+		"main_menu":           "Главное меню",
+		
+		"paused":              "Пауза",
 		
 		"yes":                 "Да",
 		"no":                  "Нет",
@@ -292,6 +295,9 @@
         "levels":              "Levels",
         "options":             "Options",
         "exit":                "Exit",
+		"main_menu":           "Main menu",
+		
+		"paused":              "Pause",
 		
 		"yes":                 "Yes",
 		"no":                  "No",

@@ -42,6 +42,7 @@ function love.load()
 		main_menu = require "states.uis.main_menu",
 		options_menu = require "states.uis.options_menu",
 		levels_menu = require "states.uis.levels_menu",
+		pause_menu = require "states.uis.pause_menu",
 		
 		scene_restart = require "states.scenes.scene_restart",
 		scene_complete = require "states.scenes.scene_complete",

@@ -96,6 +96,8 @@ function GameManager:reset()
 end
 
 function GameManager:defaultEnter(old_state, params)
+	self.old_state = old_state
+	
 	local function afterScript()
 		self:script()
 		
@@ -116,19 +118,19 @@ function GameManager:defaultEnter(old_state, params)
 
 	self.leaving = false
 	
-	am:stop("assets/sfx/musics/levels/complete.wav")
-	
 	if self.musicStopOnLeave == nil then
 		self:setMusicContinue(true)
 	end
 
 	self.params = params
 	
+	self:setDayTime(true, 1)
+	
 	if params.fade then
 		self.isStartFading = true
 		self.isStartWaiting = true
 
-		Timer.after(params.fadeWait, function()
+		return Timer.after(params.fadeWait, function()
 			params.camera:fade(params.fadeTime, {0, 0, 0, 0})
 			self.isStartWaiting = false
 			
@@ -142,135 +144,134 @@ function GameManager:defaultEnter(old_state, params)
 			
 			afterScript()
 		end)
-		
-		return
 	end
 
 	afterScript()
 end
 
-function GameManager:defaultUpdate(dt, params)
-	if self.player and not self.player.weapon and self.player.isAiming then
-		self.player.isAiming = false
-	end
-
+function GameManager:defaultUpdate(dt)
 	if not self.isStartWaiting then
-		if self.state == "level" and self.startAlpha then
-			if self.startAlpha == 1 then
-				self.blinkTimer = self.blinkTimer + dt
-			end
-			
-			self:updateStartAlpha(dt)
-			
-			self:loadStartChoose()
-		end
-		
 		if self.timer then
 			self.timer:update(dt)
 		end
-		
-		self.params.world:update(dt)
-		wm:update(dt, self.params.world, self.params.camera)
-		bm:update(self.params.camera, dt)
-		pm:update(dt)
-		tm.update(dt)
-		slm.update(dt, self)
-		
-		if self.spriteset then
-			self.spriteset:update(dt)
-		end
-		
-		if not self.leaving then
-			self:updateLines(dt)
-			
-			for i = #self.enemies, 1, -1 do
-				local enemy = self.enemies[i]
-				if enemy:isKilled() then
-					table.remove(self.enemies, i)
-				else
-					enemy:update(self.player, self.params, self.state, self.startName, dt)
-				end
+
+		if self.state ~= "ui" then
+			if self.player and not self.player.weapon and self.player.isAiming then
+				self.player.isAiming = false
 			end
-			
-			if self.player then
-				self.player:update(self.params.camera, self.params.world, self.state, self.startName, dt)
-			end
-				
-			for _, door in ipairs(self.doors) do
-				door:update(dt, self.player)
-			end
-			
-			if self.state == "level" then
-				if not self.startName then
-					if love.mouse.isDown(1) then
-						if self.player:isAlive() and self.player.weapon and self.player.weapon.isAutomatic then
-							self.player:tryShoot(self.params.camera, self.params.world)
-						end
-					end
+
+			if self.state == "level" and self.startAlpha then
+				if self.startAlpha == 1 then
+					self.blinkTimer = self.blinkTimer + dt
 				end
 				
-				if not self:hasEnemies() and not self.isStartFading and not self.startName then
-					self.exitArrow:update(dt)
-					if self.player and self.player.collider:enter("Exit") and not self.leaving then
-						local vx, vy = self.player.collider:getLinearVelocity()
-						if vx ~= 0 or vy ~= 0 then
-							self.params.lastWeapon = self.player.weapon
-							self.params.lastPerk = self.selectedStartPerk
-							
-							if type(self.onSwitching) == "function" then
-								self:onSwitching(self.player.collider:getEnterCollisionData("Exit"))
-							end
-							
-							self:switchToNextState()
-						end
-					end
-					
-					if self.completeScene and not self.switchedComplete then
-						self.switchedComplete = true
-						self:playSound("other/complete")
-						self:switchMusic("levels/complete")
+				self:updateStartAlpha(dt)
+				
+				self:loadStartChoose()
+			end
+		
+			self.params.world:update(dt)
+			wm:update(dt, self.params.world, self.params.camera)
+			bm:update(self.params.camera, dt)
+			pm:update(dt)
+			tm.update(dt)
+			slm.update(dt, self)
+		
+			if self.spriteset then
+				self.spriteset:update(dt)
+			end
+			
+			if not self.leaving then
+				self:updateLines(dt)
+				
+				for i = #self.enemies, 1, -1 do
+					local enemy = self.enemies[i]
+					if enemy:isKilled() then
+						table.remove(self.enemies, i)
+					else
+						enemy:update(self.player, self.params, self.state, self.startName, dt)
 					end
 				end
 				
 				if self.player then
-					local mx, my = self.params.camera:toWorldCoords(love.mouse.getPosition())
-						
-					if settings.MOVE_CAMERA then
-						local moveX, moveY = 0, 0
-						
-						if love.keyboard.isDown("up") then moveY = moveY - 1 end
-						if love.keyboard.isDown("down") then moveY = moveY + 1 end
-						if love.keyboard.isDown("left") then moveX = moveX - 1 end
-						if love.keyboard.isDown("right") then moveX = moveX + 1 end
-						
-						self.cameraMoveX, self.cameraMoveY = (self.cameraMoveX or 0) + dt * 200 * moveX, (self.cameraMoveY or 0) + dt * 200 * moveY
+					self.player:update(self.params.camera, self.params.world, self.state, self.startName, dt)
+				end
+					
+				for _, door in ipairs(self.doors) do
+					door:update(dt, self.player)
+				end
+				
+				if self.state == "level" then
+					if not self.startName then
+						if love.mouse.isDown(1) then
+							if self.player:isAlive() and self.player.weapon and self.player.weapon.isAutomatic then
+								self.player:tryShoot(self.params.camera, self.params.world)
+							end
+						end
 					end
 					
-					if self.player.isAiming then
-						local sx = self.player.x + (mx - self.player.x) * settings.PLAYER_AIM_SCALE
-						local sy = self.player.y + (my - self.player.y) * settings.PLAYER_AIM_SCALE
-						self.params.camera:follow(sx, sy)
+					if not self:hasEnemies() and not self.isStartFading and not self.startName then
+						self.exitArrow:update(dt)
+						if self.player and self.player.collider:enter("Exit") and not self.leaving then
+							local vx, vy = self.player.collider:getLinearVelocity()
+							if vx ~= 0 or vy ~= 0 then
+								self.params.lastWeapon = self.player.weapon
+								self.params.lastPerk = self.selectedStartPerk
+								
+								if type(self.onSwitching) == "function" then
+									self:onSwitching(self.player.collider:getEnterCollisionData("Exit"))
+								end
+								
+								return self:switchToNextState()
+							end
+						end
+						
+						if self.completeScene and not self.switchedComplete then
+							self.switchedComplete = true
+							self:playSound("other/complete")
+							self:switchMusic("levels/complete")
+						end
+					end
+					
+					if self.player then
+						local mx, my = self.params.camera:toWorldCoords(love.mouse.getPosition())
+							
+						if settings.MOVE_CAMERA then
+							local moveX, moveY = 0, 0
+							
+							if love.keyboard.isDown("up") then moveY = moveY - 1 end
+							if love.keyboard.isDown("down") then moveY = moveY + 1 end
+							if love.keyboard.isDown("left") then moveX = moveX - 1 end
+							if love.keyboard.isDown("right") then moveX = moveX + 1 end
+							
+							self.cameraMoveX, self.cameraMoveY = (self.cameraMoveX or 0) + dt * 200 * moveX, (self.cameraMoveY or 0) + dt * 200 * moveY
+						end
+						
+						if self.player.isAiming then
+							local sx = self.player.x + (mx - self.player.x) * settings.PLAYER_AIM_SCALE
+							local sy = self.player.y + (my - self.player.y) * settings.PLAYER_AIM_SCALE
+							self.params.camera:follow(sx, sy)
+						else
+							self.params.camera:follow(self.player.x + (self.cameraMoveX or 0), self.player.y + (self.cameraMoveY or 0))
+						end
+					end
+				elseif self.state == "scene" then
+					local screenW, screenH = canvas:getDimensions()
+					
+					if self.cameraFollowPlayer then
+						self:setCameraPosition(self.player.x, self.player.y, true)
 					else
-						self.params.camera:follow(self.player.x + (self.cameraMoveX or 0), self.player.y + (self.cameraMoveY or 0))
+						self:setCameraPosition(screenW / (2 * settings.ZOOM), screenH / (2 * settings.ZOOM))
 					end
 				end
-			elseif self.state == "scene" then
-				local screenW, screenH = canvas:getDimensions()
-				
-				if self.cameraFollowPlayer then
-					self:setCameraPosition(self.player.x, self.player.y, true)
-				else
-					self:setCameraPosition(screenW / (2 * settings.ZOOM), screenH / (2 * settings.ZOOM))
-				end
-			end
-		end
 		
-		if self.state == "ui" then
+				self:updateSuicideScreen(dt)
+			end
+		elseif self.state == "ui" then
 			for _, button in ipairs(self.buttons) do
 				local params = button.params
-			
+				
 				if suit.Button(unpack(params)).hit and not self.leaving then
-					
 					if button.switchable then
 						for _, btn in ipairs(self.buttons) do
 							if btn.switchable then
@@ -279,7 +280,7 @@ function GameManager:defaultUpdate(dt, params)
 						end
 						
 						params[2].switched = true
-					else
+					elseif not button.silent then
 						self:playSound("uis/button")
 					end
 					
@@ -301,13 +302,13 @@ function GameManager:defaultUpdate(dt, params)
 	end
 
 	self.params.camera:update(dt)
-	
-	self:updateSuicideScreen(dt)
 end
 
-function GameManager:defaultDraw(params)
+function GameManager:defaultDraw()
 	if not self.isStartWaiting then
-		love.graphics.clear(self.fillColor or self.fill or settings.FILL_COLOR_DAY)
+		love.graphics.setColor(self.fillColor or self.fill or settings.FILL_COLOR_DAY)
+		love.graphics.rectangle("fill", 0, 0, canvas:getWidth(), canvas:getHeight())
+		love.graphics.setColor(1, 1, 1, 1)
 		
 		if self.state ~= "ui" then
 			self:drawDown(self.params.camera)
@@ -376,9 +377,11 @@ function GameManager:defaultDraw(params)
 			self:drawHint()
 	
 			self:drawSuicideScreen()
-			
-			self:drawOverlayColor()
-			
+		end
+		
+		self:drawOverlayColor()
+		
+		if self.state ~= "ui" then
 			self:drawLines()
 			
 			if not self.suicideScreen then
@@ -467,15 +470,10 @@ function GameManager:defaultKeypressed(key)
 	end
 
 	if not self.isStartFading then
-		if key == "escape" and not self.leaving and self.identity ~= "main_menu" then
-			self:cancelGlobalTimer()
-			self.wasLevelComplete = self.completeScene
-			self:setLevelComplete(false)
-			self:setMusicContinue(self.identity == "options_menu" or self.identity == "levels_menu")
-			self:setNextState("main_menu")
-			self:setFadeOnLeave(true, 0.2, 0.1)
-			self:switchToNextState()
-			return
+		if key == "escape" and not self.leaving and self.identity ~= "main_menu" 
+				and self.state == "level" and not self.startAlpha then
+				
+			return Gamestate.push(self.params.gamestates.pause_menu, self.params)
 		end
 		
 		if self.state == "level" and not self.startName then
@@ -563,9 +561,13 @@ function GameManager:defaultLeave()
 		end
 	end
 	
-	bm:destroy()
-	cm:destroy()
-	slm.destroy()
+	if self.state ~= "ui" then
+		bm:destroy()
+		cm:destroy()
+		slm.destroy()
+		tm.clear()
+		wm.droppedWeapons = {}
+	end
 	
 	if self.exitCollider then
 		self.exitCollider:destroy()
@@ -575,15 +577,11 @@ function GameManager:defaultLeave()
 		self.player.collider:destroy()
 	end
 	
-	wm.droppedWeapons = {}
-	
 	if self.musicPath and self.musicStopOnLeave then
 		self:stopMusic()
 	end
 	
 	Timer.clear()
-	
-	tm.clear()
 	
 	self:reset()
 end
@@ -605,6 +603,8 @@ function GameManager:drawBigOverlayColor()
 end
 
 function GameManager:switchToRestart()
+	am:stop("assets/sfx/musics/levels/complete.wav")
+
 	local stop = self.musicStopOnLeave
 	self.musicStopOnLeave = false
 	
@@ -612,7 +612,7 @@ function GameManager:switchToRestart()
 	
 	self.musicStopOnLeave = stop
 	
-	Gamestate.push(self.params.gamestates.scene_restart, self.params)
+	return Gamestate.push(self.params.gamestates.scene_restart, self.params)
 end
 
 local Help = require "classes.helpers.helpfunctions"
@@ -855,13 +855,13 @@ function GameManager:drawEntities(camera)
 	camera:detach()
 end
 
-function GameManager:setDayTime(day)
+function GameManager:setDayTime(day, alpha)
 	if day then
 		self.isDay = true
-		self.fill = settings.FILL_COLOR_DAY
+		self.fill = {settings.FILL_COLOR_DAY[1], settings.FILL_COLOR_DAY[2], settings.FILL_COLOR_DAY[3], alpha or 1}
 	else
 		self.isDay = false
-		self.fill = settings.FILL_COLOR_NIGHT
+		self.fill = {settings.FILL_COLOR_NIGHT[1], settings.FILL_COLOR_NIGHT[2], settings.FILL_COLOR_NIGHT[3], alpha or 1}
 	end
 end
 
@@ -1215,13 +1215,13 @@ function GameManager:switchToNextState(skipped)
 				self:setGlobalTimer(function(wait)
 					wait(self.fadeOnLeaveWait)
 					am:stopAllSounds()
-					Gamestate.switch(self.params.gamestates.scene_complete, self.params)
+					return Gamestate.switch(self.params.gamestates.scene_complete, self.params)
 				end)
 			else
 				self:setGlobalTimer(function(wait)
 					wait(self.fadeOnLeaveWait)
 					am:stopAllSounds()
-					Gamestate.switch(self.nextState, self.params)
+					return Gamestate.switch(self.nextState, self.params)
 				end)
 			end
 		end)
@@ -1230,16 +1230,16 @@ function GameManager:switchToNextState(skipped)
 		if self.completeScene then
 			sm:set("level", math.min(sm:get("level") + 1, settings.LEVEL_COUNT))
 			self.params.nextState = self.nextState
-			Gamestate.switch(self.params.gamestates.scene_complete, self.params)
+			return Gamestate.switch(self.params.gamestates.scene_complete, self.params)
 		else
-			Gamestate.switch(self.nextState, self.params)
+			return Gamestate.switch(self.nextState, self.params)
 		end
 	end
 end
 
 function GameManager:switchToPrevState()
 	Gamestate.pop()
-	Gamestate.current():enter(self, self.params)
+	return Gamestate.current():enter(self, self.params)
 end
 
 function GameManager:debugdraw()
@@ -1604,6 +1604,8 @@ function GameManager:setIdentity(identity)
 end
 
 function GameManager:reload()
+	self.nextState = nil
+	
 	if type(self.load) == "function" then
 		self:load()
 	end
@@ -1773,11 +1775,11 @@ function GameManager:getGlobal(key)
 	return proxy
 end
 
-function GameManager:createButton(params, action, switchable, setSwitch)
+function GameManager:createButton(params, action, switchable, setSwitch, silent)
 	if switchable then
 		table.insert(params, 2, {switched = setSwitch or false})
 	end
-	table.insert(self.buttons, {params = params, action = action, switchable = switchable})
+	table.insert(self.buttons, {params = params, action = action, switchable = switchable, silent = silent})
 end
 
 function GameManager:createLabel(params, font, uppercase)
@@ -1971,8 +1973,10 @@ function GameManager:drawUi()
 	else
 		suit.theme.color = theme.defaultColor
 	end
-		
-	suit.draw()
+	
+	if not self.withoutSuit then
+		suit.draw()
+	end
 	tm.drawChoice()
 	
 	love.graphics.setColor(1, 1, 1, 1)
