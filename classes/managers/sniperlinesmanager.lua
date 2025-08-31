@@ -7,6 +7,7 @@ local SniperLinesManager = {}
 local lines = {}
 local physicsWorld = nil
 local getBlockersFunc = function() return {} end
+local timer = Timer.new()
 
 SniperLinesManager.color = {1, 1, 0, 0.6}
 SniperLinesManager.lineWidth = 1
@@ -54,6 +55,7 @@ function SniperLinesManager.init(world, blockersFunc)
     getBlockersFunc = blockersFunc or getBlockersFunc
     for i = 1, #lines do lines[i].active = false end
     lines = {}
+    timer = Timer.new()
 end
 
 function SniperLinesManager.add(x1, x2, fixed, orientation, dir, time, shootCooldown)
@@ -89,7 +91,7 @@ function SniperLinesManager.add(x1, x2, fixed, orientation, dir, time, shootCool
 		
         if tweenTime < 0.05 then tweenTime = 0.05 end
 
-		local t = Timer.tween(tweenTime, line, { pos = target }, "in-out-quad", function()
+		local t = timer:tween(tweenTime, line, { pos = target }, "in-out-quad", function()
 			if not line.active or line.stopped then
 				line.tween = nil
 				return
@@ -113,9 +115,19 @@ end
 function SniperLinesManager.destroy()
     for i = 1, #lines do lines[i].active = false end
     lines = {}
+    if timer then
+        if type(timer.clear) == "function" then
+            pcall(function() timer:clear() end)
+        end
+        timer = Timer.new()
+    end
 end
 
 function SniperLinesManager.update(dt, gm)
+    if timer and type(timer.update) == "function" then
+        timer:update(dt)
+    end
+
     for i = 1, #lines do
         local line = lines[i]
         if not line or not line.active then goto cont end
@@ -182,7 +194,7 @@ function SniperLinesManager.update(dt, gm)
 					local ud = fixture:getUserData()
 					
 					if ud and ud.collision_class == "Glass" and not ud.owner.broken then
-						ud.owner.broken = true
+						ud.owner:broke(true)
 						glassBroken = true
 					end
 					
@@ -199,7 +211,7 @@ function SniperLinesManager.update(dt, gm)
 				gm:playSound("weapons/rifle_sniper")
 
 				if line.tween then
-					Timer.cancel(line.tween)
+					timer:cancel(line.tween)
 					line.tween = nil
 				end
 			end

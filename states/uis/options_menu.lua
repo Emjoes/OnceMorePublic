@@ -17,6 +17,7 @@ function ui:script()
 		self:fadeCamera({0, 0, 0, 0.8}, 0)
 	elseif self.prevIdentity == "main_menu" then
 		self:setDayTime(false)
+		self:setFillColor(nil)
 	end
 	
 	self:setOptions("game")

@@ -82,7 +82,7 @@ function Player:update(camera, world, state, start, dt)
 		end
 
 		if self.isDashing then
-			self:checkWeapon(dt, state)
+			self:checkWeapon(dt, state, world, camera)
 		
 			local mx, my = love.mouse.getPosition()
 			local worldX, worldY = camera:toWorldCoords(mx, my)
@@ -126,7 +126,7 @@ function Player:update(camera, world, state, start, dt)
 			self.rotation = math.atan2(worldY - self.y, worldX - self.x) + math.pi / 2
 		end
 			
-		self:checkWeapon(dt, state)
+		self:checkWeapon(dt, state, world, camera)
 	end
 end
 
@@ -178,7 +178,7 @@ function Player:drawBody(camera)
 		self:drawTrails(camera)
 
 		camera:attach()
-		
+
 		love.graphics.draw(
 			self.bodySheet.image,
 			self.bodySheet.tiles[self.bodyPos[1]][self.bodyPos[2]],
@@ -192,9 +192,25 @@ function Player:drawBody(camera)
 	end
 end
 
-function Player:checkWeapon(dt, state)
+function Player:drawSniperLine(camera)
+	if self.weapon and self.weapon.name == "rifle_sniper" 
+			and self.weapon.hitX and self.weapon.hitY
+			and self.weapon.startX and self.weapon.startY then
+		
+		camera:attach()
+		
+		love.graphics.setLineWidth(1)
+		love.graphics.setColor(1, 1, 0, 0.6)
+		love.graphics.line(self.weapon.startX, self.weapon.startY, self.weapon.hitX, self.weapon.hitY)
+		love.graphics.setColor(1, 1, 1, 1)
+		
+		camera:detach()
+	end
+end
+
+function Player:checkWeapon(dt, state, world, camera)
 	if self.weapon then
-		self.weapon:update(dt)
+		self.weapon:update(dt, world, camera)
 		
 		if state == "level" then
 			if self.isDashing then

@@ -16,7 +16,7 @@ function ui:script()
 	
 	self:createLayout()
 
-	local curLevel = sm:get("level")
+	local curLevel = math.min(sm:get("level"), settings.LEVEL_COUNT)
 	local cx, cy = canvas:getWidth() / 2, canvas:getHeight() / 2
 	local lmt = 190
 	local bw, bh, bp, bmv = 400, 60, 20, 80

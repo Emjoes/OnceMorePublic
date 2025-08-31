@@ -41,7 +41,7 @@ function ui:script()
 	}
 
 	local cx, cy = canvas:getWidth() / 2, canvas:getHeight() / 2
-	local lmt = 120
+	local lmt = 150
 	local bw, bh, bp, bmt = 425, 60, 20, 50
 	local totalH = #buttons * (bh + bp) - bp
 
@@ -51,7 +51,7 @@ function ui:script()
 			self:getGlobal(name),
 			cx - bw / 2, cy - totalH / 2 + (i - 1) * (bh + bp) + bmt,
 			bw, bh
-		}, callback, nil, nil, i == 1)
+		}, callback, nil, nil, i ~= 3)
 	end
 	
 	self:createLabel({self:getGlobal("paused"), {align = "center"}, 0, lmt, cx * 2}, "pixel72", true)

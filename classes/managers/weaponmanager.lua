@@ -13,33 +13,37 @@ local WeaponManager = {
         shotgun = { 0.8, false, 6, 30, 8 },
         pistol_silent = { 0.4, false, 8 },
         pistol_alex = { 0.4, false, 8 },
+        rifle_sniper = { 2.5, false, 2 },
     },
 
     weaponShifts = {
         player_01 = {
             pistol = { -2, -22 },
-			rifle = { -1.4, -18 },
-			minigun = { -1.4, -18 },
+			rifle = { -1.5, -18 },
+			minigun = { -1.5, -18 },
 			knife = { 0, 0 },
-			shotgun = { -1.4, -15 },
+			shotgun = { -1.5, -15 },
             pistol_silent = { -2, -27 },
             pistol_alex = { -2, -22 },
+			rifle_sniper = { -1.5, -19 },
         },
         enemy_01 = {
             pistol = { 2, -23 },
-			rifle = { 1.4, -18 },
-			minigun = { 1.4, -18 },
+			rifle = { 1.5, -18 },
+			minigun = { 1.5, -18 },
 			knife = { 0, 0 },
-			shotgun = { 1.4, -15 },
+			shotgun = { 1.5, -15 },
             pistol_silent = { 2, -28 },
+			rifle_sniper = { 1.5, -24 },
         },
         enemy_02 = {
             pistol = { 2, -23 },
-			rifle = { 1.4, -18 },
-			minigun = { 1.4, -18 },
+			rifle = { 1.5, -18 },
+			minigun = { 1.5, -18 },
 			knife = { 0, 0 },
-			shotgun = { 1.4, -15 },
+			shotgun = { 1.5, -15 },
             pistol_silent = { 2, -28 },
+			rifle_sniper = { 1.5, -19 },
         },
     },
 	
@@ -51,6 +55,7 @@ local WeaponManager = {
 		shotgun = { 1, 4 },
 		pistol_silent = { 1, 5 },
 		pistol_alex = { 2, 1 },
+		rifle_sniper = { 2, 2 },
 	},
 	
 	droppedWeapons = {},
@@ -58,6 +63,13 @@ local WeaponManager = {
 	dropRadius = 4,
 }
 WeaponManager.__index = WeaponManager
+WeaponManager.weaponSheet.tiles[WeaponManager.weaponIcons.rifle_sniper[1]][WeaponManager.weaponIcons.rifle_sniper[2]] = love.graphics.newQuad(
+	(WeaponManager.weaponIcons.rifle_sniper[2] - 1) * WeaponManager.weaponSheet.tileWidth,
+	(WeaponManager.weaponIcons.rifle_sniper[1] - 1) * WeaponManager.weaponSheet.tileHeight,
+	WeaponManager.weaponSheet.tileWidth * 2,
+	WeaponManager.weaponSheet.tileHeight,
+	WeaponManager.weaponSheet.image:getDimensions()
+)
 
 function WeaponManager:createWeapon(name, owner)
     local preset = self.weaponPresets[name]

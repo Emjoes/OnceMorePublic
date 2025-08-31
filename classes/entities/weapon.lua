@@ -75,6 +75,63 @@ function Weapon:update(dt, world, camera)
 			self.dropY = nextY
 		end
 	end
+	
+	if self.owner and self.owner.name == "Player" and self.name == "rifle_sniper" then
+		local startX, startY, hitX, hitY = nil, nil, nil, nil
+		
+		if self:canShoot(world) then
+			local rotation = self.owner.rotation - math.pi / 2
+			local ox = self.offsetX
+			local oy = self.offsetY
+			local cosr = math.cos(self.owner.rotation)
+			local sinr = math.sin(self.owner.rotation)
+			local rox = ox * cosr - oy * sinr
+			local roy = ox * sinr + oy * cosr
+
+			local sx = self.owner.x + rox
+			local sy = self.owner.y + roy
+
+			local dx = math.cos(rotation)
+			local dy = math.sin(rotation)
+
+			local maxRange = 2000
+			local ex = sx + dx * maxRange
+			local ey = sy + dy * maxRange
+
+			local nearestFraction = 1.1
+			world:rayCast(sx, sy, ex, ey, function(fixture, x, y, nx, ny, fraction)
+				local ok = false
+				local userdata = fixture:getUserData()
+				if userdata and userdata.collision_class then
+					if userdata.collision_class == "Door" or userdata.collision_class == "Wall" then
+						ok = true
+					end
+				end
+
+				if ok and fraction < nearestFraction then
+					nearestFraction = fraction
+					hitX = x
+					hitY = y
+					return fraction
+				end
+				return 1
+			end)
+
+			if not hitX or not hitY then 
+				hitX = ex
+				hitY = ey 
+			end
+			
+			startX = sx
+			startY = sy
+		end
+		
+		self.hitX = hitX
+		self.hitY = hitY
+		
+		self.startX = startX
+		self.startY = startY
+	end
 end
 
 function Weapon:canShoot(world)
@@ -144,10 +201,52 @@ function Weapon:shoot(camera, world, frendlyFire)
 	if options.video.shake == 1 and self.owner.name == "Player" then
 		camera:shake(3, 0.15, options.video.fps)
 	end
-	
+
 	am:play("assets/sfx/sounds/weapons/" .. self.name .. ".wav")
 
-	bm:shoot(world, startX, startY, self.owner.rotation, frendlyFire and "" or self.owner.name, self, self.shootAngle, self.shootBullets)
+	if self.owner and self.owner.name == "Player" and self.name == "rifle_sniper"
+			and self.hitX and self.hitY
+			and self.startX and self.startY then
+
+		local sx, sy = self.startX, self.startY
+		local ex, ey = self.hitX, self.hitY
+		local dx, dy = ex - sx, ey - sy
+		local rotation = math.atan2(dy, dx)
+		local glassFound = false
+
+		local hits = {}
+
+		world:rayCast(sx, sy, ex, ey, function(fixture, x, y, nx, ny, fraction)
+			ud = fixture:getUserData()
+
+			if ud.collision_class == "Glass" then
+				table.insert(hits, {type = "glass", owner = ud.owner, x = x, y = y, fixture = fixture})
+			elseif ud.collision_class == "Enemy" then
+				table.insert(hits, {type = "enemy", owner = ud.owner, x = x, y = y, fixture = fixture})
+			end
+
+			return 1
+		end)
+
+		for _, h in ipairs(hits) do
+			if h.type == "glass" then
+				if not h.owner.broken then
+					h.owner:broke(true)
+					if not glassFound then
+						glassFound = h.owner
+					end
+				end
+			elseif h.type == "enemy" then
+				h.owner:kill(rotation)
+			end
+		end
+
+		if glassFound then
+			glassFound:brokeSound()
+		end
+	else
+		bm:shoot(world, startX, startY, self.owner.rotation, frendlyFire and "" or self.owner.name, self, self.shootAngle, self.shootBullets)
+	end
 end
 
 function Weapon:drop(r, c, tw, th, inCoords)

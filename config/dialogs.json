@@ -4,7 +4,7 @@
       "characters": {
         "alex":      { "name": "Алекс",    "color": "#F4A6B9" },
 		
-        "derrick":   { "name": "Деррек",   "color": "#66FF66" },
+        "derrick":   { "name": "Деррик",   "color": "#66FF66" },
         "riley":     { "name": "Райли",    "color": "#FF66CC" },
         "tony":      { "name": "Тони",     "color": "#FF3333" },
         "ethan":     { "name": "Итан",     "color": "#6699FF" },
@@ -81,18 +81,22 @@
         "start_level_02":      "Только в каске",
         "start_level_03":      "Крепость смерти",
 		
-		"synopsis_level_01":   "Я стояла на кухне, как вдруг дверь распахнулась, и вбежал мужчина.  
-								Прежде чем я успеваю понять, что происходит, он стреляет.  
-								Но в следующий момент я снова здесь — будто ничего не случилось.  
-								Те же стены, тот же запах кофе, тот же свет на полу.  
-								Рука тянется к пистолету, сердце колотится как бешеное,  
+		"synopsis_level_01":   "Я стояла на кухне, как вдруг дверь распахнулась, и вбежал мужчина.
+								Прежде чем я успеваю понять, что происходит, он стреляет.
+								Но в следующий момент я снова здесь — будто ничего не случилось.
+								Те же стены, тот же запах кофе, тот же свет на полу.
+								Рука тянется к пистолету, сердце колотится как бешеное,
 								и одна мысль не даёт покоя — как такое возможно?",
 		"synopsis_level_02":   "В кармане у одного из бандитов я нашла визитку — строительная компания
 								с громким названием «Mile & Stone». На обороте — адрес, написанный от руки.
-								Я отправилась туда, и не зря — среди пустырей на окраине города 
-								высится новостройка, которая почему-то охраняется лучше, чем ювелирный магазин. 
+								Я отправилась туда, и не зря — среди пустырей на окраине города
+								высится новостройка, которая почему-то охраняется лучше, чем ювелирный магазин.
 								Я должна пробраться внутрь, чтобы наконец выяснить, что происходит.",
-		"synopsis_level_03":   "SYNOPSIS"
+		"synopsis_level_03":   "Виктор замешан во всем этом. Его шестерка Деррик Майлз, — моя следующая цель,
+								и он может знать больше. Особняк Деррика — не место для приёма гостей, а цитадель
+								с вооружённой до зубов охраной, которая готова закрыть любые любопытные глаза.
+								На подходе я заметила снайперов на крышах — идти придётся аккуратно и точно.
+								Я захожу внутрь, в надежде все-таки найти ответы здесь."
       }
     },
     "level_01_01_01": [
@@ -118,7 +122,7 @@
       { "text": "Эй, босс! Я так и не поняла, зачем мы едем\nна этих развалюхах, если у нас есть свои байки?", "char": "riley", "camera": [12, 16] },
       { "text": "Господи, Райли, тебе двадцать раз надо\nповторить план, чтобы ты его запомнила?", "char": "tony", "camera": [10, 16] },
       { "text": "Ой, Тони опять включает гения!\nСама уверена, ты и сам ни черта не понял!", "char": "riley", "camera": [12, 16] },
-      { "text": "Заткнулись! Эти байки пойдут в утиль,\nтак что Деррек выбрал, что попало.", "char": "victor", "camera": [9, 12] },
+      { "text": "Заткнулись! Эти байки пойдут в утиль,\nтак что Деррик выбрал, что попало.", "char": "victor", "camera": [9, 12] },
       { "text": "Ага, простите нас, ваше высочество,\nкомфорта не обещал! Ха-ха!", "char": "derrick", "camera": [10, 8] },
       { "text": "...", "char": "riley", "camera": [12, 16] },
       { "text": "Но, отец... Мы ведь уже должны были\nих увидеть, не так ли?", "char": "ethan", "camera": [12, 8] },
@@ -358,12 +362,17 @@
 								Same walls, same smell of coffee, same sunlight on the floor.
 								My hand reaches for the gun, my heart pounding like crazy,
 								and one thought won’t leave my mind — how is this even possible?",
-		"synopsis_level_02":   "In one of the bandits’ pockets, I found a business card — a construction company 
-								with the loud name «Mile & Stone». On the back was a handwritten address. 
-								I headed there — and it wasn’t a mistake. Amidst the wastelands on the outskirts 
-								of the city stood a new high-rise, guarded more tightly than a jewelry store. 
+		"synopsis_level_02":   "In one of the bandits’ pockets, I found a business card — a construction company
+								with the loud name «Mile & Stone». On the back was a handwritten address.
+								I headed there — and it wasn’t a mistake. Amidst the wastelands on the outskirts
+								of the city stood a new high-rise, guarded more tightly than a jewelry store.
 								I have to get inside and finally figure out what’s going on.",
-		"synopsis_level_03":   "SYNOPSIS"
+		"synopsis_level_03":   "Victor is involved in all of this. His right-hand man, Derrick Miles,
+								is my next target and he might know more. Derrick’s mansion isn’t
+								a place for guests — it’s a fortress bristling with armed guards ready
+								to silence any curious eyes. As I approached I spotted snipers
+								on the rooftops — I’ll have to move quietly and precisely. 
+								I step inside, hoping to finally find the answers."
       }
     },
     "level_01_01_01": [

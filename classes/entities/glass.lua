@@ -1,3 +1,5 @@
+local am = require "classes.managers.audiomanager"
+
 local hf = require "classes.helpers.helpfunctions"
 local settings = require "config.settings"
 
@@ -80,6 +82,19 @@ function Glass:draw(camera)
 	end
 
     camera:detach()
+end
+
+function Glass:broke(silent)
+	if not self.broken then
+		self.broken = true
+		if not silent then
+			self:brokeSound()
+		end
+	end
+end
+
+function Glass:brokeSound()
+	am:play("assets/sfx/sounds/entities/glass.wav")
 end
 
 return Glass

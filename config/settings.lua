@@ -1,6 +1,6 @@
 return {
 	NAME = "Once More",                       -- game name
-	VERSION = "0.0.2.10",                      -- game version
+	VERSION = "0.0.2.11",                     -- game version
 	
 	DEBUG = 0,                                -- 0 - standard game
 	                                          -- 1 - features for debug can be turned on
@@ -93,15 +93,17 @@ return {
 		shotgun       = { 2, 2 },
 		pistol_silent = { 2, 3, 0, -16 },
 		pistol_alex   = { 2, 4 },
+		rifle_sniper   = { 2, 5 },
 	},
 	
 	LEVEL_WEAPONS = {
 		{ "rifle",   1 },
 		{ "shotgun", 2 },
+		{ "rifle_sniper", 3 },
 	},
 	
 	LEVEL_PERKS = {
-		{ "dash",  2 },
+		{ "dash", 2 },
 	},
 	
 	LEVEL_COUNT = 3,

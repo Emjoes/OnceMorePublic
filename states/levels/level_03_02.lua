@@ -59,6 +59,7 @@ function level:script()
 		if self.params.gamestates.level_03_03.partCleared then
 			self:setNextState("main_menu")
 			self:setLevelComplete(true)
+			self:setMusicContinue(false)
 		
 			self:closeDoors(1, 4)
 

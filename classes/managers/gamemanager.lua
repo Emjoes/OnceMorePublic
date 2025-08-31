@@ -327,13 +327,17 @@ function GameManager:defaultDraw()
 			
 			self:drawEnemiesLegs(self.params.camera)
 			
-			slm.draw(self.params.camera)
-			
 			self:drawGlasses(self.params.camera, true)
+			
+			slm.draw(self.params.camera)
 			
 			bm:draw(self.params.camera)
 			
 			if self.player then
+				if self.state == "level" then
+					self.player:drawSniperLine(self.params.camera)
+				end
+			
 				self.player:drawBody(self.params.camera)
 			end
 				
@@ -471,7 +475,7 @@ function GameManager:defaultKeypressed(key)
 
 	if not self.isStartFading then
 		if key == "escape" and not self.leaving and self.identity ~= "main_menu" 
-				and self.state == "level" and not self.startAlpha then
+				and self.state == "level" and (not self.startAlpha or self.startAlpha == 1) then
 				
 			return Gamestate.push(self.params.gamestates.pause_menu, self.params)
 		end
@@ -1210,7 +1214,7 @@ function GameManager:switchToNextState(skipped)
 		
 		self.params.camera:fade(self.fadeOnLeaveTime, {0, 0, 0, 1}, function()
 			if self.completeScene then
-				sm:set("level", math.min(sm:get("level") + 1, settings.LEVEL_COUNT))
+				sm:set("level", math.min(sm:get("level") + 1, settings.LEVEL_COUNT + 1))
 				self.params.nextState = self.nextState
 				self:setGlobalTimer(function(wait)
 					wait(self.fadeOnLeaveWait)
@@ -1228,7 +1232,7 @@ function GameManager:switchToNextState(skipped)
 	else
 		am:stopAllSounds()
 		if self.completeScene then
-			sm:set("level", math.min(sm:get("level") + 1, settings.LEVEL_COUNT))
+			sm:set("level", math.min(sm:get("level") + 1, settings.LEVEL_COUNT + 1))
 			self.params.nextState = self.nextState
 			return Gamestate.switch(self.params.gamestates.scene_complete, self.params)
 		else
@@ -2096,6 +2100,8 @@ function GameManager:drawStartChoice()
 			suit.theme.cornerRadius
 		)
 		
+		local _, _, quadW, quadH = wm.weaponSheet.tiles[row][col]:getViewport()
+		
 		hf.drawOutlineImage(
 			wm.weaponSheet.image,
 			wm.weaponSheet.tiles[row][col],
@@ -2106,8 +2112,8 @@ function GameManager:drawStartChoice()
 				rotation = math.rad(rotation),
 				sx = scale,
 				sy = scale,
-				ox = ww / 2,
-				oy = ww / 2,
+				ox = quadW / 2,
+				oy = quadH / 2,
 				withImage = curLevel > settings.LEVEL_WEAPONS[self.selectedStartWeapon][2],
 			}
 		)
@@ -2127,7 +2133,7 @@ function GameManager:drawStartChoice()
 			drawX = drawX - lastbmh + bmh
 			
 			if curLevel > settings.LEVEL_PERKS[self.selectedStartPerk][2] then
-				color = { 1, 1, 1, self.startAlpha }
+				color = { wm.dropColor[1], wm.dropColor[2], wm.dropColor[3], self.startAlpha }
 			else
 				color = { 0.25, 0.25, 0.25, self.startAlpha }
 			end
@@ -2157,7 +2163,7 @@ function GameManager:drawStartChoice()
 				pm.perkSheet.tiles[row][col],
 				drawX, drawY,
 				{
-					width = 0,
+					width = curLevel > settings.LEVEL_PERKS[self.selectedStartPerk][2] and 1 or 0,
 					color = color,
 					rotation = math.rad(rotation),
 					sx = scale,
@@ -2438,7 +2444,7 @@ function GameManager:drawSuicideScreen()
 	local _, _, tileW, tileH = tile:getViewport()
 
 	local scale = 5
-	local gap = 128
+	local gap = 150
 
 	local function drawTile(img, q, x, y, r, sx, sy, ox, oy, w)
 		if not q then
