@@ -98,6 +98,12 @@ function AudioManager:isPlayingSound(path)
 	return false
 end
 
+function AudioManager:safePlaySound(path)
+	if not self:isPlayingSound(path) then
+		self:play(path)
+	end
+end
+
 function AudioManager:isPlayingMusic(path)
 	if path then
 		local entry = musicCache[path]

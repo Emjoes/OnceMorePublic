@@ -36,6 +36,7 @@ function love.load()
 		settings.SHOW_PATHFIND = 0
 		settings.SHOW_BEHAVIOR = 0
 		settings.SHOW_GRID = 0
+		settings.NO_SNIPER_LINES = 0
 	end
 
 	gamestates = {

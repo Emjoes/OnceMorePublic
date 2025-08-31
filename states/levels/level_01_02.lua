@@ -6,11 +6,6 @@ local options = require "config.options"
 
 local level = GameManager:new("level")
 
-local p = {
-	START = 1,
-	AFTER_FIRST_SCENE = 2,
-}
-
 function level:load()
 	self:setNextState("scene_01_01")
 	self:setMusicContinue(false)

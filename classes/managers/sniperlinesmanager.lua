@@ -23,7 +23,7 @@ local function castRayWorldNearestWithInfo(sx, sy, ex, ey)
         local ok = false
         local userdata = fixture:getUserData()
         if userdata and userdata.collision_class then
-            if userdata.collision_class == "Door" or userdata.collision_class == "Wall" or userdata.collision_class == "Enemy" then
+            if userdata.collision_class == "Door" or userdata.collision_class == "Wall" then
                 ok = true
             elseif userdata.collision_class == "Player" then
                 if userdata.owner and not userdata.owner.isDashing then
@@ -84,10 +84,7 @@ function SniperLinesManager.add(x1, x2, fixed, orientation, dir, time, shootCool
 		if not line.active or line.stopped then return end
 		
 		local target = (line.sweepDir == 1) and line.b or line.a
-		
-		local k = 0.2
-        local jitter = (math.random() * 2 - 1) * line.baseTime * k
-        local tweenTime = line.baseTime + jitter
+        local tweenTime = line.baseTime
 		
         if tweenTime < 0.05 then tweenTime = 0.05 end
 

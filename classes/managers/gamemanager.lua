@@ -329,19 +329,19 @@ function GameManager:defaultDraw()
 			
 			self:drawGlasses(self.params.camera, true)
 			
-			slm.draw(self.params.camera)
-			
 			bm:draw(self.params.camera)
 			
 			if self.player then
-				if self.state == "level" then
-					self.player:drawSniperLine(self.params.camera)
-				end
-			
 				self.player:drawBody(self.params.camera)
 			end
 				
 			self:drawEnemiesBodies(self.params.camera)
+			
+			slm.draw(self.params.camera)
+			
+			if self.player and self.state == "level" then
+				self.player:drawSniperLine(self.params.camera)
+			end
 			
 			self:drawBlackFogsLower(self.params.camera)
 			
@@ -1473,7 +1473,7 @@ function GameManager:openDoor(ind, instantly)
 	end
 end
 
-function GameManager:closeDoor(ind, instantly)
+function GameManager:closeDoor(ind, instantly, forEnemies)
 	self.doors[ind] = self.doors[ind]:close(instantly)
 	local r, c = self.doors[ind].initRow, self.doors[ind].initCol
 	
@@ -2538,9 +2538,15 @@ function GameManager:addSniperLine(orientation, a1, a2, b, dir, time)
     end
 end
 
-function GameManager:closeDoors(a, b)
+function GameManager:openDoors(a, b, instantly)
 	for k = a, b do
-		self:closeDoor(k)
+		self:openDoor(k, instantly)
+	end
+end
+
+function GameManager:closeDoors(a, b, instantly)
+	for k = a, b do
+		self:closeDoor(k, instantly)
 	end
 end
 
@@ -2606,6 +2612,16 @@ end
 function GameManager:loadRememberLayout()
 	self:loadRememberCorpses()
 	self:loadRememberWeapons()
+end
+
+function GameManager:countAliveEnemies(enemies)
+	local alive = 0
+	for _, enemy in ipairs(enemies) do
+		if enemy:isAlive() then
+			alive = alive + 1
+		end
+	end
+	return alive
 end
 
 return GameManager
