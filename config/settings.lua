@@ -1,6 +1,6 @@
 return {
 	NAME = "Once More",                       -- game name
-	VERSION = "0.0.2.12",                     -- game version
+	VERSION = "0.0.2.13",                     -- game version
 	
 	DEBUG = 0,                                -- 0 - standard game
 	                                          -- 1 - features for debug can be turned on
@@ -15,7 +15,7 @@ return {
 	MOVE_CAMERA = 0,                          -- 0 - standard game
 	                                          -- 1 - moves camera by arrow buttons
 											  
-    SHOW_HITBOX = 0,                          -- 0 - standard game
+    SHOW_HITBOX = 1,                          -- 0 - standard game
 	                                          -- 1 - shows world hitboxes
 											  
 	SHOW_AREAS = 0,                           -- 0 - standard game
@@ -27,10 +27,10 @@ return {
 	SHOW_BEHAVIOR = 0,                        -- 0 - standard game
 	                                          -- 1 - shows enemies behavior path
 											  
-	SHOW_GRID = 0,                            -- 0 - standard game
+	SHOW_GRID = 1,                            -- 0 - standard game
 	                                          -- 1 - shows game grid
 	
-	NO_SNIPER_LINES = 0,                      -- 0 - standard game
+	NO_SNIPER_LINES = 1,                      -- 0 - standard game
 											  -- 1 - prevent sniper lines from shooting player
 	
 	FILL_COLOR_DAY   = { 0.47, 0.18, 0.20 },
@@ -63,7 +63,7 @@ return {
 	
 	CORPSE_VELOCITY = 100,
 	
-	AUTODOOR_RADIUS = 20,
+	AUTODOOR_RADIUS = 17.5,
 
     BULLET_SPEED = 600,
 	BULLET_RADIUS = 1,

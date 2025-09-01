@@ -22,6 +22,69 @@ function level:script()
 	player = self:createPlayer(4.5, 4.5)
 	player.rotation = math.pi
 	
+	self.doorEnemies = {}
+	
+	self:createEnemy(1, 22.5, 3.5, {
+		{"walk", 7.5, 3.5},
+		{"turn", 0},
+		{"stay", 2},
+		{"walk", 26.5, 3.5},
+		{"turn", 180},
+		{"stay", 2},
+	}):setNewWeapon("shotgun")
+	
+	self:createEnemy(1, 3.5, 18.5, {
+		{"walk", 3.5, 18.5},
+		{"turn", 270},
+		{"stay", -1},
+	}):setNewWeapon("shotgun")
+	
+	table.insert(self.doorEnemies, self:createEnemy(1, 8, 18.5, {
+		{"walk", 8, 18.5},
+		{"turn", 270},
+		{"stay", -1},
+	}):setNewWeapon("rifle"):setRadius(210))
+	
+	table.insert(self.doorEnemies, self:createEnemy(1, 11, 18.5, {
+		{"walk", 11, 18.5},
+		{"turn", 270},
+		{"stay", -1},
+	}):setNewWeapon("rifle"):setRadius(210))
+	
+	table.insert(self.doorEnemies, self:createEnemy(1, 19, 18.5, {
+		{"walk", 19, 18.5},
+		{"turn", 270},
+		{"stay", -1},
+	}):setNewWeapon("rifle"):setRadius(210))
+	
+	table.insert(self.doorEnemies, self:createEnemy(1, 22, 18.5, {
+		{"walk", 22, 18.5},
+		{"turn", 270},
+		{"stay", -1},
+	}):setNewWeapon("rifle"):setRadius(210))
+	
+	self:createEnemy(1, 26.5, 19, {
+		{"walk", 26.5, 19},
+		{"turn", 90},
+		{"stay", -1},
+	})
+	
+	self:createEnemy(1, 3, 15, {
+		{"walk", 3, 7},
+		{"walk", 27, 7},
+		{"walk", 27, 15},
+		{"walk", 3, 15},
+	}):setNewWeapon("shotgun")
+	
+	self:createEnemy(1, 27, 7, {
+		{"walk", 27, 15},
+		{"walk", 3, 15},
+		{"walk", 3, 7},
+		{"walk", 27, 7},
+	}):setNewWeapon("shotgun")
+	
+	self:closeDoors(3, 4, true)
+	
 	self:addSniperLine("h", 2, 12, -25, 1, 6)
 	self:addSniperLine("h", 6, 16, -25, 1, 6)
 	self:addSniperLine("h", 10, 20, -25, 1, 6)
@@ -35,6 +98,11 @@ function level:enter(old_state, params)
 end
 
 function level:update(dt)
+	if self.doorEnemies and self:countAliveEnemies(self.doorEnemies, true) == 0 and self.doors[3].forced and self.doors[4].forced then
+		self:unforceDoor(3)
+		self:unforceDoor(4)
+	end
+	
 	self:defaultUpdate(dt)
 end
 
@@ -256,10 +324,10 @@ function level:createLayout()
     self:addToLayer(self.upLayers, glassMap)
     self:addToLayer(self.upLayers, doorMap)
 	
-	self:createDoor(D06, 26, 5, -1)
-	self:createDoor(D06, 27, 5, 1)
-	self:createDoor(D06, 3, 16, -1)
-	self:createDoor(D06, 4, 16, 1)
+	self:createAutodoor(D14, 26, 5, -1)
+	self:createAutodoor(D14, 27, 5, 1)
+	self:createAutodoor(D14, 3, 16, -1)
+	self:createAutodoor(D14, 4, 16, 1)
 	self:createAutodoor(D13, 24, 17, -1)
 	self:createAutodoor(D13, 24, 18, 1)
 	

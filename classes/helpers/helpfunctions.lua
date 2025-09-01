@@ -75,8 +75,8 @@ function HelpFunctions.drawOutlineText(text, x, y, w, r, sx, sy, ox, oy, kx, ky)
     love.graphics.print(text, x, y, r, sx, sy, ox, oy, kx, ky)
 end
 
-function HelpFunctions.drawGrid(camera, tileSize)
-    tileSize = tileSize or 16
+function HelpFunctions.drawGrid(camera, font)
+    local tileSize = 16
 
     local screenW, screenH = canvas:getDimensions()
     local camX, camY = camera.x, camera.y
@@ -91,13 +91,33 @@ function HelpFunctions.drawGrid(camera, tileSize)
     local startY = math.floor(top / tileSize) * tileSize
     local endY = math.ceil(bottom / tileSize) * tileSize
 
-	local lw = love.graphics.getLineWidth()
-	love.graphics.setLineWidth(2 / camera.scale)
-	
-    love.graphics.setColor(0, 1, 0, 1)
+    local mouseX, mouseY = love.mouse.getPosition()
+    local worldX, worldY
+    local ok = pcall(function() worldX, worldY = camera:toWorldCoords(mouseX, mouseY) end)
+    if not ok or not worldX then
+        local screenWpx, screenHpx = love.graphics.getDimensions()
+        local scale = math.min(screenWpx / screenW, screenHpx / screenH)
+        local drawW, drawH = screenW * scale, screenH * scale
+        local offsetX = (screenWpx - drawW) / 2
+        local offsetY = (screenHpx - drawH) / 2
+        worldX = (mouseX - offsetX) / scale + (camX - screenW / 2)
+        worldY = (mouseY - offsetY) / scale + (camY - screenH / 2)
+    end
 
-	camera:attach()
-	
+    local col = math.floor(worldX / tileSize)
+    local row = math.floor(worldY / tileSize)
+    local cellX = col * tileSize
+    local cellY = row * tileSize
+
+    local lw = love.graphics.getLineWidth()
+    love.graphics.setLineWidth(1 / (camera.scale or 1))
+
+    camera:attach()
+
+    love.graphics.setColor(0, 1, 0, 0.25)
+    love.graphics.rectangle("fill", cellX, cellY, tileSize, tileSize)
+
+    love.graphics.setColor(0, 1, 0, 1)
     for x = startX, endX, tileSize do
         love.graphics.line(x, top, x, bottom)
     end
@@ -106,13 +126,38 @@ function HelpFunctions.drawGrid(camera, tileSize)
         love.graphics.line(left, y, right, y)
     end
 
+    love.graphics.setColor(0, 1, 0, 1)
     love.graphics.circle("fill", 0, 0, tileSize / 8)
-	
-	camera:detach()
+
+    camera:detach()
+
+    local txtRow = "row: " .. tostring(row + 1)
+    local txtCol = "col: " .. tostring(col + 1)
+    local padX, padY = 8, 6
+    local tw1 = font and font:getWidth(txtRow) or 0
+    local tw2 = font and font:getWidth(txtCol) or 0
+    local th = font and font:getHeight() or 12
+    local boxW = math.max(tw1, tw2) + padX * 2
+    local boxH = th + padY * 2
+    local gap = 6
+
+    local px = mouseX + 12
+    local py = mouseY + 12
+
+	local prevFont = love.graphics.getFont()
+	love.graphics.setFont(font)
+
+    love.graphics.setColor(0, 0, 0, 0.6)
+    love.graphics.rectangle("fill", px, py, boxW, boxH, 4, 4)
+    love.graphics.rectangle("fill", px, py + boxH + gap, boxW, boxH, 4, 4)
 
     love.graphics.setColor(1, 1, 1, 1)
-		
-	love.graphics.setLineWidth(lw)
+    love.graphics.print(txtRow, px + padX, py + padY)
+    love.graphics.print(txtCol, px + padX, py + boxH + gap + padY)
+
+    love.graphics.setLineWidth(lw)
+	
+	love.graphics.setFont(prevFont)
 end
 
 function HelpFunctions.getEdgeRectsMapper(imageData, quad, width)

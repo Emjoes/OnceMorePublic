@@ -28,35 +28,35 @@ function level:script()
 	self:createEnemy(1, 6.25, 19.5, {
 		{"walk", 6.25, 19.5},
 		{"turn", 180},
-		{"stay", -1, "unarmed"},
+		{"stay", -1},
 	}):setNewWeapon("rifle")
 	
-	table.insert(self.doorEnemies1, self:createEnemy(1, 2.5, 8, {
-		{"walk", 2.5, 8},
-		{"turn", 0},
-		{"stay", 2, "unarmed"},
+	table.insert(self.doorEnemies1, self:createEnemy(1, 3.5, 8, {
 		{"walk", 3.5, 8},
 		{"turn", 180},
-		{"stay", 1},
-	}):setNewWeapon("pistol"))
+		{"stay", 3},
+		{"walk", 2.5, 8},
+		{"turn", 0},
+		{"stay", 3, "unarmed"},
+	}):setNewWeapon("shotgun"):setRadius(175))
 	
-	table.insert(self.doorEnemies1, self:createEnemy(1, 2.5, 11, {
+	table.insert(self.doorEnemies1, self:createEnemy(1, 3.5, 11, {
+		{"walk", 3.5, 11},
+		{"turn", 180},
+		{"stay", 3},
 		{"walk", 2.5, 11},
 		{"turn", 0},
 		{"stay", 3, "unarmed"},
-		{"walk", 3.5, 11},
-		{"turn", 180},
-		{"stay", 2},
-	}):setNewWeapon("shotgun"))
+	}):setNewWeapon("shotgun"):setRadius(175))
 	
-	table.insert(self.doorEnemies1, self:createEnemy(1, 2.5, 14, {
-		{"walk", 2.5, 14},
-		{"turn", 0},
-		{"stay", 4, "unarmed"},
+	table.insert(self.doorEnemies1, self:createEnemy(1, 3.5, 14, {
 		{"walk", 3.5, 14},
 		{"turn", 180},
 		{"stay", 3},
-	}):setNewWeapon("rifle"))
+		{"walk", 2.5, 14},
+		{"turn", 0},
+		{"stay", 3, "unarmed"},
+	}):setNewWeapon("shotgun"):setRadius(175))
 	
 	self:createEnemy(1, 15, 4.5, {
 		{"walk", 15, 4.5},
@@ -65,34 +65,34 @@ function level:script()
 		{"walk", 15, 17.5},
 		{"turn", 180},
 		{"stay", 2},
-	}):setNewWeapon("shotgun")
+	}):setNewWeapon("rifle")
 	
 	table.insert(self.doorEnemies2, self:createEnemy(1, 26.5, 8, {
 		{"walk", 26.5, 8},
 		{"turn", 0},
-		{"stay", 4, "unarmed"},
+		{"stay", 3},
 		{"walk", 27.5, 8},
 		{"turn", 180},
-		{"stay", 3},
-	}):setNewWeapon("rifle"))
+		{"stay", 3, "unarmed"},
+	}):setNewWeapon("shotgun"):setRadius(175))
 	
 	table.insert(self.doorEnemies2, self:createEnemy(1, 26.5, 11, {
 		{"walk", 26.5, 11},
 		{"turn", 0},
-		{"stay", 2, "unarmed"},
+		{"stay", 3},
 		{"walk", 27.5, 11},
 		{"turn", 180},
-		{"stay", 1},
-	}):setNewWeapon("pistol"))
+		{"stay", 3, "unarmed"},
+	}):setNewWeapon("shotgun"):setRadius(175))
 	
 	table.insert(self.doorEnemies2, self:createEnemy(1, 26.5, 14, {
 		{"walk", 26.5, 14},
 		{"turn", 0},
-		{"stay", 3, "unarmed"},
+		{"stay", 3},
 		{"walk", 27.5, 14},
 		{"turn", 180},
-		{"stay", 2},
-	}):setNewWeapon("shotgun"))
+		{"stay", 3, "unarmed"},
+	}):setNewWeapon("shotgun"):setRadius(175))
 	
 	self:createEnemy(1, 26.5, 19, {
 		{"walk", 26.5, 19},
@@ -116,14 +116,14 @@ function level:enter(old_state, params)
 end
 
 function level:update(dt)
-	if self.doorEnemies1 and self:countAliveEnemies(self.doorEnemies1) == 0 and self.doors[1].forced and self.doors[2].forced then
-		self.doors[1]:unforce()
-		self.doors[2]:unforce()
+	if self.doorEnemies1 and self:countAliveEnemies(self.doorEnemies1, true) == 0 and self.doors[1].forced and self.doors[2].forced then
+		self:unforceDoor(1)
+		self:unforceDoor(2)
 	end
 	
-	if self.doorEnemies2 and self:countAliveEnemies(self.doorEnemies2) == 0 and self.doors[3].forced and self.doors[4].forced then
-		self.doors[3]:unforce()
-		self.doors[4]:unforce()
+	if self.doorEnemies2 and self:countAliveEnemies(self.doorEnemies2, true) == 0 and self.doors[3].forced and self.doors[4].forced then
+		self:unforceDoor(3)
+		self:unforceDoor(4)
 	end
 
 	self:defaultUpdate(dt)
@@ -353,10 +353,10 @@ function level:createLayout()
 	self:createAutodoor(D14, 27, 5, 1)
 	self:createAutodoor(D14, 26, 16, -1)
 	self:createAutodoor(D14, 27, 16, 1)
-	self:createDoor(D04, 13, 3, -1)
-	self:createDoor(D04, 13, 4, 1)
-	self:createDoor(D04, 16, 16, -1)
-	self:createDoor(D04, 16, 17, 1)
+	self:createAutodoor(D13, 13, 3, -1)
+	self:createAutodoor(D13, 13, 4, 1)
+	self:createAutodoor(D13, 16, 16, -1)
+	self:createAutodoor(D13, 16, 17, 1)
 	
 	self:createGlass(G13, G08, 1, 6)
 	self:createGlass(G13, G08, 1, 7)

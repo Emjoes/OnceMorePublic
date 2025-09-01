@@ -115,10 +115,11 @@ function BulletManager:update(camera, dt)
                         shouldDestroy = true
 
                     elseif cls == "Player" then
-                        if (settings.GOD_MODE == 0 or settings.GOD_MODE == 2) and other.owner then
-                            other.owner:kill(math.atan2(vy, vx))
+                        if (settings.GOD_MODE == 0 or settings.GOD_MODE == 2) then
+							if other.owner and not other.owner.isDashing then
+								other.owner:kill(math.atan2(vy, vx))
+							end
                         end
-                        shouldDestroy = true
 
                     elseif cls == "Glass" and other.owner and not other.owner.broken then
 						other.owner:broke()

@@ -47,6 +47,7 @@ function Enemy:new(world, number, r, c, map, behavior, isNpc, cycle, rotation, t
 	self.hearPlayerRadius = settings.ENEMY_HEAR_PLAYER_RADIUS
 	self.hearBulletRadius = settings.ENEMY_HEAR_BULLET_RADIUS
 	self.visionRadius = settings.ENEMY_VISION_RADIUS
+	self.shootRadius = settings.ENEMY_SHOOT_RADIUS
 	self.visionAngle = math.rad(settings.ENEMY_VISION_ANGLE)
 
     self.collider = world:newCircleCollider(self.x, self.y, settings.ENEMY_HITBOX_RADIUS)
@@ -342,7 +343,7 @@ function Enemy:checkVision()
 		local dx, dy = px - self.x, py - self.y
 		local rotation = math.atan2(dy, dx) + math.pi / 2
 		
-		self.canShootPlayer = dist <= settings.ENEMY_SHOOT_RADIUS ^ 2 and self.weapon and not self.weapon:checkWall(params.world, rotation)
+		self.canShootPlayer = dist <= self.shootRadius ^ 2 and self.weapon and not self.weapon:checkWall(params.world, rotation)
 		
 		if lastCanShootPlayer and not self.canShootPlayer then
 			self:waitTrigger()
@@ -1172,6 +1173,14 @@ end
 function Enemy:setFixedRotation(fixed)
 	self.fixedRotation = fixed
 
+	return self
+end
+
+-- Sets enemy vision and shoot radius
+function Enemy:setRadius(radius)
+	self.visionRadius = radius
+	self.shootRadius = radius
+	
 	return self
 end
 

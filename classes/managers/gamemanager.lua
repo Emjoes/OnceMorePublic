@@ -484,7 +484,7 @@ function GameManager:defaultKeypressed(key)
 			if key == options.controls.restart then
 				if self.player:isKilled() then
 					self:switchToRestart()
-				elseif self.player:isAlive() and settings.GOD_MODE ~= 0 then
+				elseif self.player:isAlive() then
 					self:shakeCamera()
 					
 					am:play("assets/sfx/sounds/weapons/unarmed.wav")
@@ -2614,10 +2614,10 @@ function GameManager:loadRememberLayout()
 	self:loadRememberWeapons()
 end
 
-function GameManager:countAliveEnemies(enemies)
+function GameManager:countAliveEnemies(enemies, withWeapon)
 	local alive = 0
 	for _, enemy in ipairs(enemies) do
-		if enemy:isAlive() then
+		if enemy:isAlive() and (not withWeapon or enemy.weapon) then
 			alive = alive + 1
 		end
 	end

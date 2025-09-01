@@ -154,7 +154,7 @@ function love.load()
 		end)
 		
 		if settings.SHOW_GRID == 1 then
-			hf.drawGrid(camera)
+			hf.drawGrid(camera, fonts.pixel16)
 		end
 		
 		if settings.DEBUG == 1 then
