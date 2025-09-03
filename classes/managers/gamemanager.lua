@@ -89,6 +89,8 @@ function GameManager:reset()
 	self.suicideBackAlpha = nil
 	self.suicideBackAlphaStep = nil
 	
+	self.boss = nil
+	
 	self.buttons = {}
 	self.labels = {}
 	
@@ -361,6 +363,10 @@ function GameManager:defaultDraw()
 			
 			if self.player and self.state == "level" and not self.startName then
 				self.player:drawHud(self)
+			end
+			
+			if self.boss and self.boss.bossName then
+				self.boss:drawBoss(self.params.fonts.pixel20)
 			end
 				
 			if self.player and self.player:isKilled() then
@@ -1629,6 +1635,8 @@ function GameManager:reload()
 		self.params.rememberedGlasses = nil
 		self.params.rememberedCorpses = nil
 	end
+	
+	self:reset()
 end
 
 function GameManager:reloadAllStates()
@@ -2596,10 +2604,12 @@ function GameManager:rememberWeapons()
 end
 
 function GameManager:loadRememberWeapons()
-	for _, weapon in ipairs(self.params.rememberedWeapons) do
-		local w = wm:createWeapon(weapon.name)
-		w.ammo = weapon.ammo
-		w:drop(weapon.dropX, weapon.dropY, nil, nil, true)
+	if self.params.rememberedWeapons then
+		for _, weapon in ipairs(self.params.rememberedWeapons) do
+			local w = wm:createWeapon(weapon.name)
+			w.ammo = weapon.ammo
+			w:drop(weapon.dropX, weapon.dropY, nil, nil, true)
+		end
 	end
 end
 
@@ -2622,6 +2632,16 @@ function GameManager:countAliveEnemies(enemies, withWeapon)
 		end
 	end
 	return alive
+end
+
+function GameManager:getBoss(tag, hp)
+	params = {}
+	
+	params.hp = hp
+	params.name = self:getGlobal("boss_" .. tag)
+	params.color = tm:getCharColor(tag)
+	
+	return params
 end
 
 return GameManager

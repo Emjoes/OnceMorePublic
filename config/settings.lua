@@ -1,6 +1,6 @@
 return {
 	NAME = "Once More",                       -- game name
-	VERSION = "0.0.2.13",                     -- game version
+	VERSION = "0.0.2.14",                     -- game version
 	
 	DEBUG = 0,                                -- 0 - standard game
 	                                          -- 1 - features for debug can be turned on
@@ -15,7 +15,7 @@ return {
 	MOVE_CAMERA = 0,                          -- 0 - standard game
 	                                          -- 1 - moves camera by arrow buttons
 											  
-    SHOW_HITBOX = 1,                          -- 0 - standard game
+    SHOW_HITBOX = 0,                          -- 0 - standard game
 	                                          -- 1 - shows world hitboxes
 											  
 	SHOW_AREAS = 0,                           -- 0 - standard game
@@ -27,10 +27,10 @@ return {
 	SHOW_BEHAVIOR = 0,                        -- 0 - standard game
 	                                          -- 1 - shows enemies behavior path
 											  
-	SHOW_GRID = 1,                            -- 0 - standard game
+	SHOW_GRID = 0,                            -- 0 - standard game
 	                                          -- 1 - shows game grid
 	
-	NO_SNIPER_LINES = 1,                      -- 0 - standard game
+	NO_SNIPER_LINES = 0,                      -- 0 - standard game
 											  -- 1 - prevent sniper lines from shooting player
 	
 	FILL_COLOR_DAY   = { 0.47, 0.18, 0.20 },
@@ -82,18 +82,21 @@ return {
 	TEXT_FAST_DELAY = 0.01,
 	TEXT_LINE_SPACING = 8,
 	
+	MINIGUN_SPINUP = 0.75,
+	MINIGUN_THRESHOLD = 0.1,
+	
 	BODY_POSES = {
 		unarmed       = { 1, 1 },
 		pistol        = { 1, 2 },
 		bike          = { 1, 3 },
 		rifle         = { 1, 4 },
-		minigun       = { 1, 4 },
 		knife         = { 1, 5 },
 		corpse        = { 2, 1 },
 		shotgun       = { 2, 2 },
 		pistol_silent = { 2, 3, 0, -16 },
 		pistol_alex   = { 2, 4 },
-		rifle_sniper   = { 2, 5 },
+		rifle_sniper  = { 2, 5 },
+		minigun       = { 3, 1 },
 	},
 	
 	LEVEL_WEAPONS = {

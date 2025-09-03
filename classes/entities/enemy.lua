@@ -1,6 +1,8 @@
 local TileSheet = require "classes.helpers.tilesheet"
 local SimpleAnimation = require "classes.helpers.simpleanimation"
 
+local hf = require "classes.helpers.helpfunctions"
+
 local am = require "classes.managers.audiomanager"
 local cm = require "classes.managers.corpsemanager"
 local wm = require "classes.managers.weaponmanager"
@@ -270,7 +272,7 @@ end
 -- Check enemy hearing of player and set trigger if found
 function Enemy:checkHearingPlayer()
 	local x, y = self.collider:getPosition()
-	local collisions = self.collider.world:queryCircleArea(x, y, self.hearPlayerRadius, { "Player" })
+	local collisions = self.collider.world:queryCircleArea(x, y, self.alwaysTrigger and 2000 or self.hearPlayerRadius, { "Player" })
 
 	for _, col in ipairs(collisions) do
 		local class = col.collision_class
@@ -279,7 +281,7 @@ function Enemy:checkHearingPlayer()
 		local cx, cy = self:limitBounds(tx, ty)
 		
 		if (vx ~= 0 or vy ~= 0) 
-		        and not self:hasObstacle(x, y, tx, ty)
+		        and (not self:hasObstacle(x, y, tx, ty) or self.alwaysTrigger)
 				and self:existsPath({ x = cx, y = cy }) then
 			
 			self.triggerPos = { x = cx, y = cy }
@@ -343,7 +345,7 @@ function Enemy:checkVision()
 		local dx, dy = px - self.x, py - self.y
 		local rotation = math.atan2(dy, dx) + math.pi / 2
 		
-		self.canShootPlayer = dist <= self.shootRadius ^ 2 and self.weapon and not self.weapon:checkWall(params.world, rotation)
+		self.canShootPlayer = dist <= self.shootRadius ^ 2 and self.weapon and not self.weapon:checkWall(self.collider.world, rotation)
 		
 		if lastCanShootPlayer and not self.canShootPlayer then
 			self:waitTrigger()
@@ -412,7 +414,7 @@ function Enemy:update(player, params, state, start, dt)
 			if self:isKilled() then return end
 		end
 		
-		self:checkWeapon(dt)
+		self:checkWeapon(dt, params.world, params.camera)
 		
 		if self.manualTarget and (state == "scene" or not start) then
 			return self:goToManual()
@@ -510,7 +512,7 @@ function Enemy:goToTrigger(dt)
         local dist = math.sqrt(dx * dx + dy * dy)
 
         if dist > 1 then
-            local speed = self.runSpeed
+            local speed = self.weapon and self.weapon.walkPercent and self.runSpeed * self.weapon.walkPercent / 100 or self.runSpeed
             local vx = dx / dist * speed
             local vy = dy / dist * speed
 
@@ -546,7 +548,7 @@ function Enemy:goToTrigger(dt)
         if dist < 1 then
             self.pathStep = self.pathStep + 1
         else
-            local speed = self.runSpeed
+            local speed = self.weapon and self.weapon.walkPercent and self.runSpeed * self.weapon.walkPercent / 100 or self.runSpeed
             local vx = dx / dist * speed
             local vy = dy / dist * speed
 
@@ -621,7 +623,7 @@ function Enemy:makeWalk(current)
             self.step = self.step + 1
             self.path = nil
         else
-            local speed = current[4] or self.walkSpeed
+            local speed = current[4] or self.weapon and self.weapon.walkPercent and self.walkSpeed * self.weapon.walkPercent / 100 or self.walkSpeed
             local vx = dx / dist * speed
             local vy = dy / dist * speed
             self.collider:setLinearVelocity(vx, vy)
@@ -644,7 +646,7 @@ function Enemy:makeWalk(current)
 			self:stopMoving()
             self.pathStep = self.pathStep + 1
         else
-            local speed = current[4] or self.walkSpeed
+            local speed = current[4] or self.weapon and self.weapon.walkPercent and self.walkSpeed * self.weapon.walkPercent / 100 or self.walkSpeed
             local vx = dx / dist * speed
             local vy = dy / dist * speed
             self.collider:setLinearVelocity(vx, vy)
@@ -859,11 +861,11 @@ function Enemy:limitBounds(cx, cy)
 end
 
 -- Check and update weapon
-function Enemy:checkWeapon(dt)
+function Enemy:checkWeapon(dt, world, camera)
 	if self.weapon then
-		self.weapon:update(dt)
+		self.weapon:update(dt, world, camera)
 		
-		if not self.weapon:checkWall(self.collider.world) then
+		if not self.weapon:checkWall(world) then
 			self:setBodyType(self.weapon.name)
 		else
 			self:setBodyType("unarmed")
@@ -937,13 +939,13 @@ function Enemy:tryShoot(player, camera, world)
 
 	self:stopMoving()
 	
+	local px, py = player.collider:getPosition()
+	local ex, ey = self.collider:getPosition()
+
+	local dx, dy = px - ex, py - ey
+	self.rotation = math.atan2(dy, dx) + math.pi / 2
+	
 	if self.weapon:canShoot(world) then
-		local px, py = player.collider:getPosition()
-		local ex, ey = self.collider:getPosition()
-
-		local dx, dy = px - ex, py - ey
-		self.rotation = math.atan2(dy, dx) + math.pi / 2
-
 		self.weapon:tryShoot(camera, world)
 
 		if self.weapon.ammo == 0 then
@@ -961,16 +963,22 @@ end
 -- Kill enemy
 function Enemy:kill(rotation)
 	if self:isAlive() then
-		cm:create(
-			self.collider.world, "enemies/" .. self.number, 
-			self.x, self.y, 
-			rotation or (self.rotation + math.pi / 2)
-		)
+		if self.hp and self.hp > 0 then
+			self.hp = self.hp - 1
+		end
 		
-		self.collider:destroy()
-		
-		if self.weapon then
-			self.weapon:drop()
+		if not self.hp or self.hp == 0 then
+			cm:create(
+				self.collider.world, "enemies/" .. self.number, 
+				self.x, self.y, 
+				rotation or (self.rotation + math.pi / 2)
+			)
+			
+			self.collider:destroy()
+			
+			if self.weapon then
+				self.weapon:drop()
+			end
 		end
 	end
 end
@@ -1182,6 +1190,89 @@ function Enemy:setRadius(radius)
 	self.shootRadius = radius
 	
 	return self
+end
+
+-- Sets that enemy should be hitten multiple times
+function Enemy:setHP(hp)
+	self.hp = hp
+	
+	return self
+end
+
+-- Sets enemy to be always in trigger state
+function Enemy:setAlwaysTriggered()
+	self.alwaysTrigger = true
+	
+	return self
+end
+
+-- Sets enemy as a boss and shows hp bar
+function Enemy:setBoss(params)
+    self.hp = params.hp
+    self.maxHp = params.hp
+
+    self.bossName = params.name
+    self.bossColor = hf.hexToRgb(params.color)
+
+    return self
+end
+
+-- Draws enemy hp bar
+function Enemy:drawBoss(font)
+    if not self.hp or not self.maxHp or not self.bossName or not self.bossColor then return end
+	if self.hp == 0 then return end
+
+    local screenW, screenH = canvas:getDimensions()
+
+    local barW = math.min(800, screenW * 0.8)
+    local barH = 20
+    local x = (screenW - barW) / 2
+    local y = 25
+    local border = 2
+
+    local hp = math.max(0, self.hp or 0)
+    local maxHp = math.max(1, self.maxHp or 1)
+    local frac = math.min(1, hp / maxHp)
+
+    local bgR, bgG, bgB, bgA = 0.2, 0.2, 0.2, 1
+    local emptyR, emptyG, emptyB, emptyA = 0.4, 0.4, 0.4, 1
+
+    local nameColor = self.bossColor or {1, 1, 1, 1}
+    local fillColor = self.bossColor or {1, 1, 1, 1}
+    local fr, fg, fb, fa = fillColor[1] or 1, fillColor[2] or 1, fillColor[3] or 1, fillColor[4] or 1
+
+    love.graphics.push()
+    love.graphics.setColor(0, 0, 0, 1)
+    love.graphics.rectangle("fill", x - border, y - border, barW + border * 2, barH + border * 2, 4, 4)
+
+    love.graphics.setColor(emptyR, emptyG, emptyB, emptyA)
+    love.graphics.rectangle("fill", x, y, barW, barH, 3, 3)
+
+    local fillW = math.max(0, math.floor(barW * frac))
+    if fillW > 0 then
+        love.graphics.setColor(fr, fg, fb, fa)
+        love.graphics.rectangle("fill", x, y, fillW, barH, 3, 3)
+    end
+
+    love.graphics.setColor(0, 0, 0, 0.08)
+    love.graphics.rectangle("fill", x + fillW, y, barW - fillW, barH, 3, 3)
+
+    local nameText = tostring(self.bossName)
+    local nameW = font and font:getWidth(nameText) or 0
+    local nameH = font and font:getHeight() or 0
+    local nameX = (screenW - nameW) / 2
+    local nameY = y + barH + 8
+
+    love.graphics.setColor(nameColor[1] or 1, nameColor[2] or 1, nameColor[3] or 1, nameColor[4] or 1)
+	local prevFont = love.graphics.getFont()
+	love.graphics.setFont(font)
+	
+    hf.drawOutlineText(nameText, nameX, nameY, 2)
+
+    love.graphics.setColor(1, 1, 1, 1)
+	love.graphics.setFont(prevFont)
+	
+    love.graphics.pop()
 end
 
 return Enemy

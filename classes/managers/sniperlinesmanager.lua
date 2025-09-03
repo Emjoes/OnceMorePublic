@@ -259,4 +259,8 @@ function SniperLinesManager.draw(camera)
     camera:detach()
 end
 
+function SniperLinesManager.hasLines()
+	return #lines ~= 0
+end
+
 return SniperLinesManager

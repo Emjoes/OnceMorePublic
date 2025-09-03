@@ -24,12 +24,13 @@ function level:script()
 	
 	self.doorEnemies1 = {}
 	self.doorEnemies2 = {}
+	self.doorEnemies3 = {}
 	
-	self:createEnemy(1, 6.25, 19.5, {
+	table.insert(self.doorEnemies3, self:createEnemy(1, 6.25, 19.5, {
 		{"walk", 6.25, 19.5},
 		{"turn", 180},
 		{"stay", -1},
-	}):setNewWeapon("rifle")
+	}):setNewWeapon("rifle"))
 	
 	table.insert(self.doorEnemies1, self:createEnemy(1, 3.5, 8, {
 		{"walk", 3.5, 8},
@@ -58,14 +59,14 @@ function level:script()
 		{"stay", 3, "unarmed"},
 	}):setNewWeapon("shotgun"):setRadius(175))
 	
-	self:createEnemy(1, 15, 4.5, {
+	table.insert(self.doorEnemies3, self:createEnemy(1, 15, 4.5, {
 		{"walk", 15, 4.5},
 		{"turn", 0},
 		{"stay", 2},
 		{"walk", 15, 17.5},
 		{"turn", 180},
 		{"stay", 2},
-	}):setNewWeapon("rifle")
+	}):setNewWeapon("rifle"))
 	
 	table.insert(self.doorEnemies2, self:createEnemy(1, 26.5, 8, {
 		{"walk", 26.5, 8},
@@ -100,7 +101,7 @@ function level:script()
 		{"stay", -1},
 	})
 	
-	self:closeDoors(1, 4, true)
+	self:closeDoors(1, 6, true)
 	
 	self:addSniperLine("v", 4, 12, -25, 1, 4)
 	self:addSniperLine("v", 7, 15, -25, 1, 4)
@@ -116,14 +117,25 @@ function level:enter(old_state, params)
 end
 
 function level:update(dt)
-	if self.doorEnemies1 and self:countAliveEnemies(self.doorEnemies1, true) == 0 and self.doors[1].forced and self.doors[2].forced then
-		self:unforceDoor(1)
-		self:unforceDoor(2)
-	end
-	
-	if self.doorEnemies2 and self:countAliveEnemies(self.doorEnemies2, true) == 0 and self.doors[3].forced and self.doors[4].forced then
-		self:unforceDoor(3)
-		self:unforceDoor(4)
+	if self.doorEnemies1 and self.doorEnemies2 and self.doorEnemies3 and self.doors and #self.doors ~= 0 then
+		local c1 = self:countAliveEnemies(self.doorEnemies1, true)
+		local c2 = self:countAliveEnemies(self.doorEnemies2, true)
+		local c3 = self:countAliveEnemies(self.doorEnemies1) + self:countAliveEnemies(self.doorEnemies2) + self:countAliveEnemies(self.doorEnemies3)
+
+		if c1 == 0 and self.doors[1].forced and self.doors[2].forced then
+			self:unforceDoor(1)
+			self:unforceDoor(2)
+		end
+		
+		if c2 == 0 and self.doors[3].forced and self.doors[4].forced then
+			self:unforceDoor(3)
+			self:unforceDoor(4)
+		end
+		
+		if c3 == 0 and self.doors[5].forced and self.doors[6].forced then
+			self:unforceDoor(5)
+			self:unforceDoor(6)
+		end
 	end
 
 	self:defaultUpdate(dt)

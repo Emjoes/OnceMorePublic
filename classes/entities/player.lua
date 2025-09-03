@@ -55,7 +55,6 @@ function Player:new(world, x, y)
 
     self.isDashing = false
     self.canDash = true
-    self.isInvulnerable = false
 
     self.trails = {}
     self.trailTimer = nil
@@ -117,7 +116,7 @@ function Player:update(camera, world, state, start, dt)
 				self.legsAnimation.timer = 0
 			end
 
-			local speed = settings.PLAYER_WALK_SPEED
+			local speed = self.weapon and self.weapon.walkPercent and settings.GOD_MODE <= 1 and settings.PLAYER_WALK_SPEED * self.weapon.walkPercent / 100 or settings.PLAYER_WALK_SPEED
 			local vx, vy = moveX * speed, moveY * speed
 			self.collider:setLinearVelocity(vx, vy)
 

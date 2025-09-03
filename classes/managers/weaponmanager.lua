@@ -7,55 +7,73 @@ local WeaponManager = {
 
     weaponPresets = {
         pistol = { 0.4, false, 8 },
-        rifle = { 0.09, true, 24 },
-        minigun = { 0.025, true, 999 },
+        rifle = { 0.09, true, 20 },
 		knife = { 0, false, -1 },
-        shotgun = { 0.8, false, 6, 30, 8 },
+        shotgun = { 0.8, false, 4, 30, 8 },
         pistol_silent = { 0.4, false, 8 },
         pistol_alex = { 0.4, false, 8 },
-        rifle_sniper = { 2.5, false, 2 },
+        rifle_sniper = { 2.5, false, 2, nil, nil, 75 },
+        minigun = { 0.025, true, 9999, 10, 1, 30 },
     },
 
     weaponShifts = {
         player_01 = {
             pistol = { -2, -22 },
 			rifle = { -1.5, -18 },
-			minigun = { -1.5, -18 },
 			knife = { 0, 0 },
 			shotgun = { -1.5, -15 },
             pistol_silent = { -2, -27 },
             pistol_alex = { -2, -22 },
 			rifle_sniper = { -1.5, -19 },
+			minigun = { -1.5, -18 },
         },
         enemy_01 = {
             pistol = { 2, -23 },
 			rifle = { 1.5, -18 },
-			minigun = { 1.5, -18 },
 			knife = { 0, 0 },
 			shotgun = { 1.5, -15 },
             pistol_silent = { 2, -28 },
 			rifle_sniper = { 1.5, -24 },
+			minigun = { 1.5, -18 },
         },
         enemy_02 = {
             pistol = { 2, -23 },
 			rifle = { 1.5, -18 },
-			minigun = { 1.5, -18 },
 			knife = { 0, 0 },
 			shotgun = { 1.5, -15 },
             pistol_silent = { 2, -28 },
 			rifle_sniper = { 1.5, -19 },
+			minigun = { 1.5, -18 },
+        },
+        enemy_03 = {
+            pistol = { 2, -23 },
+			rifle = { 1.5, -18 },
+			knife = { 0, 0 },
+			shotgun = { 1.5, -15 },
+            pistol_silent = { 2, -28 },
+			rifle_sniper = { 1.5, -19 },
+			minigun = { 1.5, -18 },
+        },
+        enemy_04 = {
+            pistol = { 2, -23 },
+			rifle = { 1.5, -18 },
+			knife = { 0, 0 },
+			shotgun = { 1.5, -15 },
+            pistol_silent = { 2, -28 },
+			rifle_sniper = { 1.5, -19 },
+			minigun = { 2.25, -18 },
         },
     },
 	
 	weaponIcons = {
 		pistol = { 1, 1 },
 		rifle = { 1, 2 },
-		minigun = { 1, 2 },
 		knife = { 1, 3, 45 },
 		shotgun = { 1, 4 },
 		pistol_silent = { 1, 5 },
 		pistol_alex = { 2, 1 },
 		rifle_sniper = { 2, 2 },
+		minigun = { 1, 2 },
 	},
 	
 	droppedWeapons = {},
@@ -81,6 +99,10 @@ function WeaponManager:createWeapon(name, owner)
 	if preset[4] and preset[5] then
 		weapon.shootAngle = preset[4]
 		weapon.shootBullets = preset[5]
+	end
+	
+	if preset[6] then
+		weapon.walkPercent = preset[6]
 	end
 	
 	weapon.silent = name:lower():find("silent") ~= nil

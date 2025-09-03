@@ -7,66 +7,65 @@ local BulletManager = {
 BulletManager.__index = BulletManager
 
 function BulletManager:update(camera, dt)
-    for i = #self.bullets, 1, -1 do
-        local entry = self.bullets[i]
-        local collider = entry.collider
-        local bcls = collider.collision_class
+    local bullets = self.bullets
+    local bulletRadius = settings.BULLET_RADIUS
+    local maxDistSqCull = 1000 * 1000
+    local worldFuncName = "rayCast"
 
-        if not collider:isDestroyed() then
+    local camX, camY = camera.x, camera.y
+    local screenW, screenH = canvas:getDimensions()
+
+    for i = #bullets, 1, -1 do
+        local entry = bullets[i]
+        local collider = entry.collider
+
+        if not collider or collider.isDestroyed and collider:isDestroyed() then
+            table.remove(bullets, i)
+        else
             local cx, cy = collider:getPosition()
             local vx, vy = collider:getLinearVelocity()
-            local speed = math.sqrt(vx * vx + vy * vy)
-
+            local speedSq = vx*vx + vy*vy
             local px, py = entry.prevX or cx, entry.prevY or cy
 
             local dx = cx - px
             local dy = cy - py
-            local moved2 = dx * dx + dy * dy
-
-            local r = settings.BULLET_RADIUS
+            local moved2 = dx*dx + dy*dy
 
             local shouldDestroy = false
 
-            local dcx, dcy = cx - camera.x, cy - camera.y
-            if dcx * dcx + dcy * dcy > 1000 * 1000 then
+            local dcx = cx - camX
+            local dcy = cy - camY
+            if dcx*dcx + dcy*dcy > maxDistSqCull then
                 shouldDestroy = true
             end
 
             if moved2 > 0 and not shouldDestroy then
                 local mvLen = math.sqrt(moved2)
-                local dirX, dirY = 0, 0
+                local dirX, dirY
                 if mvLen > 1e-4 then
-                    dirX, dirY = dx / mvLen, dy / mvLen
+                    dirX = dx / mvLen
+                    dirY = dy / mvLen
                 else
-                    local svx, svy = collider:getLinearVelocity()
-                    local ssp = math.sqrt(svx * svx + svy * svy)
+                    local ssp = speedSq > 0 and math.sqrt(speedSq) or 0
                     if ssp > 1e-4 then
-                        dirX, dirY = svx / ssp, svy / ssp
+                        dirX = vx / ssp
+                        dirY = vy / ssp
+                    else
+                        dirX, dirY = 0, 0
                     end
                 end
 
-                local normX, normY = -dirY, dirX
+                local ox, oy = px, py
+                local tx, ty = cx, cy
 
-                local origins = {
-                    { px + normX * r, py + normY * r, cx + normX * r, cy + normY * r },
-                    { px, py, cx, cy },
-                    { px - normX * r, py - normY * r, cx - normX * r, cy - normY * r },
-                }
+                local world = collider.world
+                local bestFraction = 1
+                local bestOther = nil
+                local bestCls = nil
+                local bestX, bestY
 
-                local globalMinFraction = 1
-                local globalOther = nil
-                local globalCls = nil
-                local globalHitX, globalHitY = nil, nil
-
-                for _, o in ipairs(origins) do
-                    local ox, oy, tx, ty = o[1], o[2], o[3], o[4]
-
-                    local minFractionOnRay = 1
-                    local bestOtherOnRay = nil
-                    local bestClsOnRay = nil
-                    local bestXOnRay, bestYOnRay = nil, nil
-
-                    collider.world:rayCast(ox, oy, tx, ty, function(fixture, x, y, xn, yn, fraction)
+                if world and type(world[worldFuncName]) == "function" then
+                    world:rayCast(ox, oy, tx, ty, function(fixture, x, y, xn, yn, fraction)
                         if fixture.isSensor and fixture:isSensor() then
                             return -1
                         end
@@ -78,35 +77,28 @@ function BulletManager:update(camera, dt)
 
                         local cls = other.collision_class
                         local relevant = false
-                        if cls == "Enemy" and (bcls == "Bullet_Player" or bcls == "Bullet") then relevant = true end
-                        if cls == "Player" and (bcls == "Bullet_Enemy" or bcls == "Bullet") then relevant = true end
+                        if cls == "Enemy" and (collider.collision_class == "Bullet_Player" or collider.collision_class == "Bullet") then relevant = true end
+                        if cls == "Player" and (collider.collision_class == "Bullet_Enemy" or collider.collision_class == "Bullet") then relevant = true end
                         if cls == "Glass" or cls == "Door" or cls == "Wall" then relevant = true end
 
                         if not relevant then
                             return 1
                         end
 
-                        if fraction < minFractionOnRay then
-                            minFractionOnRay = fraction
-                            bestOtherOnRay = other
-                            bestClsOnRay = cls
-                            bestXOnRay, bestYOnRay = x, y
+                        if fraction < bestFraction then
+                            bestFraction = fraction
+                            bestOther = other
+                            bestCls = cls
+                            bestX, bestY = x, y
                         end
 
-                        return fraction
+                        return 1
                     end)
-
-                    if bestOtherOnRay and minFractionOnRay < globalMinFraction then
-                        globalMinFraction = minFractionOnRay
-                        globalOther = bestOtherOnRay
-                        globalCls = bestClsOnRay
-                        globalHitX, globalHitY = bestXOnRay, bestYOnRay
-                    end
                 end
 
-                if globalOther then
-                    local cls = globalCls
-                    local other = globalOther
+                if bestOther then
+                    local cls = bestCls
+                    local other = bestOther
 
                     if cls == "Enemy" then
                         if other.owner and not other.owner.frozen then
@@ -116,23 +108,26 @@ function BulletManager:update(camera, dt)
 
                     elseif cls == "Player" then
                         if (settings.GOD_MODE == 0 or settings.GOD_MODE == 2) then
-							if other.owner and not other.owner.isDashing then
-								other.owner:kill(math.atan2(vy, vx))
-							end
+                            if other.owner and not other.owner.isDashing then
+                                other.owner:kill(math.atan2(vy, vx))
+                                shouldDestroy = true
+                            end
+                        else
+                            shouldDestroy = true
                         end
 
                     elseif cls == "Glass" and other.owner and not other.owner.broken then
-						other.owner:broke()
-
+                        other.owner:broke()
                     elseif cls == "Door" then
                         if other.body then
                             local impulse = settings.BULLET_IMPULSE
                             local ndx, ndy = 0, 0
+                            local speed = math.sqrt(speedSq)
                             if speed > 1e-4 then
                                 ndx, ndy = vx / speed, vy / speed
                             else
-                                ndx = dx ~= 0 and dx / math.sqrt(moved2) or 0
-                                ndy = dy ~= 0 and dy / math.sqrt(moved2) or 0
+                                ndx = dx ~= 0 and dx / mvLen or 0
+                                ndy = dy ~= 0 and dy / mvLen or 0
                             end
                             other.body:applyLinearImpulse(ndx * impulse, ndy * impulse)
                         end
@@ -146,7 +141,7 @@ function BulletManager:update(camera, dt)
 
             if shouldDestroy then
                 collider:destroy()
-                table.remove(self.bullets, i)
+                table.remove(bullets, i)
             else
                 entry.prevX = cx
                 entry.prevY = cy
@@ -205,7 +200,7 @@ function BulletManager:shoot(world, fromX, fromY, angle, owner, weapon, shootAng
 	
     if shootAngle and shootBullets then
         local halfSector = shootAngle / 2
-        for i = 1, shootBullets - 1 do
+        for i = 1, (shootBullets == 1 and 1 or shootBullets - 1) do
             local randomOffset = love.math.random() * shootAngle - halfSector
 			local randomSpeedK = 0.6 + love.math.random() * 0.4
 
@@ -213,7 +208,9 @@ function BulletManager:shoot(world, fromX, fromY, angle, owner, weapon, shootAng
         end
 	end
 	
-	createBullet(angle, settings.BULLET_SPEED)
+	if shootBullets ~= 1 then
+		createBullet(angle, settings.BULLET_SPEED)
+	end
 end
 
 function BulletManager:hasBullets(bulletType)

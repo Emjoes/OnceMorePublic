@@ -69,6 +69,15 @@ function AudioManager:updateVolumes()
     for _, entry in pairs(musicCache) do
         entry.source:setVolume(self:calculateVolume(entry.type))
     end
+    for i = #soundInstances, 1, -1 do
+        local s = soundInstances[i][1]
+        if s and s.setVolume then
+            s:setVolume(self:calculateVolume("sound"))
+        end
+        if not s or not s.isPlaying or not s:isPlaying() then
+            table.remove(soundInstances, i)
+        end
+    end
 end
 
 function AudioManager:setVolume(type, value)
@@ -83,15 +92,28 @@ function AudioManager:getVolume(type)
 end
 
 function AudioManager:stopAllSounds()
-    for i, s in ipairs(soundInstances) do
-        s[1]:stop()
+    for i = #soundInstances, 1, -1 do
+        local s = soundInstances[i][1]
+        if s and s.stop then pcall(function() s:stop() end) end
+        table.remove(soundInstances, i)
     end
-    soundInstances = {}
+end
+
+function AudioManager:stopSounds(path)
+    if not path then return end
+    for i = #soundInstances, 1, -1 do
+        local instPath = soundInstances[i][2]
+        if instPath == path then
+            local s = soundInstances[i][1]
+            if s and s.stop then pcall(function() s:stop() end) end
+            table.remove(soundInstances, i)
+        end
+    end
 end
 
 function AudioManager:isPlayingSound(path)
 	for _, s in ipairs(soundInstances) do
-		if s[2] == path and s[1]:isPlaying() then
+		if s[2] == path and s[1] and s[1].isPlaying and s[1]:isPlaying() then
 			return true
 		end
 	end

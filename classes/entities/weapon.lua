@@ -25,6 +25,15 @@ function Weapon:new(name, fireDelay, isAutomatic, ammo, offsetX, offsetY, owner,
 
     self.cooldown = 0
 
+    self.isSpinning = false
+    self.spinningUp = false
+    self.spinTimer = 0
+    self.lastRequestTime = 0
+    self.lastFriendly = false
+    self.spinUpTime = settings.MINIGUN_SPINUP
+    self.spinDownTimer = 0
+    self.requestThreshold = settings.MINIGUN_THRESHOLD
+
     return self
 end
 
@@ -76,6 +85,34 @@ function Weapon:update(dt, world, camera)
 		end
 	end
 	
+	if self.name == "minigun" then
+		local now = love.timer.getTime()
+		local requested = (self.lastRequestTime and (now - self.lastRequestTime) <= self.requestThreshold)
+
+		if self.spinningUp then
+			self.spinTimer = self.spinTimer + dt
+			if self.spinTimer >= self.spinUpTime then
+				self.isSpinning = true
+				self.spinningUp = false
+				self.spinTimer = 0
+				if requested and self:canShoot(world) then
+					self:shoot(camera, world, self.lastFriendly)
+					self.spinDownTimer = 0
+				end
+			end
+		end
+
+		if requested then
+			self.spinDownTimer = 0
+		else
+			self.isSpinning = false
+			self.spinningUp = false
+			self.spinTimer = 0
+			self.spinDownTimer = 0
+			am:stopSounds("assets/sfx/sounds/weapons/minigun_start.wav")
+		end
+	end
+
 	if self.owner and self.owner.name == "Player" and self.name == "rifle_sniper" then
 		local startX, startY, hitX, hitY = nil, nil, nil, nil
 		
@@ -147,9 +184,11 @@ function Weapon:checkWall(world, rotation)
 	if rotation then
 		cosR = math.cos(rotation)
 		sinR = math.sin(rotation)
-	else
+	elseif self.owner then
 		cosR = math.cos(self.owner.rotation)
 		sinR = math.sin(self.owner.rotation)
+	else
+		return true
 	end
 	
 	local offsetX = self.offsetX * cosR - self.offsetY * sinR
@@ -182,6 +221,23 @@ end
 
 function Weapon:tryShoot(camera, world, frendlyFire)
 	if not self:canShoot(world) then return end
+
+	self.lastRequestTime = love.timer.getTime()
+	self.lastFriendly = frendlyFire
+
+	if self.name == "minigun" then
+		if self.isSpinning then
+			self:shoot(camera, world, frendlyFire)
+			self.spinDownTimer = 0
+		else
+			if not self.spinningUp then
+				self.spinningUp = true
+				self.spinTimer = 0
+				am:play("assets/sfx/sounds/weapons/minigun_start.wav")
+			end
+		end
+		return
+	end
 	
 	self:shoot(camera, world, frendlyFire)
 end
@@ -192,14 +248,26 @@ function Weapon:shoot(camera, world, frendlyFire)
 
 	local cosR = math.cos(self.owner.rotation)
 	local sinR = math.sin(self.owner.rotation)
-	local offsetX = self.offsetX * cosR - self.offsetY * sinR
-	local offsetY = self.offsetX * sinR + self.offsetY * cosR
+	
+	local offsetX, offsetY
+	if self.name == "minigun" then
+		self.offsetMinigun = ((self.offsetMinigun or -1) + 1) % 3
+		offsetX = (self.offsetX + self.offsetMinigun) * cosR - self.offsetY * sinR
+		offsetY = (self.offsetX + self.offsetMinigun) * sinR + self.offsetY * cosR
+	else
+		offsetX = self.offsetX * cosR - self.offsetY * sinR
+		offsetY = self.offsetX * sinR + self.offsetY * cosR
+	end
 
 	local startX = self.owner.x + offsetX
 	local startY = self.owner.y + offsetY
 
 	if options.video.shake == 1 and self.owner.name == "Player" then
-		camera:shake(3, 0.15, options.video.fps)
+		if self.isAutomatic or self.fireDelay < 0.5 then
+			camera:shake(3, 0.15, options.video.fps)
+		else
+			camera:shake(6, 0.25, options.video.fps)
+		end
 	end
 
 	am:play("assets/sfx/sounds/weapons/" .. self.name .. ".wav")
@@ -246,6 +314,11 @@ function Weapon:shoot(camera, world, frendlyFire)
 		end
 	else
 		bm:shoot(world, startX, startY, self.owner.rotation, frendlyFire and "" or self.owner.name, self, self.shootAngle, self.shootBullets)
+	end
+
+	-- reset spin down timer when an actual shot was fired
+	if self.name == "minigun" then
+		self.spinDownTimer = 0
 	end
 end
 

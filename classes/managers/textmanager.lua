@@ -837,6 +837,18 @@ function TextManager:getGlobal(name)
     return self.globals[lang].meta.globals[name]
 end
 
+function TextManager:getCharColor(name)
+    local lang = options.game.language
+
+    if not self.globals then
+        local data = love.filesystem.read("config/dialogs.json")
+        local parsed = json.decode(data)
+        self.globals = parsed
+    end
+
+    return self.globals[lang].meta.characters[name].color
+end
+
 function TextManager.upper(str, limit)
     local lang = options.game.language
     str = tostring(str)

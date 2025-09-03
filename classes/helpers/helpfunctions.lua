@@ -323,4 +323,28 @@ function HelpFunctions.drawOutlineImage(image, quad, x, y, opts)
 	love.graphics.setColor(1, 1, 1, 1)
 end
 
+function HelpFunctions.hexToRgb(hex)
+	if not hex then return nil end
+	hex = hex:gsub("#","")
+	if #hex == 3 then
+		local r = tonumber(hex:sub(1,1), 16)
+		local g = tonumber(hex:sub(2,2), 16)
+		local b = tonumber(hex:sub(3,3), 16)
+		if r and g and b then
+			r = r * 17
+			g = g * 17
+			b = b * 17
+			return { r/255, g/255, b/255 }
+		end
+	elseif #hex == 6 then
+		local r = tonumber(hex:sub(1,2), 16)
+		local g = tonumber(hex:sub(3,4), 16)
+		local b = tonumber(hex:sub(5,6), 16)
+		if r and g and b then
+			return { r/255, g/255, b/255 }
+		end
+	end
+	return nil
+end
+
 return HelpFunctions

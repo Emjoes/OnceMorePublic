@@ -22,46 +22,61 @@ function level:script()
 	player = self:createPlayer(4.5, 4.5)
 	player.rotation = math.pi
 	
-	self.doorEnemies = {}
+	self.doorEnemies1 = {}
+	self.doorEnemies2 = {}
 	
-	self:createEnemy(1, 22.5, 3.5, {
+	table.insert(self.doorEnemies2, self:createEnemy(1, 22.5, 3.5, {
 		{"walk", 7.5, 3.5},
 		{"turn", 0},
 		{"stay", 2},
 		{"walk", 26.5, 3.5},
 		{"turn", 180},
 		{"stay", 2},
-	}):setNewWeapon("shotgun")
+	}):setNewWeapon("shotgun"))
 	
-	self:createEnemy(1, 3.5, 18.5, {
+	table.insert(self.doorEnemies2, self:createEnemy(1, 3.5, 18.5, {
 		{"walk", 3.5, 18.5},
 		{"turn", 270},
 		{"stay", -1},
-	}):setNewWeapon("shotgun")
+	}):setNewWeapon("shotgun"))
 	
-	table.insert(self.doorEnemies, self:createEnemy(1, 8, 18.5, {
+	table.insert(self.doorEnemies1, self:createEnemy(1, 8, 18.5, {
 		{"walk", 8, 18.5},
 		{"turn", 270},
 		{"stay", -1},
 	}):setNewWeapon("rifle"):setRadius(210))
 	
-	table.insert(self.doorEnemies, self:createEnemy(1, 11, 18.5, {
+	table.insert(self.doorEnemies1, self:createEnemy(1, 11, 18.5, {
 		{"walk", 11, 18.5},
 		{"turn", 270},
 		{"stay", -1},
 	}):setNewWeapon("rifle"):setRadius(210))
 	
-	table.insert(self.doorEnemies, self:createEnemy(1, 19, 18.5, {
+	table.insert(self.doorEnemies1, self:createEnemy(1, 19, 18.5, {
 		{"walk", 19, 18.5},
 		{"turn", 270},
 		{"stay", -1},
 	}):setNewWeapon("rifle"):setRadius(210))
 	
-	table.insert(self.doorEnemies, self:createEnemy(1, 22, 18.5, {
+	table.insert(self.doorEnemies1, self:createEnemy(1, 22, 18.5, {
 		{"walk", 22, 18.5},
 		{"turn", 270},
 		{"stay", -1},
 	}):setNewWeapon("rifle"):setRadius(210))
+	
+	table.insert(self.doorEnemies2, self:createEnemy(1, 3, 15, {
+		{"walk", 3, 7},
+		{"walk", 27, 7},
+		{"walk", 27, 15},
+		{"walk", 3, 15},
+	}):setNewWeapon("shotgun"))
+	
+	table.insert(self.doorEnemies2, self:createEnemy(1, 27, 7, {
+		{"walk", 27, 15},
+		{"walk", 3, 15},
+		{"walk", 3, 7},
+		{"walk", 27, 7},
+	}):setNewWeapon("shotgun"))
 	
 	self:createEnemy(1, 26.5, 19, {
 		{"walk", 26.5, 19},
@@ -69,21 +84,7 @@ function level:script()
 		{"stay", -1},
 	})
 	
-	self:createEnemy(1, 3, 15, {
-		{"walk", 3, 7},
-		{"walk", 27, 7},
-		{"walk", 27, 15},
-		{"walk", 3, 15},
-	}):setNewWeapon("shotgun")
-	
-	self:createEnemy(1, 27, 7, {
-		{"walk", 27, 15},
-		{"walk", 3, 15},
-		{"walk", 3, 7},
-		{"walk", 27, 7},
-	}):setNewWeapon("shotgun")
-	
-	self:closeDoors(3, 4, true)
+	self:closeDoors(3, 6, true)
 	
 	self:addSniperLine("h", 2, 12, -25, 1, 6)
 	self:addSniperLine("h", 6, 16, -25, 1, 6)
@@ -98,9 +99,19 @@ function level:enter(old_state, params)
 end
 
 function level:update(dt)
-	if self.doorEnemies and self:countAliveEnemies(self.doorEnemies, true) == 0 and self.doors[3].forced and self.doors[4].forced then
-		self:unforceDoor(3)
-		self:unforceDoor(4)
+	if self.doorEnemies1 and self.doorEnemies2 and self.doors and #self.doors ~= 0 then
+		local c1 = self:countAliveEnemies(self.doorEnemies1, true)
+		local c2 = self:countAliveEnemies(self.doorEnemies1) + self:countAliveEnemies(self.doorEnemies2)
+		
+		if c1 == 0 and self.doors[3].forced and self.doors[4].forced then
+			self:unforceDoor(3)
+			self:unforceDoor(4)
+		end
+		
+		if c2 == 0 and self.doors[5].forced and self.doors[6].forced then
+			self:unforceDoor(5)
+			self:unforceDoor(6)
+		end
 	end
 	
 	self:defaultUpdate(dt)

@@ -77,6 +77,8 @@
 		"hint_shoot":          "<b1> - стрелять",
 		"hint_aim":            "<aim> - прицелиться",
 		
+		"boss_derrick":        "Деррик Майлз",
+		
         "start_level_01":      "Дом, милый дом",
         "start_level_02":      "Только в каске",
         "start_level_03":      "Крепость смерти",
@@ -351,6 +353,8 @@
 		"hint_throw":          "<b1> - throw",
 		"hint_shoot":          "<b1> - shoot",
 		"hint_aim":            "<aim> - take aim",
+		
+		"boss_derrick":        "Derrick Miles",
 		
         "start_level_01":      "Home, sweet home",
         "start_level_02":      "Hard hat zone",

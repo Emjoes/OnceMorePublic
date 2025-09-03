@@ -28,7 +28,6 @@ function love.load()
 	
 	if settings.DEBUG == 0 then
 		settings.GOD_MODE = 0
-		
 		settings.START_STATE = "main_menu"
 		settings.MOVE_CAMERA = 0
 		settings.SHOW_HITBOX = 0
@@ -37,6 +36,8 @@ function love.load()
 		settings.SHOW_BEHAVIOR = 0
 		settings.SHOW_GRID = 0
 		settings.NO_SNIPER_LINES = 0
+	elseif settings.GOD_MODE == 1 or settings.GOD_MODE == 3 then
+		settings.NO_SNIPER_LINES = 1
 	end
 
 	gamestates = {
@@ -67,11 +68,13 @@ function love.load()
 		level_03_03 = require "states.levels.level_03_03",
 		level_03_04 = require "states.levels.level_03_04",
 		level_03_05 = require "states.levels.level_03_05",
+		level_03_06 = require "states.levels.level_03_06",
 	}
 
 	fonts = {
 		pixel12 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 12),
 		pixel16 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 16),
+		pixel20 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 20),
 		pixel32 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 32),
 		pixel72 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 72),
 		pixel96 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 96),
