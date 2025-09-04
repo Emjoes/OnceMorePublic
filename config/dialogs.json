@@ -40,6 +40,8 @@
 		
 		"game_language":       "Язык",
 		"game_skipSeen":       "Пропуск кат-сцен",
+		"game_aimOnSwitch":    "Прицеливаться при смене этажа",
+		"game_aimOnPick":      "Прицеливаться при подборе оружия",
 		
 		"skip_never":          "Пропуск никогда",
 		"skip_first":          "После 1-го раза",
@@ -316,6 +318,8 @@
 		
 		"game_language":       "Language",
 		"game_skipSeen":       "Skip cutscenes",
+		"game_aimOnSwitch":    "Take aim when changing floor",
+		"game_aimOnPick":      "Take aim when picking up weapon",
 		
 		"skip_never":          "Never skip",
 		"skip_first":          "After 1st view",
@@ -335,7 +339,6 @@
 		"controls_aim":        "Take aim",
 		"controls_perk":       "Use perk",
 		"controls_skip":       "Skip cutscenes"
-
 		
         "big_level_completed": "Level\nCompleted",
         "big_end":             "The End",

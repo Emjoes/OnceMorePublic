@@ -1228,14 +1228,14 @@ function Enemy:drawBoss(font)
     local barH = 20
     local x = (screenW - barW) / 2
     local y = 25
-    local border = 2
+    local border = 3
 
     local hp = math.max(0, self.hp or 0)
     local maxHp = math.max(1, self.maxHp or 1)
     local frac = math.min(1, hp / maxHp)
 
-    local bgR, bgG, bgB, bgA = 0.2, 0.2, 0.2, 1
-    local emptyR, emptyG, emptyB, emptyA = 0.4, 0.4, 0.4, 1
+    local bgR, bgG, bgB, bgA = 0, 0, 0, 1
+    local emptyR, emptyG, emptyB, emptyA = 0.2, 0.2, 0.2, 1
 
     local nameColor = self.bossColor or {1, 1, 1, 1}
     local fillColor = self.bossColor or {1, 1, 1, 1}

@@ -457,6 +457,10 @@ function GameManager:defaultMousereleased(x, y, button)
 				elseif self.identity ~= "level_01_01" then
 					self.player:setNewWeapon(settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][1])
 				end
+				
+				if self.player.weapon and options.game.aimOnSwitch == 1 then
+					self.player.isAiming = true
+				end
 			end
 			
 			self:playSound("other/level_start")
@@ -994,6 +998,10 @@ function GameManager:setWeaponToPlayer()
 				self.player:setNewWeapon("pistol")
 				self.player.weapon.ammo = 1
 			end
+		end
+		
+		if self.player.weapon and options.game.aimOnSwitch == 1 then
+			self.player.isAiming = true
 		end
 	end
 end
@@ -1635,15 +1643,16 @@ function GameManager:reload()
 		self.params.rememberedGlasses = nil
 		self.params.rememberedCorpses = nil
 	end
-	
-	self:reset()
 end
 
 function GameManager:reloadAllStates()
 	for _, state in pairs(self.params.gamestates) do
 		state:reload()
-		state:cancelGlobalTimer()
-		state:setState(state.startState)
+		if state.state ~= "ui" then
+			state:reset()
+			state:cancelGlobalTimer()
+			state:setState(state.startState)
+		end
 	end
 end
 

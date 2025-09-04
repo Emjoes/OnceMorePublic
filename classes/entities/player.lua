@@ -405,6 +405,10 @@ function Player:mousepressed(x, y, button, gm)
 
 			if closestWeapon then
 				closestWeapon:pick(self)
+				
+				if options.game.aimOnPick == 1 then
+					self.isAiming = true
+				end
 			elseif self.weapon then
 				self.weapon:drop()
 				self:setWeapon(nil)

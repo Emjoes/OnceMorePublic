@@ -52,7 +52,7 @@ function ui:script()
 		table.insert(buttons, 1, { "continue", function()
 			self:reloadAllStates()
 			self:setFadeOnLeave(true, 0.2, 1)
-			self:setNextState("level_" .. string.format("%02d", savedLevel) .. "_01")
+			self:setNextState("level_" .. string.format("%02d", math.min(settings.LEVEL_COUNT, savedLevel)) .. "_01")
 			self:switchToNextState()
 		end })
 	end
