@@ -413,7 +413,7 @@ function TextManager.update(dt)
     end
 end
 
-function TextManager.draw()
+function TextManager.draw(font)
     if TextManager.active and TextManager.currentText then
         local screenWidth = canvas:getWidth()
         local screenHeight = canvas:getHeight()
@@ -421,7 +421,7 @@ function TextManager.draw()
         local offsetY = TextManager.offsetY
 
         if not TextManager.font then
-            TextManager.font = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 16)
+            TextManager.font = font
         end
         local font = TextManager.font
 
@@ -544,7 +544,7 @@ function TextManager.draw()
 
     if TextManager.dialogActive and TextManager.dialogCurrentText and TextManager.dialogVisibleLength > 0 then
         if not TextManager.dialogFont then
-            TextManager.dialogFont = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 16)
+            TextManager.dialogFont = font
         end
         local font = TextManager.dialogFont
 

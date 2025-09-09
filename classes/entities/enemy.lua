@@ -523,6 +523,7 @@ function Enemy:goToTrigger(dt)
 
             self.triggerReachedTime = nil
         else
+			self.collider:setPosition(tx, ty)
             self:stopMoving()
 			
 			if self.triggerReachedTime == nil then
@@ -546,6 +547,7 @@ function Enemy:goToTrigger(dt)
         local dist = math.sqrt(dx * dx + dy * dy)
 
         if dist < 1 then
+			self.collider:setPosition(tx, ty)
             self.pathStep = self.pathStep + 1
         else
             local speed = self.weapon and self.weapon.walkPercent and self.runSpeed * self.weapon.walkPercent / 100 or self.runSpeed
@@ -787,15 +789,60 @@ end
 function Enemy:drawPathfind(camera)
     camera:attach()
 	
-	local lw = love.graphics.getLineWidth()
-	love.graphics.setLineWidth(2 / camera.scale)
+	if self.debugRays then
+		local lw = love.graphics.getLineWidth()
+		love.graphics.setLineWidth(2 / camera.scale)
+			
+		for _, ray in ipairs(self.debugRays) do
+			love.graphics.setColor(ray.blocked and {1, 0, 0, 0.4} or {0, 1, 0, 0.4})
+			love.graphics.line(ray.x1, ray.y1, ray.x2, ray.y2)
+		end
 		
-	for _, ray in ipairs(self.debugRays) do
-		love.graphics.setColor(ray.blocked and {1, 0, 0, 0.4} or {0, 1, 0, 0.4})
-		love.graphics.line(ray.x1, ray.y1, ray.x2, ray.y2)
+		love.graphics.setLineWidth(lw)
 	end
 	
-	love.graphics.setLineWidth(lw)
+	love.graphics.setColor(1, 1, 1)
+	
+    camera:detach()
+end
+
+function Enemy:drawPathmap(camera)
+    camera:attach()
+	
+	if self.map then
+        local tw, th = self.tileWidth or 32, self.tileHeight or 32
+
+        for r = 1, #self.map do
+            for c = 1, #self.map[1] do
+                local cell = self.map[r][c]
+                local baseX = (c - 1) * tw
+                local baseY = (r - 1) * th
+
+				local p = {}
+
+				local x1, y1 = self:limitBounds(baseX + 1, baseY + 1)
+				table.insert(p, { x = x1, y = y1 })
+				local x2, y2 = self:limitBounds(baseX + tw - 1, baseY + 1)
+				table.insert(p, { x = x2, y = y2 })
+				local x3, y3 = self:limitBounds(baseX + tw - 1, baseY + th - 1)
+				table.insert(p, { x = x3, y = y3 })
+				local x4, y4 = self:limitBounds(baseX + 1, baseY + th - 1)
+				table.insert(p, { x = x4, y = y4 })
+
+				local minX = math.min(p[1].x, p[2].x, p[3].x, p[4].x)
+				local maxX = math.max(p[1].x, p[2].x, p[3].x, p[4].x)
+				local minY = math.min(p[1].y, p[2].y, p[3].y, p[4].y)
+				local maxY = math.max(p[1].y, p[2].y, p[3].y, p[4].y)
+				
+				if maxX - minX > 2 or maxY - minY > 2 then
+					love.graphics.setColor(0, 0.6, 0.2, 0.25)
+					love.graphics.rectangle("fill", minX, minY, math.max(1, maxX - minX), math.max(1, maxY - minY))
+					love.graphics.setColor(0, 0.6, 0.2, 0.5)
+					love.graphics.rectangle("line", minX, minY, math.max(1, maxX - minX), math.max(1, maxY - minY))
+				end
+            end
+        end
+    end
 	
 	love.graphics.setColor(1, 1, 1)
 	
@@ -968,6 +1015,10 @@ function Enemy:kill(rotation)
 		end
 		
 		if not self.hp or self.hp == 0 then
+			if self.onKill then
+				self.onKill()
+			end
+		
 			cm:create(
 				self.collider.world, "enemies/" .. self.number, 
 				self.x, self.y, 
@@ -1017,7 +1068,7 @@ function Enemy:killPlayer(camera)
 end
 
 -- Check if there is an obstacle between two points
-function Enemy:hasObstacle(sx, sy, fx, fy, withoutGlass)
+function Enemy:hasObstacle(sx, sy, fx, fy, forSeeing)
 	if sx == fx and sy == fy then
 		return false
 	end
@@ -1028,7 +1079,7 @@ function Enemy:hasObstacle(sx, sy, fx, fy, withoutGlass)
 		local collider = fixture:getUserData()
 		local class = collider.collision_class
 		
-		if class == "Wall" or class == "Door" or not withoutGlass and class == "Glass" then
+		if class == "Wall" or class == "Door" or not forSeeing and class == "Glass" or not forSeeing and class == "Object" then
 			obstacle = true
 			return 0
 		end
@@ -1225,7 +1276,7 @@ function Enemy:drawBoss(font)
     local screenW, screenH = canvas:getDimensions()
 
     local barW = math.min(800, screenW * 0.8)
-    local barH = 20
+    local barH = 18
     local x = (screenW - barW) / 2
     local y = 25
     local border = 3

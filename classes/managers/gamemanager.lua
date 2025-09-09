@@ -7,6 +7,7 @@ local Enemy = require "classes.entities.enemy"
 local Glass = require "classes.entities.glass"
 local Door = require "classes.entities.door"
 local Autodoor = require "classes.entities.autodoor"
+local Object = require "classes.entities.object"
 
 local TileSheet = require "classes.helpers.tilesheet"
 local TileLayer = require "classes.helpers.tilelayer"
@@ -61,6 +62,7 @@ function GameManager:reset()
 	self.enemies = {}
 	self.doors = {}
 	self.glasses = {}
+	self.objects = {}
 	
 	self.entities = {}
 	self.linesActive = false
@@ -331,18 +333,22 @@ function GameManager:defaultDraw()
 			
 			self:drawGlasses(self.params.camera, true)
 			
+			self:drawObjects(self.params.camera)
+			
 			bm:draw(self.params.camera)
+				
+			self:drawEnemiesBodies(self.params.camera)
+			
+			if self.player and self.state == "level" then
+				self.player:drawSniperLine(self.params.camera)
+			end
 			
 			if self.player then
 				self.player:drawBody(self.params.camera)
 			end
-				
-			self:drawEnemiesBodies(self.params.camera)
 			
-			slm.draw(self.params.camera)
-			
-			if self.player and self.state == "level" then
-				self.player:drawSniperLine(self.params.camera)
+			if self.state == "level" then
+				slm.draw(self.params.camera)
 			end
 			
 			self:drawBlackFogsLower(self.params.camera)
@@ -395,7 +401,7 @@ function GameManager:defaultDraw()
 			self:drawLines()
 			
 			if not self.suicideScreen then
-				tm.draw()
+				tm.draw(self.params.fonts.pixel16)
 			end
 			
 			self:drawStart()
@@ -564,6 +570,16 @@ function GameManager:defaultLeave()
 	for _, glass in ipairs(self.glasses) do
 		if glass.collider and not glass.collider:isDestroyed() then
 			glass.collider:destroy()
+		end
+	end
+	
+	for _, object in ipairs(self.objects) do
+		if object.colliders then
+			for _, collider in ipairs(object.colliders) do
+				if collider and not collider:isDestroyed() then
+					collider:destroy()
+				end
+			end
 		end
 	end
 	
@@ -1263,11 +1279,14 @@ end
 function GameManager:debugdraw()
 	self.params.world:draw(0.4, self.params.camera, settings.SHOW_HITBOX == 1, settings.SHOW_AREAS == 1 and self.state == "level")
 	if self.state == "level" then
-		for _, enemy in ipairs(self.enemies) do
+		for i, enemy in ipairs(self.enemies) do
 			if settings.SHOW_AREAS == 1 and self.player:isAlive() then
 				enemy:drawVisionCone(self.params.camera)
 			end
-			if settings.SHOW_PATHFIND == 1 and enemy.debugRays then
+			if settings.SHOW_PATHFIND == 1 then
+				if i == 1 then
+					enemy:drawPathmap(self.params.camera)
+				end
 				enemy:drawPathfind(self.params.camera)
 			end
 		end
@@ -1599,6 +1618,8 @@ function GameManager:skipSceneStart(wait)
 	
 	self:fadeCamera("in", 0.2, wait, true)
 	wait(0.1)
+	
+	self.player.manualTarget = nil
 	
 	am:stopAllSounds()
 	self:clearText()
@@ -2651,6 +2672,108 @@ function GameManager:getBoss(tag, hp)
 	params.color = tm:getCharColor(tag)
 	
 	return params
+end
+
+function GameManager:createObject(name, quadPos, setPos, colliders, closeCells, quadSize, tileSize)
+    local quad = self.spriteset:getQuad(quadPos[1], quadPos[2])
+    local row, col = setPos[1], setPos[2]
+
+    local createdColls = {}
+
+    if colliders and colliders[1] then
+        if type(colliders[1]) ~= "number" then
+            for _, collider in ipairs(colliders) do
+                if #collider == 3 then
+                    table.insert(createdColls, self:createCircleCollider(collider[1], collider[2], collider[3], "Object", tileSize))
+                else
+                    table.insert(createdColls, self:createRectangleCollider(collider[1], collider[2], collider[3], collider[4], "Object", tileSize))
+                end
+            end
+        else
+            if #colliders == 3 then
+                table.insert(createdColls, self:createCircleCollider(colliders[1], colliders[2], colliders[3], "Object", tileSize))
+            else
+                table.insert(createdColls, self:createRectangleCollider(colliders[1], colliders[2], colliders[3], colliders[4], "Object", tileSize))
+            end
+        end
+    end
+
+    local object = Object:new(name, self.spriteset.image, quad, row, col, createdColls, tileSize)
+    object.closeCells = closeCells or {}
+    table.insert(self.objects, object)
+
+    if self.pathMap and closeCells then
+        local function blockCell(r, c)
+            local pm = self.pathMap
+            local pr = r
+            local pc = c
+			
+            if not pm[pr] or not pm[pr][pc] then return end
+			
+            pm[pr][pc].up = false
+            pm[pr][pc].down = false
+            pm[pr][pc].left = false
+            pm[pr][pc].right = false
+			
+            if pm[pr - 1] and pm[pr - 1][pc] then pm[pr - 1][pc].down = false end
+            if pm[pr + 1] and pm[pr + 1][pc] then pm[pr + 1][pc].up = false end
+            if pm[pr] and pm[pr][pc - 1] then pm[pr][pc - 1].right = false end
+            if pm[pr] and pm[pr][pc + 1] then pm[pr][pc + 1].left = false end
+        end
+
+        if type(closeCells[1]) == "table" then
+            for _, cell in ipairs(closeCells) do
+                blockCell(cell[1], cell[2])
+            end
+        else
+            blockCell(closeCells[1], closeCells[2])
+        end
+
+        if self.enemies then
+            for _, enemy in ipairs(self.enemies) do
+                enemy.map = self.pathMap
+            end
+        end
+    end
+
+    return object
+end
+
+function GameManager:createRectangleCollider(row, col, w, h, collision_class, tileSize)
+    local ts = tileSize or 16
+    local w = w or 1
+    local h = h or 1
+    local cx = (col - 0.5 - w / 2) * ts
+    local cy = (row - 0.5 - h / 2) * ts
+	
+	local collider = self.params.world:newRectangleCollider(cx, cy, w * ts, h * ts)
+	collider:setType("static")
+	collider:setCollisionClass(collision_class)
+	
+	return collider
+end
+
+function GameManager:createCircleCollider(row, col, radius, collision_class, tileSize)
+    local ts = tileSize or 16
+    local r = (radius or 0) * ts
+    local cx = (col - 0.5) * ts
+    local cy = (row - 0.5) * ts
+	
+	local collider = self.params.world:newCircleCollider(cx, cy, r)
+	collider:setType("static")
+    collider:setCollisionClass(collision_class)
+	
+	return collider
+end
+
+function GameManager:drawObjects(camera)
+	camera:attach()
+	
+	for _, object in ipairs(self.objects) do
+		object:draw()
+	end
+	
+	camera:detach()
 end
 
 return GameManager

@@ -95,11 +95,12 @@ function level:script()
 		{"stay", 3, "unarmed"},
 	}):setNewWeapon("shotgun"):setRadius(175))
 	
-	self:createEnemy(1, 26.5, 19, {
+	self.buttonEnemy = self:createEnemy(1, 26.5, 19, {
 		{"walk", 26.5, 19},
 		{"turn", 90},
-		{"stay", -1},
-	})
+		{"stay", -1, "unarmed"},
+	}):setFrozen(true)
+	self.buttonEnemy.rotation = math.pi / 2
 	
 	self:closeDoors(1, 6, true)
 	
@@ -120,8 +121,7 @@ function level:update(dt)
 	if self.doorEnemies1 and self.doorEnemies2 and self.doorEnemies3 and self.doors and #self.doors ~= 0 then
 		local c1 = self:countAliveEnemies(self.doorEnemies1, true)
 		local c2 = self:countAliveEnemies(self.doorEnemies2, true)
-		local c3 = self:countAliveEnemies(self.doorEnemies1) + self:countAliveEnemies(self.doorEnemies2) + self:countAliveEnemies(self.doorEnemies3)
-
+		
 		if c1 == 0 and self.doors[1].forced and self.doors[2].forced then
 			self:unforceDoor(1)
 			self:unforceDoor(2)
@@ -131,10 +131,25 @@ function level:update(dt)
 			self:unforceDoor(3)
 			self:unforceDoor(4)
 		end
-		
-		if c3 == 0 and self.doors[5].forced and self.doors[6].forced then
-			self:unforceDoor(5)
-			self:unforceDoor(6)
+	end
+	
+	if #self.enemies == 1 and not self:hasBullets("Enemy") then
+		if self:getProgress() == 1 then
+			self:goProgress()
+			
+			if options.game.skipSeen == 2 then
+				self:setGlobalTimer(function(wait) self:loadShortScene1(wait) end)
+			else
+				self:setGlobalTimer(function(wait) self:loadScene1(wait) end)
+			end
+		elseif self:getProgress() == 4 then
+			self:goProgress()
+			
+			if options.game.skipSeen ~= 0 then
+				self:setGlobalTimer(function(wait) self:loadShortScene1(wait) end)
+			else
+				self:setGlobalTimer(function(wait) self:loadScene1(wait) end)
+			end
 		end
 	end
 
@@ -150,6 +165,16 @@ function level:mousepressed(x, y, button)
 end
 
 function level:keypressed(key)
+	if key == options.controls.skip 
+			and (self:getProgress() == 3 
+			or self:getProgress() == 6 and options.game.skipSeen == 0) then
+			
+		self:goProgress()
+		self:goProgress()
+		
+		self:setGlobalTimer(function(wait) self:skipScene1(wait) end)
+    end
+	
 	self:defaultKeypressed(key)
 end
 
@@ -162,12 +187,130 @@ function level:keyreleased(key)
 end
 
 function level:leave()
+	self:setProgress(math.min(self:getProgress(), 4))
+	
 	self:defaultLeave()
+end
+
+function level:loadScene1(wait)
+	wait(1)
+	
+	self:goProgress()
+	
+	self:fadeCamera("in", 0.2, wait, true)
+	wait(0.1)
+	
+	self:removeBullets()
+	self:setState("scene")
+	self:attachLines(0)
+	
+	self.player:stopMoving()
+	self.player:setPosition(26.5, 10)
+	self.player.rotation = math.pi / 2
+	
+	self.buttonEnemy:setFrozen(false)
+	
+	self:unforceDoor(5)
+	self:unforceDoor(6)
+	
+	self:lockCamera(26, 18.5)
+	
+	if not self.player.weapon then
+		self:getDroppedWeapon():pick(self.player, true)
+	end
+	if self.player.weapon.ammo == 0 then
+		self.player.weapon.ammo = 1
+	end
+	
+	wait(0.1)
+	self:fadeCamera("out", 0.2, wait, true)
+	
+	self.player:manualMove(26.5, 16, 40, 0.075, wait)
+	
+	wait(0.5)
+	
+	self.buttonEnemy.rotation = math.pi * 3 / 2
+	
+	wait(0.5)
+	
+	self.buttonEnemy:setNewWeapon("pistol")
+	self:playSound("weapons/pick")
+	
+	wait(0.5)
+	
+	self.player:shoot(self.params.camera, self.params.world)
+	
+	wait(1)
+	
+	self.player:setBodyType("unarmed")
+	
+	wait(0.25)
+	
+	self.player:manualMove(26.5, 19, 40, 0.075, wait)
+	
+	wait(0.5)
+	
+	self.player:setBodyType("bike")
+	
+	wait(1)
+	
+	self.buttonPanel.quad = self.spriteset:getQuad(1, 2)
+	self:playSound("entities/button_panel")
+	
+	wait(0.5)
+	
+	self.player:setBodyType("unarmed")
+	
+	wait(1)
+	
+	self:goProgress()
+	
+	self.player.isAiming = false
+	self:setState("level")
+	self:detachLines(0.5)
+end
+
+function level:loadShortScene1(wait)
+	self:goProgress()
+	
+	self:unforceDoor(5)
+	self:unforceDoor(6)
+	
+	self.buttonEnemy:setNewWeapon("pistol"):setFrozen(false).onKill = function()
+		self.buttonPanel.quad = self.spriteset:getQuad(1, 2)
+	end
+	
+	self:goProgress()
+end
+
+function level:skipScene1(wait)
+	self:skipSceneStart(wait)
+	
+	self:setState("level")
+	self:detachLines(0)
+	
+	self.player:setPosition(26.5, 19)
+	
+	self:closeDoor(5, true)
+	self:closeDoor(6, true)
+	self:unforceDoor(5)
+	self:unforceDoor(6)
+	
+	if self.buttonEnemy:isAlive() then
+		self.buttonEnemy:setFrozen(false):setNewWeapon("pistol"):kill(math.pi / 2)
+	end
+	
+	self.buttonPanel.quad = self.spriteset:getQuad(1, 2)
+	
+	self:lockCamera(self.player.x, self.player.y, 0, true)
+	
+	self:skipSceneEnd(wait)
 end
 
 function level:createLayout()
 	self:setMusic("levels/level_03_01_01")
     self:setTileSet("assets/gfx/imgs/levels/level_03_01_tileset.png")
+    self:setSpriteSet("assets/gfx/imgs/levels/level_03_01_spriteset.png", 64, 64)
 
     NAN = {0, 0}
 
@@ -427,6 +570,8 @@ function level:createLayout()
 	self:createGlass(G12, G06, 23, 1)
 	
 	self:setInvisibleWalls(-3, -3, 34, 26)
+	
+	self.buttonPanel = self:createObject("buttonPanel", {1, 1}, {26.5, 20}, {26.5, 20, 1, 1}, {{26, 20}, {27, 20}})
 end
 
 return level

@@ -221,8 +221,16 @@ function Player:checkWeapon(dt, state, world, camera)
 			else
 				self:setBodyType("unarmed")
 			end
+		elseif state == "scene" and self._lastState == "level" then
+			if self.weapon then
+				self:setBodyType(self.weapon.name)
+			else
+				self:setBodyType("unarmed")
+			end
 		end
 	end
+	
+	self._lastState = state
 end
 
 function Player:setWeapon(weapon)

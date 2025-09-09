@@ -91,6 +91,7 @@ function love.load()
 	slm.init(world)
 	
 	world:addCollisionClass("Exit")
+	world:addCollisionClass("Object")
 	world:addCollisionClass("Bullet")
 	world:addCollisionClass("Bullet_Player")
 	world:addCollisionClass("Bullet_Enemy")

@@ -169,6 +169,10 @@ function level:keypressed(key)
 	self:defaultKeypressed(key)
 end
 
+function level:keyreleased(key)
+	self:defaultKeyreleased(key)
+end
+
 function level:leave()
 	self:setProgress(math.min(self:getProgress(), 4))
 
