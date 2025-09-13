@@ -66,10 +66,6 @@ function BulletManager:update(camera, dt)
 
                 if world and type(world[worldFuncName]) == "function" then
                     world:rayCast(ox, oy, tx, ty, function(fixture, x, y, xn, yn, fraction)
-                        if fixture.isSensor and fixture:isSensor() then
-                            return -1
-                        end
-
                         local other = fixture:getUserData()
                         if not other or other == collider or (other.isDestroyed and other:isDestroyed()) then
                             return -1
@@ -77,7 +73,7 @@ function BulletManager:update(camera, dt)
 
                         local cls = other.collision_class
                         local relevant = false
-                        if cls == "Enemy" and (collider.collision_class == "Bullet_Player" or collider.collision_class == "Bullet") then relevant = true end
+                        if cls == "EnemyShoulder" and (collider.collision_class == "Bullet_Player" or collider.collision_class == "Bullet") then relevant = true end
                         if cls == "Player" and (collider.collision_class == "Bullet_Enemy" or collider.collision_class == "Bullet") then relevant = true end
                         if cls == "Glass" or cls == "Door" or cls == "Wall" then relevant = true end
 
@@ -100,7 +96,7 @@ function BulletManager:update(camera, dt)
                     local cls = bestCls
                     local other = bestOther
 
-                    if cls == "Enemy" then
+                    if cls == "EnemyShoulder" then
                         if other.owner and not other.owner.frozen then
                             other.owner:kill(math.atan2(vy, vx))
                         end

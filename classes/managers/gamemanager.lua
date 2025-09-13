@@ -106,8 +106,7 @@ function GameManager:defaultEnter(old_state, params)
 		self:script()
 		
 		if self.state == "level" and not self.startName then
-			self:setWeaponToPlayer()
-			self:setPerkToPlayer()
+			self:setEquipToPlayer()
 		end
 		
 		if not self.offStartMusic then
@@ -371,7 +370,7 @@ function GameManager:defaultDraw()
 				self.player:drawHud(self)
 			end
 			
-			if self.boss and self.boss.bossName then
+			if self.boss and self.boss.bossName and self.state == "level" then
 				self.boss:drawBoss(self.params.fonts.pixel20)
 			end
 				
@@ -490,10 +489,16 @@ function GameManager:defaultKeypressed(key)
 	end
 
 	if not self.isStartFading then
-		if key == "escape" and not self.leaving and self.identity ~= "main_menu" 
+		if not self.leaving and self.identity ~= "main_menu" 
 				and self.state == "level" and (not self.startAlpha or self.startAlpha == 1) then
 				
-			return Gamestate.push(self.params.gamestates.pause_menu, self.params)
+			if key == "escape" then
+				return Gamestate.push(self.params.gamestates.pause_menu, self.params)
+			elseif key == "q" and settings.DEBUG == 1 and not self.startAlpha then
+				for _, enemy in ipairs(self.enemies) do
+					enemy:kill(0)
+				end
+			end
 		end
 		
 		if self.state == "level" and not self.startName then
@@ -550,9 +555,7 @@ function GameManager:defaultLeave()
 	end
 	
 	for _, enemy in ipairs(self.enemies) do
-		if enemy.collider and enemy:isAlive() then
-			enemy.collider:destroy()
-		end
+		enemy:destroy()
 	end
 	
 	for _, door in ipairs(self.doors) do
@@ -1023,7 +1026,7 @@ function GameManager:setWeaponToPlayer()
 end
 
 function GameManager:setLastWeaponToPlayer()
-	if self.params.lastWeapon then
+	if self.player and self.params.lastWeapon then
 		if self.params.lastWeapon.ammo == 0 then
 			self.params.lastWeapon.ammo = 1
 		end
@@ -1039,6 +1042,11 @@ function GameManager:setPerkToPlayer()
 		self.selectedStartPerk = self.params.lastPerk
 		pm.cooldown = 0
 	end
+end
+
+function GameManager:setEquipToPlayer()
+	self:setWeaponToPlayer()
+	self:setPerkToPlayer()
 end
 
 function GameManager:createEnemy(image, r, c, behavior)
@@ -1620,6 +1628,10 @@ function GameManager:skipSceneStart(wait)
 	wait(0.1)
 	
 	self.player.manualTarget = nil
+	
+	for _, enemy in ipairs(self.enemies) do
+		enemy.manualTarget = nil
+	end
 	
 	am:stopAllSounds()
 	self:clearText()
@@ -2774,6 +2786,16 @@ function GameManager:drawObjects(camera)
 	end
 	
 	camera:detach()
+end
+
+function GameManager:createCorpse(name, r, c, angle, inplace, speed, inCoords)
+	local width = self.tileset and self.tileset.tileWidth or self.spriteset and self.spriteset.tileWidth or 16
+	local height = self.tileset and self.tileset.tileHeight or self.spriteset and self.spriteset.tileHeight or 16
+	
+	local x = inCoords and r or c * width
+	local y = inCoords and c or r * height
+	
+	return cm:create(self.params.world, name, x, y, math.rad(angle) - math.pi / 2, inplace, speed)
 end
 
 return GameManager

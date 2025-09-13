@@ -28,8 +28,8 @@ local defaultSettings = {
                                  -- 0 = never skip scenes
                                  -- 1 = skip scenes after first view
                                  -- 2 = always skip scenes
-		aimOnSwitch = 0,         -- Aim on switching stages if has weapon
-		aimOnPick   = 0,         -- Aim on picking weapon
+		aimOnSwitch = 1,         -- Aim on switching stages if has weapon
+		aimOnPick   = 1,         -- Aim on picking weapon
     }
 }
 

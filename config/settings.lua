@@ -1,6 +1,6 @@
 return {
 	NAME = "Once More",                       -- game name
-	VERSION = "0.0.2.16",                     -- game version
+	VERSION = "0.0.2.17",                     -- game version
 	
 	DEBUG = 0,                                -- 0 - standard game
 	                                          -- 1 - features for debug can be turned on
@@ -60,6 +60,7 @@ return {
 	ENEMY_TRIGGER_TIME = 3,
 	ENEMY_HEAR_CHANCE = -1,
 	ENEMY_REACTION_TIME = 0.5,
+	ENEMY_SHOULDER_COLLIDER = {16, 8},
 	
 	CORPSE_VELOCITY = 100,
 	

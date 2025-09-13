@@ -78,6 +78,7 @@
 		"hint_throw":          "<b1> - кинуть",
 		"hint_shoot":          "<b1> - стрелять",
 		"hint_aim":            "<aim> - прицелиться",
+		"hint_perk":           "<perk> - использовать навык",
 		
 		"boss_derrick":        "Деррик Майлз",
 		
@@ -281,12 +282,28 @@
       { "text": "...", "char": "alex" },
       { "text": "Открывай доступ.", "char": "alex" },
       { "text": "Да-да! Сейчас все сделаю! Видишь, я подчиняюсь!!!", "char": "bandit" },
-      { "text": "Только не убивай меня, умоляю!!!", "char": "bandit" },
+      { "text": "Только не убивай меня, умоляю!!!", "char": "bandit" }
 	],
     "level_03_04_02": [
       { "text": "Готово! Пожалуйста...", "char": "bandit" },
       { "text": "Если не будешь мешать, останешься жив.", "char": "alex" }
 	],
+	"level_03_06_01": [
+	  { "text": "Прием! Почему двери открыты? Немедленно закрыть! ", "char": "bandit" },
+      { "text": "Кто-нибудь меня слышит?!", "char": "bandit" },
+	  { "text": "Перестань уже, идиот! Лучше приготовьтесь стрелять!", "char": "derrick" }
+	],
+	"level_03_06_02": [
+	  { "text": "Вы еще не поняли, что мы уже трупы...", "char": "derrick" },
+	  { "text": "Но это не помешает дать нам последний отпор!", "char": "derrick" }
+	],
+	"level_03_06_03": [
+	  { "text": "Должен признать, положить здесь всех в одиночку даже я бы не смог...", "char": "derrick" },
+	  { "text": "Если не будешь сопротивляться, мы могли бы просто поговорить.", "char": "alex" }
+	],
+	"level_03_06_04": [
+	  { "text": "Если...", "char": "derrick" }
+	]
   },
   "english": {
     "meta": {
@@ -367,6 +384,7 @@
 		"hint_throw":          "<b1> - throw",
 		"hint_shoot":          "<b1> - shoot",
 		"hint_aim":            "<aim> - take aim",
+		"hint_perk":           "<perk> - use perk",
 		
 		"boss_derrick":        "Derrick Miles",
 		
@@ -522,6 +540,33 @@
 	  { "text": "I don’t know how you’re so well-informed, but...", "char": "mike" },
 	  { "text": "<derrick>47, Blackwater Avenue, Old Harbor</derrick>.\nHuge mansion, you can’t miss it.", "char": "mike" },
 	  { "text": "But don’t expect a warm welcome. Especially\nafter what you’ve pulled here.", "char": "mike" }
-	]
+	],
+    "level_03_04_01": [
+      { "text": "No, please!!! Don't shoot!!!", "char": "bandit" },
+      { "text": "...", "char": "alex" },
+      { "text": "Grant access.", "char": "alex" },
+      { "text": "Y-yes! I'll do it right now! See, I'm cooperating!!!", "char": "bandit" },
+      { "text": "Please, just don't kill me!!!", "char": "bandit" }
+    ],
+    "level_03_04_02": [
+      { "text": "Done! Please...", "char": "bandit" },
+      { "text": "If you don't interfere, you'll stay alive.", "char": "alex" }
+    ]
+	"level_03_06_01": [
+      { "text": "Command! Why are the doors open? Close them immediately!", "char": "bandit" },
+      { "text": "Can anyone hear me?!", "char": "bandit" },
+      { "text": "Enough, you idiot! Get ready to shoot!", "char": "derrick" }
+    ],
+    "level_03_06_02": [
+      { "text": "You still don't understand that we're already dead...", "char": "derrick" },
+      { "text": "But that won't stop us from putting up one last fight!", "char": "derrick" }
+    ],
+    "level_03_06_03": [
+      { "text": "I have to admit, I couldn't have taken them all down here by myself...", "char": "derrick" },
+      { "text": "If you don't resist, we could just talk.", "char": "alex" }
+    ],
+    "level_03_06_04": [
+      { "text": "If...", "char": "derrick" }
+    ]
   }
 }

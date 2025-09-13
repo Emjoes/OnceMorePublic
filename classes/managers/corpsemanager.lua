@@ -11,7 +11,7 @@ local CorpseManager = {
 	scale = 0.75,
 }
 
-function CorpseManager:create(world, name, x, y, angle, inplace)
+function CorpseManager:create(world, name, x, y, angle, inplace, speed)
     if not self.corpseImages[name] then
         local path = "assets/gfx/imgs/entities/" .. name .. "_bodies.png"
         self.corpseImages[name] = love.graphics.newImage(path)
@@ -62,8 +62,8 @@ function CorpseManager:create(world, name, x, y, angle, inplace)
 	
 	if not inplace then
 		corpse.body:setLinearVelocity(
-			settings.CORPSE_VELOCITY * math.cos(angle),
-			settings.CORPSE_VELOCITY * math.sin(angle)
+			(speed or settings.CORPSE_VELOCITY) * math.cos(angle),
+			(speed or settings.CORPSE_VELOCITY) * math.sin(angle)
 		)
 	end
     corpse.body:setAngle(angle + math.pi / 2)
@@ -81,6 +81,8 @@ function CorpseManager:create(world, name, x, y, angle, inplace)
     end)
 
     table.insert(self.corpses, corpse)
+	
+	return corpse
 end
 
 function CorpseManager:draw(camera)

@@ -319,15 +319,23 @@ function level:skipScene1(wait)
 	self:setState("level")
 	self:detachLines(0)
 	
-	self.player:setPosition(23.5, 18.5)
-	
 	self:openDoor(5, true)
 	self:openDoor(6, true)
 	self:unforceDoor(5)
 	self:unforceDoor(6)
 	
-	self.buttonEnemy:setNewWeapon("pistol"):setFrozen(false):setKilling(false):setChecking(false).exclude = true
+	if self.params.gamestates.level_03_02.partCleared then
+		self.player:setPosition(23.5, 18.5)
 	
+		self.buttonEnemy:setNewWeapon("pistol"):setFrozen(false):setKilling(false):setChecking(false).exclude = true
+	else
+		self.player:setPosition(26.5, 19)
+		
+		if self.buttonEnemy:isAlive() then
+			self.buttonEnemy:setNewWeapon("pistol"):setFrozen(false):kill(math.rad(80))
+		end
+	end
+		
 	self.buttonPanel.quad = self.spriteset:getQuad(1, 2)
 	
 	self:lockCamera(self.player.x, self.player.y, 0, true)

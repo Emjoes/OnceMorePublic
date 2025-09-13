@@ -1,6 +1,7 @@
 local Timer = require "libraries.hump.timer"
 
 local GameManager = require "classes.managers.gamemanager"
+local cm = require "classes.managers.corpsemanager"
 local wm = require "classes.managers.weaponmanager"
 local slm = require "classes.managers.sniperlinesmanager"
 
@@ -23,44 +24,66 @@ function level:script()
 	
 	self:loadRememberLayout()
 	
-	self:createPlayer(11.5, 30.5)
+	if self:isStartScene() then
+		self:createPlayer(14.5, 30.5)
+		self:setEquipToPlayer()
+		self:setState("scene")
+		self:lockCamera(7, 30)
+	else
+		self:createPlayer(11, 30.5)
+		self:setState("level")
+	end
 	
-	self:createEnemy(1, 6, 28.5, {
-		{"walk", 6, 28.5},
+	self:createEnemy(1, 6.5, 27.5, {
+		{"walk", 6.5, 27.5},
 		{"turn", 180},
 		{"stay", -1},
-	}):setNewWeapon("rifle"):setAlwaysTriggered().weapon.cooldown = 1
+	}):setNewWeapon("rifle"):setAlwaysTriggered():setRotation(180).weapon.cooldown = 1.25
 	
-	self:createEnemy(1, 8, 28.5, {
-		{"walk", 8, 28.5},
+	self:createEnemy(1, 6.5, 33.5, {
+		{"walk", 6.5, 33.5},
 		{"turn", 180},
 		{"stay", -1},
-	}):setNewWeapon("rifle"):setAlwaysTriggered().weapon.cooldown = 1
+	}):setNewWeapon("rifle"):setAlwaysTriggered():setRotation(180).weapon.cooldown = 1.25
 	
-	self:createEnemy(1, 6, 32.5, {
-		{"walk", 6, 32.5},
+	self.doorEnemy1 = self:createEnemy(1, 11.5, 28.5, {
+		{"walk", 11.5, 28.5},
+		{"turn", 0},
+		{"stay", -1},
+	}):setNewWeapon("rifle"):setAlwaysTriggered()
+	self.doorEnemy1.weapon.cooldown = 1.25
+	
+	self.doorEnemy2 = self:createEnemy(1, 11.5, 32.5, {
+		{"walk", 11.5, 32.5},
+		{"turn", 0},
+		{"stay", -1},
+	}):setNewWeapon("rifle"):setAlwaysTriggered()
+	self.doorEnemy2.weapon.cooldown = 1.25
+	
+	self.boss = self:createEnemy(4, 6, 30.5, {
+		{"walk", 6, 30.5},
 		{"turn", 180},
 		{"stay", -1},
-	}):setNewWeapon("rifle"):setAlwaysTriggered().weapon.cooldown = 1
+	}):setNewWeapon("minigun"):setAlwaysTriggered():setRotation(180):setRadius(500):setBoss(self:getBoss("derrick", 30))
+	self.boss.weapon.cooldown = 1.25
 	
-	self:createEnemy(1, 8, 32.5, {
-		{"walk", 8, 32.5},
-		{"turn", 180},
-		{"stay", -1},
-	}):setNewWeapon("rifle"):setAlwaysTriggered().weapon.cooldown = 1
-	
-	self.boss = self:createEnemy(4, 7, 30.5, {
-		{"walk", 7, 30.5},
-		{"turn", 180},
-		{"stay", -1},
-	}):setNewWeapon("minigun"):setRadius(500):setAlwaysTriggered():setBoss(self:getBoss("derrick", 40))
-		
-	wm:createWeapon("rifle"):drop(11.5, 31.5)
-
 	self:closeDoors(3, 4, true)
 	
 	self:setExitArrow(30, 30.5)
 	self:setExitCollider(28.5, 28, 2, 2)
+	
+	if self:isStartScene() then
+		self:setGlobalTimer(function(wait) self:loadScene1(wait) end)
+	else
+		self.doorEnemy1:remove()
+		self.doorEnemy2:remove()
+		
+		wm:createWeapon("rifle"):drop(10.5, 29.5)
+		wm:createWeapon("rifle"):setAmmo(17):drop(10, 32)
+		
+		self:createCorpse("enemies/enemy_01", 465, 144, 350, true, nil, true)
+		self:createCorpse("enemies/enemy_01", 502, 138, 20, true, nil, true)
+	end
 end
 
 function level:enter(old_state, params)
@@ -69,7 +92,7 @@ end
 
 function level:update(dt)
 	if self.boss then
-		if self.boss:isAlive() and self.boss.hp <= 20 and not slm.hasLines() then
+		if self.boss:isAlive() and self.boss.hp <= 15 and not slm.hasLines() then
 			self:addSniperLine("h", 20, 29, -25, 1, 4)
 			self:addSniperLine("h", 32, 41, -25, 1, 4)
 		elseif self.boss:isKilled() and self.doors and #self.doors ~= 0 and self.doors[3].forced and self.doors[4].forced then
@@ -91,6 +114,14 @@ function level:mousepressed(x, y, button)
 end
 
 function level:keypressed(key)
+	if not self.isStartFading and self.state == "scene" 
+			and key == options.controls.skip and self:isStartScene() then
+		
+		self:goProgress()
+	
+		self:setGlobalTimer(function(wait) self:skipScene1(wait) end)
+	end
+	
 	self:defaultKeypressed(key)
 end
 
@@ -103,7 +134,186 @@ function level:keyreleased(key)
 end
 
 function level:leave()
+	self:setProgress(math.min(self:getProgress(), 2))
+	
 	self:defaultLeave()
+end
+
+function level:loadScene1(wait)
+	self:attachLines(0)
+	
+	self:openDoors(3, 4, true)
+	
+	self.enemies[1]:setPosition(4, 28):setRotation(45):setBodyType("unarmed")
+	self.enemies[2]:setPosition(4, 33):setRotation(315):setBodyType("unarmed")
+	self.boss:setPosition(4.5, 30.5):setRotation(0):setBodyType("unarmed")
+	
+	self:lockCamera(6.75, 30)
+	
+	wait(2)
+	
+	self:lockCamera(4, 30, 1.5, nil, wait)
+	
+	wait(0.5)
+	
+	self.enemies[1]:setRotation(160)
+	
+	wait(0.5)
+	
+	self:createText("level_03_06_01", wait)
+	
+	wait(0.5)
+	
+	self.enemies[1]:setRotation(45)
+	
+	wait(0.5)
+	
+	self:createText("level_03_06_02", wait)
+	
+	wait(1)
+	
+	self:playSound("entities/autodoor_open")
+	
+	wait(0.5)
+	
+	self.doorEnemy1:remove()
+	self.doorEnemy2:remove()
+	
+	self.weapon1 = wm:createWeapon("rifle"):drop(10.5, 29.5)
+	self.weapon2 = wm:createWeapon("rifle"):setAmmo(17):drop(10, 32)
+	
+	self:playSound("weapons/rifle", 5, 0.09, wait)
+	self.corpse1 = self:createCorpse("enemies/enemy_01", 11.5, 29.5, 350, nil, 200)
+	wait(0.25)
+	self:playSound("weapons/rifle", 3, 0.09, wait)
+	wait(0.4)
+	self:playSound("weapons/rifle", 8, 0.09, wait)
+	self.corpse2 = self:createCorpse("enemies/enemy_01", 11, 30.5, 20, nil, 200)
+	
+	wait(0.5)
+	
+	self.enemies[1]:manualMove(6.5, 27.5, "run")
+	wait(0.25)
+	self.enemies[2]:manualMove(6.5, 33.5, "run")
+	wait(function() return self.enemies[1].manualTarget == nil end)
+	self.enemies[1]:setBodyType("weapon"):setRotation(150)
+	self:playSound("weapons/pick")
+	wait(function() return self.enemies[2].manualTarget == nil end)
+	self.enemies[2]:setBodyType("weapon"):setRotation(210)
+	self:playSound("weapons/pick")
+	
+	wait(0.5)
+	
+	self:lockCamera(self.player.x, self.player.y, 1, true, wait)
+	self:setCameraFollowPlayer(true)
+	
+	self.player:manualMove(10.5, 30.5, 30, 0.075, wait)
+	self:setCameraFollowPlayer(false)
+	self:closeDoors(3, 4)
+	
+	wait(0.5)
+	
+	self:lockCamera(7.5, 30, 1, nil, wait)
+	
+	wait(0.5)
+	
+	self:createText("level_03_06_03", wait)
+	
+	wait(0.5)
+	
+	self.boss:setRotation(90)
+	
+	wait(0.5)
+	
+	self.boss:setRotation(180)
+	
+	wait(0.5)
+	
+	self.boss:manualMove(6, 30.5, 20, 0.125, wait)
+	
+	wait(0.75)
+	
+	self.boss:setBodyType("weapon")
+	self:playSound("weapons/pick")
+	self:shakeCamera()
+	
+	wait(0.25)
+	
+	self.player:setFixedRotation(true)
+	self.player:manualMove(11, 30.5, 50, 0.075, wait)
+	self.player:setFixedRotation(false)
+	
+	wait(1)
+	
+	self:createText("level_03_06_04", wait)
+	
+	wait(0.25)
+	
+	self:lockCamera(self.player.x, self.player.y, 0.5, true, wait)
+	
+	wait(0.25)
+	
+	self.player.isAiming = false
+	self:setState("level")
+	self:detachLines(0.5)
+	
+	for _, enemy in ipairs(self.enemies) do
+		if enemy:isAlive() and enemy.weapon then
+			enemy.weapon.cooldown = 1.25
+		end
+	end
+	
+	self:goProgress()
+end
+
+function level:skipScene1(wait)
+	self:skipSceneStart(wait)
+	
+	self:setState("level")
+	self:lockCamera(self.player.x, self.player.y, 0, true)
+	
+	self.player:setPosition(11, 30.5)
+	
+	if self.doorEnemy1 and self.doorEnemy1:isAlive() then
+		self.doorEnemy1:remove()
+	end
+	if self.doorEnemy2 and self.doorEnemy2:isAlive() then
+		self.doorEnemy2:remove()
+	end
+	
+	self.enemies[1]:setPosition(6.5, 27.5)
+	self.enemies[2]:setPosition(6.5, 33.5)
+	self.boss:setPosition(6, 30.5)
+	
+	if not self.weapon1 or not self.weapon2 then
+		wm:createWeapon("rifle"):drop(10.5, 29.5)
+		wm:createWeapon("rifle"):setAmmo(17):drop(10, 32)
+	end
+	self.weapon1 = nil
+	self.weapon2 = nil
+	
+	if self.corpse1 and self.corpse2 then
+		table.remove(cm.corpses)
+		table.remove(cm.corpses)
+	elseif self.corpse1 then
+		table.remove(cm.corpses)
+	end
+	self.corpse1 = nil
+	self.corpse2 = nil
+	self:createCorpse("enemies/enemy_01", 465, 144, 350, true, nil, true)
+	self:createCorpse("enemies/enemy_01", 502, 138, 20, true, nil, true)
+	
+	for _, enemy in ipairs(self.enemies) do
+		if enemy:isAlive() and enemy.weapon then
+			enemy.weapon.cooldown = 1.25
+		end
+	end
+	
+	self:closeDoors(3, 4, true)
+	
+	self:detachLines(0)
+	
+	self:skipSceneEnd(wait)
 end
 
 function level:createLayout()

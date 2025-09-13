@@ -37,6 +37,11 @@ function Weapon:new(name, fireDelay, isAutomatic, ammo, offsetX, offsetY, owner,
     return self
 end
 
+function Weapon:setAmmo(ammo)
+	self.ammo = ammo
+	return self
+end
+
 function Weapon:update(dt, world, camera)
 	if self.cooldown > 0 then
 		self.cooldown = math.max(0, self.cooldown - dt)
@@ -262,7 +267,7 @@ function Weapon:shoot(camera, world, frendlyFire)
 	local startX = self.owner.x + offsetX
 	local startY = self.owner.y + offsetY
 
-	if options.video.shake == 1 and self.owner.name == "Player" then
+	if options.video.shake == 1 and (self.owner.name == "Player" or self.name == "minigun") then
 		if self.isAutomatic or self.fireDelay < 0.5 then
 			camera:shake(3, 0.15, options.video.fps)
 		else
@@ -316,7 +321,6 @@ function Weapon:shoot(camera, world, frendlyFire)
 		bm:shoot(world, startX, startY, self.owner.rotation, frendlyFire and "" or self.owner.name, self, self.shootAngle, self.shootBullets)
 	end
 
-	-- reset spin down timer when an actual shot was fired
 	if self.name == "minigun" then
 		self.spinDownTimer = 0
 	end

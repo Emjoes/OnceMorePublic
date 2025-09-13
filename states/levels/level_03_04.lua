@@ -297,7 +297,7 @@ function level:skipScene1(wait)
 	self:unforceDoor(6)
 	
 	if self.buttonEnemy:isAlive() then
-		self.buttonEnemy:setFrozen(false):setNewWeapon("pistol"):kill(math.pi / 2)
+		self.buttonEnemy:setNewWeapon("pistol"):setFrozen(false):kill(0)
 	end
 	
 	self.buttonPanel.quad = self.spriteset:getQuad(1, 2)

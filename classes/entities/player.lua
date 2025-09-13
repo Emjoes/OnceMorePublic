@@ -506,7 +506,9 @@ function Player:manualMoving(dt)
 		self.legsAnimation:update(dt)
 	end
 	
-	self.rotation = math.atan2(dy, dx) + math.pi / 2
+	if not self.fixedRotation then
+		self.rotation = math.atan2(dy, dx) + math.pi / 2
+	end
 end
 
 function Player:setPosition(r, c)
@@ -620,6 +622,12 @@ function Player:keypressed(key)
 	if key == options.controls.perk then
 		self:tryDash()
 	end
+end
+
+function Player:setFixedRotation(fixed)
+	self.fixedRotation = fixed
+
+	return self
 end
 
 return Player

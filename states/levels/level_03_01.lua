@@ -1,6 +1,7 @@
 local Timer = require "libraries.hump.timer"
 
 local GameManager = require "classes.managers.gamemanager"
+local sm = require "classes.managers.savemanager"
 local wm = require "classes.managers.weaponmanager"
 
 local settings = require "config.settings"
@@ -26,13 +27,13 @@ function level:script()
 		{"walk", 21, 29.5},
 		{"turn", 30},
 		{"stay", -1},
-	})
+	}).rotation = math.rad(30)
 	
 	self:createEnemy(1, 21, 31.5, {
 		{"walk", 21, 31.5},
 		{"turn", 330},
 		{"stay", -1},
-	})
+	}).rotation = math.rad(330)
 	
 	self:createEnemy(1, 13.5, 27.5, {
 		{"walk", 13.5, 27.5},
@@ -100,6 +101,20 @@ end
 
 function level:update(dt)
 	self:defaultUpdate(dt)
+	
+	if sm:get("level") == 3 then
+		if self.player and self.player:isKilled() then
+			if self:getHint() then
+				self:setHint()
+			end
+			return
+		end
+		
+		if not self.startName and not self:getHint() and self:getHintProgress() == 1 then
+			self:setHint("hint_perk")
+			self:goHintProgress()
+		end
+	end
 end
 
 function level:draw()
@@ -111,6 +126,13 @@ function level:mousepressed(x, y, button)
 end
 
 function level:keypressed(key)
+	if sm:get("level") == 3 then
+		if self:getHint() == "hint_perk" and self:getHintProgress() == 2 and key == options.controls.perk then
+			self:setHint()
+			self:goHintProgress()
+		end
+	end
+	
 	self:defaultKeypressed(key)
 end
 

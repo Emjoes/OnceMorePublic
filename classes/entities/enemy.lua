@@ -59,6 +59,15 @@ function Enemy:new(world, number, r, c, map, behavior, isNpc, cycle, rotation, t
     self.collider:setMass(0.5)
     self.collider:setGravityScale(0)
 	self.collider.owner = self
+	
+    self.shoulderCollider = world:newRectangleCollider(self.x, self.y, settings.ENEMY_SHOULDER_COLLIDER[1], settings.ENEMY_SHOULDER_COLLIDER[2])
+    self.shoulderCollider:setCollisionClass("EnemyShoulder")
+    self.shoulderCollider:setFixedRotation(false)
+    self.shoulderCollider:setType("dynamic")
+    self.shoulderCollider:setSensor(true)
+    self.shoulderCollider:setGravityScale(0)
+    self.shoulderCollider:setAngle(self.rotation)
+    self.shoulderCollider.owner = self
 
     self.behavior = behavior or {}
     self.cycle = cycle or true
@@ -401,6 +410,9 @@ function Enemy:update(player, params, state, start, dt)
     if self:isAlive() then
 		self.x, self.y = self.collider:getPosition()
 		
+		self.shoulderCollider:setPosition(self.x, self.y)
+		self.shoulderCollider:setAngle(self.rotation)
+		
 		if self.weapon and self.weapon.ammo == self.weapon.maxAmmo and self.shootOnceRadius then
 			local dist = (self.x - player.x) ^ 2 + (self.y - player.y) ^ 2
 			if dist <= self.shootOnceRadius * self.shootOnceRadius then
@@ -414,7 +426,7 @@ function Enemy:update(player, params, state, start, dt)
 			if self:isKilled() then return end
 		end
 		
-		self:checkWeapon(dt, params.world, params.camera)
+		self:checkWeapon(dt, state, params.world, params.camera)
 		
 		if self.manualTarget and (state == "scene" or not start) then
 			return self:goToManual()
@@ -908,16 +920,26 @@ function Enemy:limitBounds(cx, cy)
 end
 
 -- Check and update weapon
-function Enemy:checkWeapon(dt, world, camera)
+function Enemy:checkWeapon(dt, state, world, camera)
 	if self.weapon then
 		self.weapon:update(dt, world, camera)
 		
-		if not self.weapon:checkWall(world) then
-			self:setBodyType(self.weapon.name)
-		else
-			self:setBodyType("unarmed")
+		if state == "level" then
+			if not self.weapon:checkWall(world) then
+				self:setBodyType(self.weapon.name)
+			else
+				self:setBodyType("unarmed")
+			end
+		elseif state == "scene" and self._lastState == "level" then
+			if self.weapon then
+				self:setBodyType(self.weapon.name)
+			else
+				self:setBodyType("unarmed")
+			end
 		end
 	end
+	
+	self._lastState = state
 end
 
 -- Unset trigger position
@@ -1025,7 +1047,7 @@ function Enemy:kill(rotation)
 				rotation or (self.rotation + math.pi / 2)
 			)
 			
-			self.collider:destroy()
+			self:destroy()
 			
 			if self.weapon then
 				self.weapon:drop()
@@ -1143,6 +1165,8 @@ function Enemy:setPosition(r, c)
         self.collider:setLinearVelocity(0, 0)
         self.collider:setType("static")
 	end
+	
+	return self
 end
 
 -- Set enemy walk and run speed
@@ -1172,7 +1196,11 @@ end
 
 -- Set enemy body type
 function Enemy:setBodyType(body)
-	self.bodyPos = settings.BODY_POSES[body] or settings.BODY_POSES.pistol
+	if body == "weapon" and self.weapon then
+		self.bodyPos = settings.BODY_POSES[self.weapon.name]
+	else
+		self.bodyPos = settings.BODY_POSES[body] or settings.BODY_POSES.pistol
+	end
 	return self
 end
 
@@ -1257,6 +1285,13 @@ function Enemy:setAlwaysTriggered()
 	return self
 end
 
+-- Sets enemy rotation
+function Enemy:setRotation(rotation)
+	self.rotation = math.rad(rotation)
+	
+	return self
+end
+
 -- Sets enemy as a boss and shows hp bar
 function Enemy:setBoss(params)
     self.hp = params.hp
@@ -1324,6 +1359,14 @@ function Enemy:drawBoss(font)
 	love.graphics.setFont(prevFont)
 	
     love.graphics.pop()
+end
+
+-- Destroys enemy colliders
+function Enemy:destroy()
+	if self:isAlive() then
+		self.collider:destroy()
+		self.shoulderCollider:destroy()
+	end
 end
 
 return Enemy
