@@ -30,10 +30,10 @@ function level:script()
 	
 	self:loadRememberLayout()
 	
-	if self.prevIdentity == "level_03_01" or self.prevIdentity == "level_03_02" then
-		self:createPlayer(25.5, 41.5).rotation = math.pi * 3 / 2
-	elseif self.prevIdentity == "level_03_05" then
+	if self.prevIdentity == "level_03_05" then
 		self:createPlayer(4.5, 41.5).rotation = math.pi
+	else
+		self:createPlayer(25.5, 41.5).rotation = math.pi * 3 / 2
 	end
 	
 	if not self.params.gamestates.level_03_02.partCleared then
@@ -41,23 +41,7 @@ function level:script()
 	end
 	self:addBlackFog(1, 20, 11, 20)
 	
-	if self.prevIdentity == "level_03_01" or self.prevIdentity == "level_03_02" then
-		self:setNextState("level_03_05")
-			
-		self:createEnemy(1, 21.5, 50, {
-			{"walk", 21.5, 50},
-			{"turn", 0},
-			{"stay", -1},
-		}):setNewWeapon("pistol")
-		
-		self:closeDoors(1, 8)
-		
-		self:addSniperLine("h", 55, 45, -25, 1, 6)
-		self:addSniperLine("v", 2, 28, 85, -1, 10)
-
-		self:setExitArrow(4.25, 43.5)
-		self:setExitCollider(2, 41, 2, 2)
-	elseif self.prevIdentity == "level_03_05" then 
+	if self.prevIdentity == "level_03_05" then 
 		if self.params.gamestates.level_03_02.partCleared then
 			self:setNextState("level_03_06")
 		
@@ -74,6 +58,95 @@ function level:script()
 			self:setExitArrow(25.25, 21.25)
 			self:setExitCollider(23, 18, 2, 2)
 		end
+	else
+		self:setNextState("level_03_05")
+			
+		self:createEnemy(1, 22, 52, {
+			{"walk", 22, 52},
+			{"walk", 22, 48},
+			{"walk", 16, 48},
+			{"walk", 16, 52},
+		}):setNewWeapon("rifle")
+
+		self:createEnemy(1, 17.5, 45, {
+			{"walk", 17.5, 45},
+			{"turn", 90},
+			{"stay", -1},
+		}):setNewWeapon("shotgun")
+
+		self:createEnemy(1, 3.5, 57.5, {
+			{"walk", 3.5, 57.5},
+			{"walk", 26, 57.5},
+			{"walk", 26, 43.5},
+			{"walk", 16.5, 43.5},
+			{"stay", 0},
+			{"stay", 1},
+			{"walk", 26, 43.5},
+			{"walk", 26, 57.5},
+			{"walk", 3.5, 57.5},
+			{"stay", 0},
+			{"stay", 1},
+		}):setNewWeapon("shotgun")
+
+		self:createEnemy(1, 10, 49, {
+			{"walk", 10, 49},
+			{"turn", 180},
+			{"stay", -1},
+		}):setNewWeapon("rifle")
+
+		self:createEnemy(1, 10, 51, {
+			{"walk", 10, 51},
+			{"turn", 180},
+			{"stay", -1},
+		}):setNewWeapon("rifle")
+
+		self:createEnemy(1, 3, 46, {
+			{"walk", 3, 46},
+			{"walk", 13, 46},
+			{"walk", 13, 54},
+			{"walk", 3, 54},
+		}):setNewWeapon("shotgun")
+
+		self:createEnemy(1, 13, 46, {
+			{"walk", 13, 46},
+			{"walk", 13, 54},
+			{"walk", 3, 54},
+			{"walk", 3, 46},
+		}):setNewWeapon("shotgun")
+
+		self:createEnemy(1, 7, 42.5, {
+			{"walk", 7, 42.5},
+			{"walk", 12.5, 42.5},
+			{"stay", 0.5},
+			{"turn", 90},
+			{"stay", 5},
+			{"walk", 9.5, 42.5},
+			{"stay", 0.25},
+			{"turn", 180},
+			{"stay", 0.5},
+			{"walk", 7, 42.5},
+			{"stay", 2},
+		}):setNewWeapon("shotgun")
+
+		self:createEnemy(1, 27, 50, {
+			{"walk", 27, 50},
+			{"turn", 180},
+			{"stay", -1},
+		}):setNewWeapon("rifle")
+
+		self:createEnemy(1, 16, 55, {
+			{"walk", 16, 55},
+			{"turn", 150},
+			{"stay", -1},
+		}):setNewWeapon("rifle")
+		
+		self:closeDoors(1, 8)
+		
+		self:addSniperLine("h", 55, 45, -25, 1, 6)
+		self:addSniperLine("v", 2, 28, 85, -1, 10)
+
+		self:setExitArrow(4.25, 43.5)
+		self:setExitCollider(2, 41, 2, 2)
 	end
 end
 
@@ -309,6 +382,10 @@ function level:createLayout()
     D10 = {2, 12}
     D11 = {3, 8}
     D12 = {3, 9}
+    D13 = {1, 16}
+    D14 = {2, 13}
+    D15 = {2, 14}
+    D16 = {2, 16}
 
     local doorMap = {
         {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
@@ -681,6 +758,10 @@ function level:createLayoutCleared()
     D10 = {2, 12}
     D11 = {3, 8}
     D12 = {3, 9}
+    D13 = {1, 16}
+    D14 = {2, 13}
+    D15 = {2, 14}
+    D16 = {2, 16}
 
     local doorMap = {
         {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},

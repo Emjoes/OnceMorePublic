@@ -29,12 +29,20 @@ function Weapon:new(name, fireDelay, isAutomatic, ammo, offsetX, offsetY, owner,
     self.spinningUp = false
     self.spinTimer = 0
     self.lastRequestTime = 0
-    self.lastFriendly = false
     self.spinUpTime = settings.MINIGUN_SPINUP
     self.spinDownTimer = 0
     self.requestThreshold = settings.MINIGUN_THRESHOLD
+	self.requestTimer = 1e6
+	self.requested = false
+	self.lastFriendly = nil
 
     return self
+end
+
+function Weapon:requestFire(friendly)
+    self.requested = true
+    self.requestTimer = 0
+    self.lastFriendly = friendly
 end
 
 function Weapon:setAmmo(ammo)
@@ -91,8 +99,14 @@ function Weapon:update(dt, world, camera)
 	end
 	
 	if self.name == "minigun" then
-		local now = love.timer.getTime()
-		local requested = (self.lastRequestTime and (now - self.lastRequestTime) <= self.requestThreshold)
+		if self.requested then
+			self.requestTimer = self.requestTimer + dt
+			if self.requestTimer > self.requestThreshold then
+				self.requested = false
+			end
+		end
+
+		local requestedNow = self.requested
 
 		if self.spinningUp then
 			self.spinTimer = self.spinTimer + dt
@@ -100,14 +114,14 @@ function Weapon:update(dt, world, camera)
 				self.isSpinning = true
 				self.spinningUp = false
 				self.spinTimer = 0
-				if requested and self:canShoot(world) then
+				if requestedNow and self:canShoot(world) then
 					self:shoot(camera, world, self.lastFriendly)
 					self.spinDownTimer = 0
 				end
 			end
 		end
 
-		if requested then
+		if requestedNow then
 			self.spinDownTimer = 0
 		else
 			self.isSpinning = false
@@ -225,26 +239,27 @@ function Weapon:checkWall(world, rotation)
 end
 
 function Weapon:tryShoot(camera, world, frendlyFire)
-	if not self:canShoot(world) then return end
+    if not self:canShoot(world) then return end
 
-	self.lastRequestTime = love.timer.getTime()
-	self.lastFriendly = frendlyFire
+    self.lastFriendly = frendlyFire
 
-	if self.name == "minigun" then
-		if self.isSpinning then
-			self:shoot(camera, world, frendlyFire)
-			self.spinDownTimer = 0
-		else
-			if not self.spinningUp then
-				self.spinningUp = true
-				self.spinTimer = 0
-				am:play("assets/sfx/sounds/weapons/minigun_start.wav")
-			end
-		end
-		return
-	end
-	
-	self:shoot(camera, world, frendlyFire)
+    if self.name == "minigun" then
+        self:requestFire(frendlyFire)
+
+        if self.isSpinning then
+            self:shoot(camera, world, frendlyFire)
+            self.spinDownTimer = 0
+        else
+            if not self.spinningUp then
+                self.spinningUp = true
+                self.spinTimer = 0
+                am:play("assets/sfx/sounds/weapons/minigun_start.wav")
+            end
+        end
+        return
+    end
+
+    self:shoot(camera, world, frendlyFire)
 end
 
 function Weapon:shoot(camera, world, frendlyFire)

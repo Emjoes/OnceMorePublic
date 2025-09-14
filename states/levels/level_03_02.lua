@@ -30,10 +30,10 @@ function level:script()
 	
 	self:loadRememberLayout()
 	
-	if self.prevIdentity == "level_03_01" or self.prevIdentity == "level_03_03" then
-		self:createPlayer(25.5, 19.5).rotation = math.pi * 3 / 2
-	elseif self.prevIdentity == "level_03_04" then 
+	if self.prevIdentity == "level_03_04" then 
 		self:createPlayer(4.5, 19.5).rotation = math.pi
+	else
+		self:createPlayer(25.5, 19.5).rotation = math.pi * 3 / 2
 	end
 	
 	self:addBlackFog(1, 20, 11, 20)
@@ -41,23 +41,7 @@ function level:script()
 		self:addBlackFog(1, 40, 27, 19)
 	end
 	
-	if self.prevIdentity == "level_03_01" or self.prevIdentity == "level_03_03" then
-		self:setNextState("level_03_04")
-			
-		self:createEnemy(1, 19.5, 14.5, {
-			{"walk", 19.5, 14.5},
-			{"turn", 0},
-			{"stay", -1},
-		}):setNewWeapon("pistol")
-		
-		self:closeDoors(1, 8)
-	
-		self:addSniperLine("h", 6, 16, -25, 1, 6)
-		self:addSniperLine("v", 2, 28, -25, 1, 10)
-
-		self:setExitArrow(4.25, 17.5)
-		self:setExitCollider(2, 15, 2, 2)
-	elseif self.prevIdentity == "level_03_04" then
+	if self.prevIdentity == "level_03_04" then
 		if self.params.gamestates.level_03_03.partCleared then
 			self:setNextState("level_03_06")
 		
@@ -75,6 +59,94 @@ function level:script()
 			self:setExitArrow(25.25, 39.75)
 			self:setExitCollider(23, 38, 2, 2)
 		end
+	else
+		self:setNextState("level_03_04")
+			
+		self:createEnemy(1, 16, 10, {
+			{"walk", 16, 10},
+			{"walk", 16, 19},
+			{"walk", 21, 19},
+			{"walk", 21, 10},
+		}):setNewWeapon("shotgun")
+
+		self:createEnemy(1, 16, 19, {
+			{"walk", 16, 19},
+			{"walk", 21, 19},
+			{"walk", 21, 10},
+			{"walk", 16, 10},
+		}):setNewWeapon("rifle")
+
+		self:createEnemy(1, 18.5, 3, {
+			{"walk", 18.5, 3},
+			{"turn", 270},
+			{"stay", -1},
+		}):setNewWeapon("rifle")
+
+		self:createEnemy(1, 27, 11, {
+			{"walk", 27, 11},
+			{"turn", 180},
+			{"stay", -1},
+		}):setNewWeapon("rifle")
+
+		self:createEnemy(1, 8.5, 5, {
+			{"walk", 8.5, 5},
+			{"walk", 25.5, 5},
+			{"walk", 25.5, 18.5},
+			{"turn", 90},
+			{"stay", 1},
+			{"walk", 25.5, 5},
+			{"walk", 8.5, 5},
+			{"turn", 0},
+			{"stay", 1},
+		}):setNewWeapon("shotgun")
+
+		self:createEnemy(1, 6.5, 17.5, {
+			{"walk", 6.5, 17.5},
+			{"turn", 180},
+			{"stay", -1},
+		}):setNewWeapon("rifle")
+
+		self:createEnemy(1, 8, 15, {
+			{"walk", 8, 15},
+			{"walk", 8, 19},
+			{"walk", 13, 19},
+			{"walk", 13, 15},
+			{"walk", 10.5, 15},
+			{"stay", 0.5},
+			{"turn", 270},
+			{"stay", 3},
+		}):setNewWeapon("rifle")
+
+		self:createEnemy(1, 10.5, 7, {
+			{"walk", 10.5, 7},
+			{"turn", 90},
+			{"stay", -1},
+		}):setNewWeapon("rifle")
+
+		self:createEnemy(1, 8, 3, {
+			{"walk", 8, 3},
+			{"turn", 150},
+			{"stay", -1},
+		}):setNewWeapon("shotgun")
+
+		self:createEnemy(1, 3, 3, {
+			{"walk", 3, 3},
+			{"walk", 3, 15},
+			{"walk", 5, 15},
+			{"walk", 5, 11},
+			{"stay", 0.5},
+			{"turn", 180},
+			{"stay", 3},
+			{"walk", 5, 3},
+		}):setNewWeapon("shotgun")
+		
+		self:closeDoors(1, 8)
+	
+		self:addSniperLine("h", 6, 16, -25, 1, 6)
+		self:addSniperLine("v", 2, 28, -25, 1, 10)
+
+		self:setExitArrow(4.25, 17.5)
+		self:setExitCollider(2, 15, 2, 2)
 	end
 end
 
@@ -675,6 +747,10 @@ function level:createLayoutCleared()
     D10 = {2, 12}
     D11 = {3, 8}
     D12 = {3, 9}
+    D13 = {1, 16}
+    D14 = {2, 13}
+    D15 = {2, 14}
+    D16 = {2, 16}
 
     local doorMap = {
         {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},

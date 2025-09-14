@@ -1013,6 +1013,8 @@ function GameManager:setWeaponToPlayer()
 				self.player:setNewWeapon(settings.LEVEL_WEAPONS[self.selectedStartWeapon][1])
 			elseif self.params.lastWeapon then
 				self:setLastWeaponToPlayer()
+			elseif not self.prevIdentity and self.identity ~= "level_01_02" then
+				self.player:setNewWeapon(settings.LEVEL_WEAPONS[math.min(sm:get("level"), settings.LEVEL_COUNT) - 1][1])
 			else
 				self.player:setNewWeapon("pistol")
 				self.player.weapon.ammo = 1
@@ -1040,8 +1042,11 @@ end
 function GameManager:setPerkToPlayer()
 	if self.player and self.identity ~= "level_01_01" and self.identity ~= "level_01_02" and self.params.lastPerk then
 		self.selectedStartPerk = self.params.lastPerk
-		pm.cooldown = 0
+	elseif self.identity ~= "level_01_01" and self.identity ~= "level_01_02" and
+			self.identity ~= "level_02_01" and self.identity ~= "level_02_02" and self.identity ~= "level_02_03" then
+		self.selectedStartPerk = math.min(sm:get("level"), settings.LEVEL_COUNT) - 2
 	end
+	pm.cooldown = 0
 end
 
 function GameManager:setEquipToPlayer()
