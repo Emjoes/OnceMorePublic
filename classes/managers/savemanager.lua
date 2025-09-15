@@ -10,7 +10,7 @@ SaveManager.data = {
 }
 
 function SaveManager:save()
-    local encoded, err = json.encode(self.data, { indent = true })
+    local encoded, err = json.encode(self.data, { indent = true	 })
     if not encoded then return end
 
     love.filesystem.write(self.saveFile, encoded)
@@ -23,6 +23,8 @@ function SaveManager:load()
         if decoded then
             self.data = decoded
         end
+	else
+		self:save()
     end
 end
 
@@ -32,7 +34,7 @@ function SaveManager:set(key, value)
 end
 
 function SaveManager:get(key, default)
-    return self.data[key] or default
+    return self.data[key] or default or 1
 end
 
 return SaveManager
