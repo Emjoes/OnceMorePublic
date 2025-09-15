@@ -303,6 +303,16 @@
 	],
 	"level_03_06_04": [
 	  { "text": "Если...", "char": "derrick" }
+	],
+	"level_03_06_05": [
+	  { "text": "Черт! Заводись, твою мать!", "char": "derrick" }
+	],
+	"level_03_06_06": [
+	  { "text": "Бросай! Или получишь пулю прямо между глаз!", "char": "alex" }
+	],
+	"level_03_06_07": [
+	  { "text": "...", "char": "alex" },
+	  { "text": "...", "char": "derrick" }
 	]
   },
   "english": {
@@ -567,6 +577,16 @@
     ],
     "level_03_06_04": [
       { "text": "If...", "char": "derrick" }
-    ]
+    ],
+	"level_03_06_05": [
+	  { "text": "Damn it! Start, you motherfucker!", "char": "derrick" }
+	],
+	"level_03_06_06": [
+	  { "text": "Throw it! Or you'll get a bullet right between the eyes!", "char": "alex" }
+	],
+	"level_03_06_07": [
+	  { "text": "...", "char": "alex" },
+	  { "text": "...", "char": "derrick" }
+	]
   }
 }

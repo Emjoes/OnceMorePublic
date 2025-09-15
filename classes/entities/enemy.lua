@@ -1037,20 +1037,28 @@ function Enemy:kill(rotation)
 		end
 		
 		if not self.hp or self.hp == 0 then
-			if self.onKill then
-				self.onKill()
-			end
-		
-			cm:create(
-				self.collider.world, "enemies/" .. self.number, 
-				self.x, self.y, 
-				rotation or (self.rotation + math.pi / 2)
-			)
-			
-			self:destroy()
-			
-			if self.weapon then
-				self.weapon:drop()
+			if not self.bossName then
+				if self._rememberKillRotation and rotation == "kill" then
+					rotation = self._rememberKillRotation
+				end
+				
+				if self.onKill then
+					self.onKill()
+				end
+
+				cm:create(
+					self.collider.world, "enemies/" .. self.number, 
+					self.x, self.y, 
+					rotation or (self.rotation + math.pi / 2)
+				)
+				
+				self:destroy()
+				
+				if self.weapon then
+					self.weapon:drop()
+				end
+			else
+				self._rememberKillRotation = rotation
 			end
 		end
 	end
@@ -1245,6 +1253,7 @@ end
 -- Sets if enemy need to check hearing and vision
 function Enemy:setChecking(checking)
 	self.noChecking = not checking
+	self:clearTrigger()
 	
 	return self
 end

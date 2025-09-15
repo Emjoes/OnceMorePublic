@@ -9,6 +9,15 @@ HelpFunctions.outlineShader = love.graphics.newShader[[
 		return vec4(outlineColor.rgb, outlineColor.a * texColor.a);
 	}
 ]]
+HelpFunctions.bossShader = love.graphics.newShader[[
+	extern vec4 outlineColor;
+
+	vec4 effect(vec4 color, Image texture, vec2 texture_coords, vec2 screen_coords)
+	{
+		vec4 texColor = Texel(texture, texture_coords);
+		return vec4(outlineColor.rgb, texColor.a);
+	}
+]]
 HelpFunctions.outlineCache = {}
 
 function HelpFunctions.deepcopy(orig)

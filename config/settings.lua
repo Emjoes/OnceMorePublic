@@ -1,11 +1,11 @@
 return {
 	NAME = "Once More",                       -- game name
-	VERSION = "0.0.2.18",                     -- game version
+	VERSION = "0.0.3.0",                      -- game version
 	
 	DEBUG = 0,                                -- 0 - standard game
 	                                          -- 1 - features for debug can be turned on
 	
-	GOD_MODE = 1,                             -- 0 - standard game
+	GOD_MODE = 0,                             -- 0 - standard game
 	                                          -- 1 - player can't be killed
 											  -- 2 - player gets minigun
 											  -- 3 - player can't be killed & gets minigun

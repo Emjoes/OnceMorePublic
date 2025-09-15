@@ -109,7 +109,7 @@ function level:keypressed(key)
 	end
 
 	if not self.isStartFading and self.state == "scene"
-			and key == options.controls.skip  and self:getProgress() >= 5 then
+			and key == options.controls.skip and self:getProgress() >= 5 and not self.skippingScene then
 
 		self:goProgress()
 		
@@ -254,8 +254,10 @@ function level:loadScene2(wait)
 	self.boss:setFrozen(false)
 	self.boss:setChecking(false)
 	self.boss.exclude = true
-	self:detachLines(0.5)
+	
+	self.player.isAiming = false
 	self:setState("level")
+	self:detachLines(0.5)
 end
 
 function level:skipScene2(wait)
@@ -265,12 +267,12 @@ function level:skipScene2(wait)
 	self.boss:setChecking(false)
 	self.boss.exclude = true
 
-	self:detachLines(0)
+	self.player.isAiming = false
 	self:setState("level")
+	self:detachLines(0)
 
 	self:skipSceneEnd(wait)
 end
-
 
 function level:createLayout()
 	self:setMusic("levels/level_02_01_01")

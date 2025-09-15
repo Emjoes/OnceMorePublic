@@ -92,13 +92,17 @@ end
 
 function level:update(dt)
 	if self.boss then
-		if self.boss:isAlive() and self.boss.hp <= 15 and not slm.hasLines() then
+		if self.boss.bossName and self.boss:isAlive() and self.boss.hp <= 15 and not slm.hasLines() then
 			self:addSniperLine("h", 20, 29, -25, 1, 4)
 			self:addSniperLine("h", 32, 41, -25, 1, 4)
-		elseif self.boss:isKilled() and self.doors and #self.doors ~= 0 and self.doors[3].forced and self.doors[4].forced then
-			self:unforceDoor(3)
-			self:unforceDoor(4)
-			slm.destroy()
+		elseif self.boss.bossName and self.boss.hp == 0 and self:getProgress() == 2 then
+			self:goProgress()
+		
+			self:setGlobalTimer(function(wait) self:loadScene2(wait) end)
+		elseif not self.boss.bossName and self.state == "level" and self.boss:isAlive() then
+			local dx = self.player.x - self.boss.x
+			local dy = self.player.y - self.boss.y
+			self.boss.rotation = math.atan2(dy, dx) + math.pi / 2
 		end
 	end
 
@@ -120,6 +124,14 @@ function level:keypressed(key)
 		self:goProgress()
 	
 		self:setGlobalTimer(function(wait) self:skipScene1(wait) end)
+	end
+
+	if not self.isStartFading and self.state == "scene"
+			and key == options.controls.skip and self:getProgress() >= 4 and not self.skippingScene then
+
+		self:goProgress()
+		
+		self:setGlobalTimer(function(wait) self:skipScene2(wait) end)
 	end
 	
 	self:defaultKeypressed(key)
@@ -313,6 +325,99 @@ function level:skipScene1(wait)
 	
 	self:detachLines(0)
 	
+	self:skipSceneEnd(wait)
+end
+
+function level:loadScene2(wait)
+	self:attachLines(0)
+	self:setState("scene")
+	
+	self:showBossKillScreen(wait)
+	
+	wait(1)
+	
+	self:playSound("weapons/minigun_start_")
+	
+	wait(1.5)
+	
+	self:playSound("weapons/minigun_start_")
+	
+	wait(1.5)
+	
+	self:createText("level_03_06_05", wait)
+	
+	wait(0.5)
+	
+	self:playSound("weapons/minigun_start_")
+	
+	wait(1.5)
+	
+	self:createText("level_03_06_06", wait)
+	
+	wait(0.5)
+	
+	self.boss:setBodyType("unarmed")
+	
+	wait(1)
+	
+	self:fadeCamera("in", 0.2, wait, true)
+	wait(0.1)
+	
+	self.boss:setPosition(3.5, 30.5):setRotation(180)
+	self.player:setPosition(6.5, 30.5):setRotation(0)
+	self:lockCamera(6, 30)
+	
+	wait(0.1)
+	self:fadeCamera("out", 0.2, wait, true)
+	
+	self:goProgress()
+	
+	wait(0.75)
+	
+	self:createText("level_03_06_07", wait)
+	
+	wait(0.75)
+	
+	self.boss:setFrozen(false):setChecking(false):setWeapon(nil)
+	self.boss.bossName = nil
+	self.boss.exclude = true
+	self.boss.behavior = {
+		{"walk", 3.5, 30.5},
+		{"turn", 180},
+		{"stay", -1},
+	}
+	
+	self:unforceDoor(3)
+	self:unforceDoor(4)
+	slm.destroy()
+	
+	self.player.isAiming = false
+	self:setState("level")
+	self:detachLines(0.5)
+	
+	self:goProgress()
+end
+
+function level:skipScene2(wait)
+	self:skipSceneStart(wait)
+	
+	self.boss:setFrozen(false):setChecking(false):setWeapon(nil)
+	self.boss.bossName = nil
+	self.boss.exclude = true
+	self.boss.behavior = {
+		{"walk", 3.5, 30.5},
+		{"turn", 180},
+		{"stay", -1},
+	}
+	
+	self:unforceDoor(3)
+	self:unforceDoor(4)
+	slm.destroy()
+
+	self.player.isAiming = false
+	self:setState("level")
+	self:detachLines(0)
+
 	self:skipSceneEnd(wait)
 end
 

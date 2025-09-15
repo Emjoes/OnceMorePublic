@@ -523,6 +523,8 @@ function Player:setPosition(r, c)
 	end
 	
 	self:stopMoving()
+	
+	return self
 end
 
 function Player:stopMoving()
@@ -626,6 +628,12 @@ end
 
 function Player:setFixedRotation(fixed)
 	self.fixedRotation = fixed
+
+	return self
+end
+
+function Player:setRotation(rotation)
+	self.rotation = math.rad(rotation)
 
 	return self
 end

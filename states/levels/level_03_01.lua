@@ -112,7 +112,6 @@ function level:update(dt)
 		
 		if not self.startName and not self:getHint() and self:getHintProgress() == 1 then
 			self:setHint("hint_perk")
-			self:goHintProgress()
 		end
 	end
 end
@@ -127,7 +126,7 @@ end
 
 function level:keypressed(key)
 	if sm:get("level") == 3 then
-		if self:getHint() == "hint_perk" and self:getHintProgress() == 2 and key == options.controls.perk then
+		if self:getHint() == "hint_perk" and self:getHintProgress() == 1 and key == options.controls.perk then
 			self:setHint()
 			self:goHintProgress()
 		end

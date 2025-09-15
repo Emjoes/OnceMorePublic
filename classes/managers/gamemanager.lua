@@ -308,124 +308,159 @@ function GameManager:defaultUpdate(dt)
 end
 
 function GameManager:defaultDraw()
-	if not self.isStartWaiting then
-		love.graphics.setColor(self.fillColor or self.fill or settings.FILL_COLOR_DAY)
-		love.graphics.rectangle("fill", 0, 0, canvas:getWidth(), canvas:getHeight())
-		love.graphics.setColor(1, 1, 1, 1)
-		
-		if self.state ~= "ui" then
-			self:drawDown(self.params.camera)
+	if not self.bossKillScreen then
+		if not self.isStartWaiting then
+			love.graphics.setColor(self.fillColor or self.fill or settings.FILL_COLOR_DAY)
+			love.graphics.rectangle("fill", 0, 0, canvas:getWidth(), canvas:getHeight())
+			love.graphics.setColor(1, 1, 1, 1)
 			
-			cm:draw(self.params.camera)
+			if self.state ~= "ui" then
+				self:drawDown(self.params.camera)
 				
-			wm:drawDroppedWeapons(self.params.camera, false)
+				cm:draw(self.params.camera)
+					
+				wm:drawDroppedWeapons(self.params.camera, false)
+					
+				wm:drawDroppedWeapons(self.params.camera, true)
+					
+				self:drawEntities(self.params.camera)
 				
-			wm:drawDroppedWeapons(self.params.camera, true)
-				
-			self:drawEntities(self.params.camera)
-			
-			if self.player then
-				self.player:drawLegs(self.params.camera)
-			end
-			
-			self:drawEnemiesLegs(self.params.camera)
-			
-			self:drawGlasses(self.params.camera, true)
-			
-			self:drawObjects(self.params.camera)
-			
-			bm:draw(self.params.camera)
-				
-			self:drawEnemiesBodies(self.params.camera)
-			
-			if self.player and self.state == "level" then
-				self.player:drawSniperLine(self.params.camera)
-			end
-			
-			if self.player then
-				self.player:drawBody(self.params.camera)
-			end
-			
-			if self.state == "level" then
-				slm.draw(self.params.camera)
-			end
-			
-			self:drawBlackFogsLower(self.params.camera)
-			
-			self:drawDoors(self.params.camera)
-			
-			self:drawGlasses(self.params.camera, false)
-				
-			self:drawUp(self.params.camera)
-			
-			self:drawBlackFogsUpper(self.params.camera)
-
-			self:drawExit(self.params.camera)
-			
-			if self.bigText then
-				self:drawBigText()
-			end
-			
-			if self.player and self.state == "level" and not self.startName then
-				self.player:drawHud(self)
-			end
-			
-			if self.boss and self.boss.bossName and self.state == "level" then
-				self.boss:drawBoss(self.params.fonts.pixel20)
-			end
-				
-			if self.player and self.player:isKilled() then
-				local text = tm.upper(string.format(tostring(self:getGlobal("restart")), options.controls.restart))
-				self.player:drawCornerText(text, self.params.fonts)
-			end
-			
-			if self.player and self.player:isAlive() and not self:hasEnemies() and not self.isStartFading and not self.startName then
-				local text
-				if self.completeScene or self.wasLevelComplete then
-					text = tm.upper(tostring(self:getGlobal("level_completed")))
-				else
-					text = tm.upper(tostring(self:getGlobal("stage_completed")))
+				if self.player then
+					self.player:drawLegs(self.params.camera)
 				end
-				self.player:drawCornerText(text, self.params.fonts)
+				
+				self:drawEnemiesLegs(self.params.camera)
+				
+				self:drawGlasses(self.params.camera, true)
+				
+				self:drawObjects(self.params.camera)
+				
+				bm:draw(self.params.camera)
+					
+				self:drawEnemiesBodies(self.params.camera)
+				
+				if self.player and self.state == "level" then
+					self.player:drawSniperLine(self.params.camera)
+				end
+				
+				if self.player then
+					self.player:drawBody(self.params.camera)
+				end
+				
+				if self.state == "level" then
+					slm.draw(self.params.camera)
+				end
+				
+				self:drawBlackFogsLower(self.params.camera)
+				
+				self:drawDoors(self.params.camera)
+				
+				self:drawGlasses(self.params.camera, false)
+					
+				self:drawUp(self.params.camera)
+				
+				self:drawBlackFogsUpper(self.params.camera)
+
+				self:drawExit(self.params.camera)
+				
+				if self.bigText then
+					self:drawBigText()
+				end
+				
+				if self.player and self.state == "level" and not self.startName then
+					self.player:drawHud(self)
+				end
+				
+				if self.boss and self.boss.bossName and self.state == "level" then
+					self.boss:drawBoss(self.params.fonts.pixel20)
+				end
+					
+				if self.player and self.player:isKilled() then
+					local text = tm.upper(string.format(tostring(self:getGlobal("restart")), options.controls.restart))
+					self.player:drawCornerText(text, self.params.fonts)
+				end
+				
+				if self.player and self.player:isAlive() and not self:hasEnemies() and not self.isStartFading and not self.startName then
+					local text
+					if self.completeScene or self.wasLevelComplete then
+						text = tm.upper(tostring(self:getGlobal("level_completed")))
+					else
+						text = tm.upper(tostring(self:getGlobal("stage_completed")))
+					end
+					self.player:drawCornerText(text, self.params.fonts)
+				end
+				
+				self:drawHint()
+		
+				self:drawSuicideScreen()
 			end
 			
-			self:drawHint()
-	
-			self:drawSuicideScreen()
+			self:drawOverlayColor()
+			
+			if self.state ~= "ui" then
+				self:drawLines()
+				
+				if not self.suicideScreen then
+					tm.draw(self.params.fonts.pixel16)
+				end
+				
+				self:drawStart()
+			else
+				if self.identity == "main_menu" then
+					self:drawBuildVersion()
+				end
+			end
 		end
 		
-		self:drawOverlayColor()
+		self:drawUi()
 		
-		if self.state ~= "ui" then
-			self:drawLines()
-			
-			if not self.suicideScreen then
-				tm.draw(self.params.fonts.pixel16)
+		self:drawEnemiesBehavior(self.params.camera)
+
+		if not self.isStartWaiting then
+			self:debugdraw()
+
+			if self.state ~= "scene" or tm.isChoice() then
+				self.params.cursor:draw()
 			end
+		end
+		
+		self:drawBigOverlayColor()
 			
-			self:drawStart()
-		else
-			if self.identity == "main_menu" then
-				self:drawBuildVersion()
-			end
+		self.params.camera:draw()
+	else
+		if self.boss and self.boss:isAlive() and self.player and self.player:isAlive() then
+			local mainCanvas = canvas
+			local canvasW = mainCanvas:getWidth()
+			local canvasH = mainCanvas:getHeight()
+			local outlineColor = {1, 1, 1, 1}
+
+			local tempCanvas = love.graphics.newCanvas(canvasW, canvasH)
+
+			local prevCanvas = love.graphics.getCanvas()
+			local prevShader = love.graphics.getShader()
+			local prevBlendMode, prevAlphaMode = love.graphics.getBlendMode()
+
+			love.graphics.setCanvas(tempCanvas)
+			love.graphics.clear(0, 0, 0, 1)
+			love.graphics.setBlendMode("alpha")
+
+			love.graphics.setShader(hf.bossShader)
+			hf.bossShader:send("outlineColor", outlineColor)
+
+			love.graphics.setColor(1, 1, 1, 1)
+			self.boss:drawBody(self.params.camera)
+			self.player:drawBody(self.params.camera)
+
+			love.graphics.setShader(prevShader)
+			love.graphics.setCanvas(prevCanvas)
+			love.graphics.setBlendMode(prevBlendMode, prevAlphaMode)
+
+			love.graphics.setColor(1, 1, 1, 1)
+			love.graphics.draw(tempCanvas, 0, 0)
+
+			tempCanvas:release()
 		end
 	end
-	
-	self:drawUi()
-	
-	self:drawEnemiesBehavior(self.params.camera)
-
-	if not self.isStartWaiting then
-		self:debugdraw()
-
-		if self.state ~= "scene" or tm.isChoice() then
-			self.params.cursor:draw()
-		end
-	end
-	
-	self:drawBigOverlayColor()
-		
-	self.params.camera:draw()
 end
 
 function GameManager:defaultMousepressed(x, y, button)
@@ -2801,6 +2836,22 @@ function GameManager:createCorpse(name, r, c, angle, inplace, speed, inCoords)
 	local y = inCoords and c or r * height
 	
 	return cm:create(self.params.world, name, x, y, math.rad(angle) - math.pi / 2, inplace, speed)
+end
+
+function GameManager:showBossKillScreen(wait, t)
+	self.bossKillScreen = true
+	
+	self:removeBullets()
+	
+	if self.boss and self.boss:isAlive() and self.player and self.player:isAlive() then
+		self.boss:stopMoving()
+		self.player:stopMoving()
+	end
+	
+	self:shakeCamera(0.75, t or 2.5)
+	wait(t or 2.5)
+	
+	self.bossKillScreen = false
 end
 
 return GameManager
