@@ -15,6 +15,7 @@ local slm = require "classes.managers.sniperlinesmanager"
 local settings = require "config.settings"
 local options = require "config.options"
 local theme = require "config.theme"
+local profiler = require "config.profiler"
 
 local camera, cursor, player, fonts, gamestates
 
@@ -22,6 +23,13 @@ sm:load()
 options.load()
 
 function love.load()
+	if jit then
+		jit.on()
+		if jit.opt then
+			jit.opt.start("hotloop=2", "maxmcode=200")
+		end
+	end
+
 	canvas = love.graphics.newCanvas(settings.BASE_WIDTH, settings.BASE_HEIGHT)
 	
 	suit.theme = theme
@@ -35,12 +43,10 @@ function love.load()
 		settings.SHOW_PATHFIND = 0
 		settings.SHOW_BEHAVIOR = 0
 		settings.SHOW_GRID = 0
-		settings.NO_SNIPER_LINES = 0
-	elseif settings.GOD_MODE == 1 or settings.GOD_MODE == 3 then
-		settings.NO_SNIPER_LINES = 1
 	end
 
 	gamestates = {
+		console = require "states.uis.console",
 		main_menu = require "states.uis.main_menu",
 		options_menu = require "states.uis.options_menu",
 		levels_menu = require "states.uis.levels_menu",
@@ -68,6 +74,7 @@ function love.load()
 		level_03_03 = require "states.levels.level_03_03",
 		level_03_04 = require "states.levels.level_03_04",
 		level_03_05 = require "states.levels.level_03_05",
+		level_03_06 = require "states.levels.level_03_06",
 		level_03_06 = require "states.levels.level_03_06",
 	}
 
@@ -158,10 +165,6 @@ function love.load()
 			originalDraw()
 		end)
 		
-		if settings.SHOW_GRID == 1 then
-			hf.drawGrid(camera, fonts.pixel16)
-		end
-		
 		if settings.DEBUG == 1 then
 			local prevFont = love.graphics.getFont()
 			love.graphics.setFont(fonts.pixel12)
@@ -172,6 +175,11 @@ function love.load()
 			local buildText = "Build " .. settings.VERSION
 			local textWidth = fonts.pixel12:getWidth(buildText)
 			love.graphics.print(buildText, canvas:getWidth() - textWidth - 10, 10)
+			
+			if profiler.active then
+				love.graphics.setColor(1, 0, 0, 0.6)
+				love.graphics.circle("fill", canvas:getWidth() - 20, canvas:getHeight() - 20, 10)
+			end
 			
 			love.graphics.setFont(prevFont)
 			love.graphics.setColor(1, 1, 1)
@@ -258,12 +266,27 @@ function love.load()
 end
 
 function love.update(dt)
-	collectgarbage("step", 3)
 	Timer.update(dt)
+	
+	profiler:update(dt)
 end
 
 function love.wheelmoved(x, y)
     if settings.DEBUG == 1 then
         camera.scale = math.max(1, math.min(settings.ZOOM, camera.scale + (y > 0 and 1 or (y < 0 and -1 or 0))))
     end
+end
+
+function love.keypressed(key)
+	if settings.DEBUG == 1 then
+		if key == "f1" then
+			if profiler.active then
+				profiler:stopAndWriteReport()
+			else
+				profiler:start()
+			end
+		elseif key == "f2" then
+			profiler:logMemorySnapshot()
+		end
+	end
 end

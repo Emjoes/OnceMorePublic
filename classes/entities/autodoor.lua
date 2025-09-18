@@ -137,16 +137,9 @@ function Autodoor:update(dt)
     end
 end
 
-function Autodoor:draw(camera)
-    camera:attach()
-
-	local zoom = settings.ZOOM
-		
-	local screenW, screenH = canvas:getDimensions()
-	local camX, camY = camera.x - screenW / zoom / 2, camera.y - screenH / zoom / 2
-	local buffer = 16
-	   
+function Autodoor:draw(camX, camY, screenW, screenH, zoom, buffer)
     local x, y = self.collider:getPosition()
+	local angle = self.collider:getAngle()
 	
 	if x > camX - buffer and x < camX + screenW / zoom + buffer and
 	   y > camY - buffer and y < camY + screenH / zoom + buffer then
@@ -160,8 +153,6 @@ function Autodoor:draw(camera)
 			self.width, self.height
 		)
 	end
-
-    camera:detach()
 end
 
 function Autodoor:reset()

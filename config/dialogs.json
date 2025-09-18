@@ -40,7 +40,7 @@
 		
 		"game_language":       "Язык",
 		"game_skipSeen":       "Пропуск кат-сцен",
-		"game_aimOnSwitch":    "Прицеливаться при смене этажа",
+		"game_aimOnSwitch":    "Прицеливаться при смене этапа",
 		"game_aimOnPick":      "Прицеливаться при подборе оружия",
 		
 		"skip_never":          "Пропуск никогда",

@@ -1,19 +1,16 @@
 return {
 	NAME = "Once More",                       -- game name
-	VERSION = "0.0.3.1",                      -- game version
+	VERSION = "0.0.3.2",                      -- game version
 	
 	DEBUG = 0,                                -- 0 - standard game
 	                                          -- 1 - features for debug can be turned on
+	
+	START_STATE = "main_menu",                -- state on game start
 	
 	GOD_MODE = 1,                             -- 0 - standard game
 	                                          -- 1 - player can't be killed
 											  -- 2 - player gets minigun
 											  -- 3 - player can't be killed & gets minigun
-	
-	START_STATE = "main_menu",                -- state on game start
-	
-	MOVE_CAMERA = 0,                          -- 0 - standard game
-	                                          -- 1 - moves camera by arrow buttons
 											  
     SHOW_HITBOX = 0,                          -- 0 - standard game
 	                                          -- 1 - shows world hitboxes
@@ -29,9 +26,6 @@ return {
 											  
 	SHOW_GRID = 0,                            -- 0 - standard game
 	                                          -- 1 - shows game grid
-	
-	NO_SNIPER_LINES = 0,                      -- 0 - standard game
-											  -- 1 - prevent sniper lines from shooting player
 	
 	FILL_COLOR_DAY   = { 0.47, 0.18, 0.20 },
 	FILL_COLOR_NIGHT = { 0.20, 0.11, 0.30 },
@@ -58,9 +52,8 @@ return {
 	ENEMY_VISION_RADIUS = 175,
 	ENEMY_VISION_ANGLE = 120,
 	ENEMY_TRIGGER_TIME = 3,
-	ENEMY_HEAR_CHANCE = -1,
-	ENEMY_REACTION_TIME = 0.5,
-	ENEMY_SHOULDER_COLLIDER = {16, 8},
+	ENEMY_REACTION_TIME = 0.75,
+	ENEMY_SHOULDER_COLLIDER = {20, 10},
 	
 	CORPSE_VELOCITY = 100,
 	

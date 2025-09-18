@@ -83,42 +83,22 @@ function Door:update(dt, player)
 	end
 end
 
-function Door:draw(camera)
-    camera:attach()
-
-	local zoom = settings.ZOOM
-		
-	local screenW, screenH = canvas:getDimensions()
-	local camX, camY = camera.x - screenW / zoom / 2, camera.y - screenH / zoom / 2
-	local buffer = 16
-	   
+function Door:draw(camX, camY, screenW, screenH, zoom, buffer)
     local x, y = self.collider:getPosition()
+	local angle = self.collider:getAngle()
 	
 	if x > camX - buffer and x < camX + screenW / zoom + buffer and
 	   y > camY - buffer and y < camY + screenH / zoom + buffer then
-	   
-		local angle = self.collider:getAngle()
-
-		local offsetX = self.bounds.x - self.width / 2
-		local offsetY = self.bounds.y - self.height / 2
-
-		local cosA = math.cos(angle)
-		local sinA = math.sin(angle)
-
-		local rotatedOffsetX = offsetX * cosA - offsetY * sinA
-		local rotatedOffsetY = offsetX * sinA + offsetY * cosA
 
 		love.graphics.draw(
 			self.image,
 			self.quad,
-			x - rotatedOffsetX, y - rotatedOffsetY,
+			x, y,
 			angle,
 			1, 1,
-			self.width, self.height
+			self.bounds.width / 2 + self.bounds.x, self.bounds.height / 2 + self.bounds.y
 		)
 	end
-
-    camera:detach()
 end
 
 function Door:reset()

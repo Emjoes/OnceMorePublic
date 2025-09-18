@@ -28,7 +28,7 @@ function level:script()
 		{"walk", 2.5, 9.5},
 		{"turn", 180},
 		{"stay", -1},
-	})
+	}):setRadius(125)
 	
 	self:createEnemy(1, 3, 3, {
 		{"walk", 3, 6},
@@ -431,6 +431,19 @@ function level:createLayout()
     self:addToLayer(self.upLayers, glassMap)
     self:addToLayer(self.upLayers, doorMap)
 	
+	self:createDoor(D13, 4, 11, -1)
+	self:createDoor(D13, 5, 11, 1)
+	self:createDoor(D13, 4, 7, -1)
+	self:createDoor(D13, 5, 7, 1)
+	self:createDoor(D13, 9, 7, -1)
+	self:createDoor(D13, 10, 7, 1)
+	self:createDoor(D13, 9, 17, -1)
+	self:createDoor(D13, 10, 17, 1)
+	self:createDoor(D13, 13, 17, -1)
+	self:createDoor(D13, 14, 17, 1)
+	self:createDoor(D11, 1, 8, -1)
+	self:createDoor(D11, 1, 9, 1)
+	
 	self:createGlass(G11, G12, 1, 3)
 	self:createGlass(G11, G12, 1, 4)
 	self:createGlass(G11, G12, 1, 12)
@@ -449,19 +462,6 @@ function level:createLayout()
 	self:createGlass(G09, G10, 5, 20)
 	self:createGlass(G09, G10, 11, 20)
 	self:createGlass(G09, G10, 12, 20)
-	
-	self:createDoor(D13, 4, 11, -1)
-	self:createDoor(D13, 5, 11, 1)
-	self:createDoor(D13, 4, 7, -1)
-	self:createDoor(D13, 5, 7, 1)
-	self:createDoor(D13, 9, 7, -1)
-	self:createDoor(D13, 10, 7, 1)
-	self:createDoor(D13, 9, 17, -1)
-	self:createDoor(D13, 10, 17, 1)
-	self:createDoor(D13, 13, 17, -1)
-	self:createDoor(D13, 14, 17, 1)
-	self:createDoor(D11, 1, 8, -1)
-	self:createDoor(D11, 1, 9, 1)
 	
 	self:setInvisibleWalls(-3, -3, 21, 26)
 end

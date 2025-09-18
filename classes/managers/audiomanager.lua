@@ -1,3 +1,5 @@
+local hf = require "classes.helpers.helpfunctions"
+
 local options = require "config.options"
 
 local AudioManager = {}
@@ -75,7 +77,7 @@ function AudioManager:updateVolumes()
             s:setVolume(self:calculateVolume("sound"))
         end
         if not s or not s.isPlaying or not s:isPlaying() then
-            table.remove(soundInstances, i)
+            hf.removeByIndex(soundInstances, i)
         end
     end
 end
@@ -95,7 +97,7 @@ function AudioManager:stopAllSounds()
     for i = #soundInstances, 1, -1 do
         local s = soundInstances[i][1]
         if s and s.stop then pcall(function() s:stop() end) end
-        table.remove(soundInstances, i)
+        hf.removeByIndex(soundInstances, i)
     end
 end
 
@@ -106,7 +108,7 @@ function AudioManager:stopSounds(path)
         if instPath == path then
             local s = soundInstances[i][1]
             if s and s.stop then pcall(function() s:stop() end) end
-            table.remove(soundInstances, i)
+            hf.removeByIndex(soundInstances, i)
         end
     end
 end

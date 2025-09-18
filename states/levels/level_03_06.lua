@@ -34,17 +34,19 @@ function level:script()
 		self:setState("level")
 	end
 	
-	self:createEnemy(1, 6.5, 27.5, {
+	self.standEnemy1 = self:createEnemy(1, 6.5, 27.5, {
 		{"walk", 6.5, 27.5},
 		{"turn", 180},
 		{"stay", -1},
-	}):setNewWeapon("rifle"):setAlwaysTriggered():setRotation(180).weapon.cooldown = 1.25
+	}):setNewWeapon("rifle"):setAlwaysTriggered():setRotation(180)
+	self.standEnemy1.weapon.cooldown = 1.25
 	
-	self:createEnemy(1, 6.5, 33.5, {
+	self.standEnemy2 = self:createEnemy(1, 6.5, 33.5, {
 		{"walk", 6.5, 33.5},
 		{"turn", 180},
 		{"stay", -1},
-	}):setNewWeapon("rifle"):setAlwaysTriggered():setRotation(180).weapon.cooldown = 1.25
+	}):setNewWeapon("rifle"):setAlwaysTriggered():setRotation(180)
+	self.standEnemy2.weapon.cooldown = 1.25
 	
 	self.doorEnemy1 = self:createEnemy(1, 11.5, 28.5, {
 		{"walk", 11.5, 28.5},
@@ -92,9 +94,10 @@ end
 
 function level:update(dt)
 	if self.boss then
-		if self.boss.bossName and self.boss:isAlive() and self.boss.hp <= 15 and not slm.hasLines() then
+		if self.boss:isAlive() and self.boss.hp > 0 and self.boss.hp <= 15 and not slm.hasLines() then
 			self:addSniperLine("h", 20, 29, -25, 1, 4)
 			self:addSniperLine("h", 32, 41, -25, 1, 4)
+			print("added")
 		elseif self.boss.bossName and self.boss.hp == 0 and self:getProgress() == 2 then
 			self:goProgress()
 		
@@ -156,8 +159,8 @@ function level:loadScene1(wait)
 	
 	self:openDoors(3, 4, true)
 	
-	self.enemies[1]:setPosition(4, 28):setRotation(45):setBodyType("unarmed")
-	self.enemies[2]:setPosition(4, 33):setRotation(315):setBodyType("unarmed")
+	self.standEnemy1:setPosition(4, 28):setRotation(45):setBodyType("unarmed")
+	self.standEnemy2:setPosition(4, 33):setRotation(315):setBodyType("unarmed")
 	self.boss:setPosition(4.5, 30.5):setRotation(0):setBodyType("unarmed")
 	
 	self:lockCamera(6.75, 30)
@@ -168,7 +171,7 @@ function level:loadScene1(wait)
 	
 	wait(0.5)
 	
-	self.enemies[1]:setRotation(160)
+	self.standEnemy1:setRotation(160)
 	
 	wait(0.5)
 	
@@ -176,7 +179,7 @@ function level:loadScene1(wait)
 	
 	wait(0.5)
 	
-	self.enemies[1]:setRotation(45)
+	self.standEnemy1:setRotation(45)
 	
 	wait(0.5)
 	
@@ -204,14 +207,14 @@ function level:loadScene1(wait)
 	
 	wait(0.5)
 	
-	self.enemies[1]:manualMove(6.5, 27.5, "run")
+	self.standEnemy1:manualMove(6.5, 27.5, "run")
 	wait(0.25)
-	self.enemies[2]:manualMove(6.5, 33.5, "run")
-	wait(function() return self.enemies[1].manualTarget == nil end)
-	self.enemies[1]:setBodyType("weapon"):setRotation(150)
+	self.standEnemy2:manualMove(6.5, 33.5, "run")
+	wait(function() return self.standEnemy1.manualTarget == nil end)
+	self.standEnemy1:setBodyType("weapon"):setRotation(150)
 	self:playSound("weapons/pick")
-	wait(function() return self.enemies[2].manualTarget == nil end)
-	self.enemies[2]:setBodyType("weapon"):setRotation(210)
+	wait(function() return self.standEnemy2.manualTarget == nil end)
+	self.standEnemy2:setBodyType("weapon"):setRotation(210)
 	self:playSound("weapons/pick")
 	
 	wait(0.5)
@@ -293,8 +296,8 @@ function level:skipScene1(wait)
 		self.doorEnemy2:remove()
 	end
 	
-	self.enemies[1]:setPosition(6.5, 27.5)
-	self.enemies[2]:setPosition(6.5, 33.5)
+	self.standEnemy1:setPosition(6.5, 27.5)
+	self.standEnemy2:setPosition(6.5, 33.5)
 	self.boss:setPosition(6, 30.5)
 	
 	if not self.weapon1 or not self.weapon2 then
@@ -305,10 +308,10 @@ function level:skipScene1(wait)
 	self.weapon2 = nil
 	
 	if self.corpse1 and self.corpse2 then
-		table.remove(cm.corpses)
-		table.remove(cm.corpses)
+		hf.removeByIndex(cm.corpses)
+		hf.removeByIndex(cm.corpses)
 	elseif self.corpse1 then
-		table.remove(cm.corpses)
+		hf.removeByIndex(cm.corpses)
 	end
 	self.corpse1 = nil
 	self.corpse2 = nil
@@ -331,6 +334,8 @@ end
 function level:loadScene2(wait)
 	self:attachLines(0)
 	self:setState("scene")
+	
+	slm.destroy()
 	
 	self:showBossKillScreen(wait)
 	
@@ -389,7 +394,6 @@ function level:loadScene2(wait)
 	
 	self:unforceDoor(3)
 	self:unforceDoor(4)
-	slm.destroy()
 	
 	self.player.isAiming = false
 	self:setState("level")
@@ -412,7 +416,6 @@ function level:skipScene2(wait)
 	
 	self:unforceDoor(3)
 	self:unforceDoor(4)
-	slm.destroy()
 
 	self.player.isAiming = false
 	self:setState("level")

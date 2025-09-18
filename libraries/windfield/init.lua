@@ -73,7 +73,7 @@ function World:update(dt)
 end
 
 function World:draw(alpha, camera, colliders, queries, joints)
-	if camera then camera:attach() end
+	if camera and (colliders or queries or joints) then camera:attach() end
 
     -- get the current color values to reapply
     local r, g, b, a = love.graphics.getColor()
@@ -148,7 +148,7 @@ function World:draw(alpha, camera, colliders, queries, joints)
 	
 	love.graphics.setLineWidth(lw)
 	
-	if camera then camera:detach() end
+	if camera and (colliders or queries or joints) then camera:detach() end
 end
 
 function World:setQueryDebugDrawing(value)

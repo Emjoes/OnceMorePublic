@@ -18,7 +18,8 @@ HelpFunctions.bossShader = love.graphics.newShader[[
 		return vec4(outlineColor.rgb, texColor.a);
 	}
 ]]
-HelpFunctions.outlineCache = {}
+HelpFunctions._outlineCache = HelpFunctions._outlineCache or setmetatable({}, { __mode = "k" })
+HelpFunctions._quadBoundsCache = HelpFunctions._quadBoundsCache or setmetatable({}, { __mode = "k" })
 
 function HelpFunctions.deepcopy(orig)
     if type(orig) ~= "table" then return orig end
@@ -27,8 +28,38 @@ function HelpFunctions.deepcopy(orig)
     return copy
 end
 
+function HelpFunctions.clearQuadBoundsCache(imageData)
+    if not imageData then return end
+    HelpFunctions._quadBoundsCache[imageData] = nil
+end
+
+function HelpFunctions.clearAllQuadBoundsCache()
+    HelpFunctions._quadBoundsCache = setmetatable({}, { __mode = "k" })
+end
+
 function HelpFunctions.getQuadBounds(imageData, quad)
+	local function makeViewportKey(qx, qy, qw, qh)
+		return qx .. ":" .. qy .. ":" .. qw .. ":" .. qh
+	end
+	
+    if not imageData or not quad then
+        return { x = 0, y = 0, width = 0, height = 0 }
+    end
+
     local qx, qy, qw, qh = quad:getViewport()
+
+    local cacheForImage = HelpFunctions._quadBoundsCache[imageData]
+    if not cacheForImage then
+        cacheForImage = {}
+        HelpFunctions._quadBoundsCache[imageData] = cacheForImage
+    end
+
+    local key = makeViewportKey(qx, qy, qw, qh)
+    local cached = cacheForImage[key]
+    if cached then
+        return cached
+    end
+
     local minX, minY = qw, qh
     local maxX, maxY = 0, 0
     local found = false
@@ -46,16 +77,21 @@ function HelpFunctions.getQuadBounds(imageData, quad)
         end
     end
 
+    local bounds
     if not found then
-        return { x = 0, y = 0, width = 0, height = 0 }
+        bounds = { x = 0, y = 0, width = 0, height = 0 }
+    else
+        bounds = {
+            x = minX,
+            y = minY,
+            width = maxX - minX + 1,
+            height = maxY - minY + 1
+        }
     end
 
-    return {
-        x = minX,
-        y = minY,
-        width = maxX - minX + 1,
-        height = maxY - minY + 1
-    }
+    cacheForImage[key] = bounds
+
+    return bounds
 end
 
 function HelpFunctions.drawOutlineText(text, x, y, w, r, sx, sy, ox, oy, kx, ky)
@@ -252,6 +288,7 @@ end
 function HelpFunctions.drawOutlineImage(image, quad, x, y, opts)
 	opts = opts or {}
 
+	local name = opts.name or ""
 	local w = opts.width or 1
 	local outlineColor = opts.color or {0, 0, 0, 1}
 	local r = opts.rotation or 0
@@ -271,15 +308,15 @@ function HelpFunctions.drawOutlineImage(image, quad, x, y, opts)
 	local qx, qy, qw, qh = quad:getViewport()
 	local key = table.concat({
         tostring(quad),
-        qw .. "x" .. qh,
-        "w" .. w,
-        "c" .. outlineColor[1],
+		"name-" .. name,
+        "size-" .. qw .. "x" .. qh,
+        "w-" .. w,
+        "c-" .. outlineColor[1],
         "_" .. outlineColor[2],
         "_" .. outlineColor[3],
-        "_" .. outlineColor[4],
     }, ":")
 	
-	if not HelpFunctions.outlineCache[key] then
+	if not HelpFunctions._outlineCache[key] then
 		local canvasW = qw + w * 2
 		local canvasH = qh + w * 2
 
@@ -287,14 +324,16 @@ function HelpFunctions.drawOutlineImage(image, quad, x, y, opts)
 		local prevCanvas = love.graphics.getCanvas()
 		local prevShader = love.graphics.getShader()
 		local prevBlendMode, prevAlphaMode = love.graphics.getBlendMode()
+	
+		local canvasColor = {outlineColor[1], outlineColor[2], outlineColor[3], 1}
 
 		love.graphics.setCanvas(canvas)
 		love.graphics.setBlendMode("alpha")
 		
 		love.graphics.setShader(HelpFunctions.outlineShader)
-		HelpFunctions.outlineShader:send("outlineColor", outlineColor)
+		HelpFunctions.outlineShader:send("outlineColor", canvasColor)
 		
-		love.graphics.setColor(outlineColor)
+		love.graphics.setColor(canvasColor)
 		
 		for dx = -w, w do
 			for dy = -w, w do
@@ -306,10 +345,10 @@ function HelpFunctions.drawOutlineImage(image, quad, x, y, opts)
 		love.graphics.setBlendMode(prevBlendMode, prevAlphaMode)
 		love.graphics.setShader(prevShader)
 		
-        HelpFunctions.outlineCache[key] = canvas
+        HelpFunctions._outlineCache[key] = canvas
 	end
 	
-	local canvas = HelpFunctions.outlineCache[key]
+	local canvas = HelpFunctions._outlineCache[key]
 	
 	local px, py = x, y
 	local dx, dy = -w * sx, -w * sy
@@ -354,6 +393,15 @@ function HelpFunctions.hexToRgb(hex)
 		end
 	end
 	return nil
+end
+
+function HelpFunctions.removeByIndex(t, i)
+	if not i then
+		t[#t] = nil
+    else
+		t[i] = t[#t]
+		t[#t] = nil
+	end
 end
 
 return HelpFunctions

@@ -98,21 +98,38 @@ local function new(x, y, w, h, scale, rotation)
     }, Camera)
 end
 
-function Camera:attach()
+function Camera:attach(index)
+    index = index or 1
+	
+    if self.attached ~= nil then
+		if self.attached < index then
+			self.attached = index
+		end
+        return
+    end
+	
     love.graphics.push()
     love.graphics.translate(self.w / 2, self.h / 2)
     love.graphics.scale(self.scale)
     love.graphics.rotate(self.rotation)
 
-	-- PREVENTING LINES BETWEEN TILES
+    -- PREVENTING LINES BETWEEN TILES
     local scaledX = math.floor(self.x * self.scale + 0.5) / self.scale
     local scaledY = math.floor(self.y * self.scale + 0.5) / self.scale
 
     love.graphics.translate(-scaledX, -scaledY)
+	
+    self.attached = index
 end
 
-function Camera:detach()
-    love.graphics.pop()
+function Camera:detach(index)
+    index = index or 1
+
+    if self.attached == index then
+        love.graphics.pop()
+		
+        self.attached = nil
+    end
 end
 
 function Camera:move(dx, dy)

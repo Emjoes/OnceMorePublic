@@ -50,15 +50,7 @@ function Glass:new(world, ts, quadIntact, quadBroken, row, col, tileSize)
     return self
 end
 
-function Glass:draw(camera)
-    camera:attach()
-	
-	local zoom = settings.ZOOM
-		
-	local screenW, screenH = canvas:getDimensions()
-	local camX, camY = camera.x - screenW / zoom / 2, camera.y - screenH / zoom / 2
-	local buffer = 16
-	   
+function Glass:draw(camX, camY, screenW, screenH, zoom, buffer)
     local x, y = self.collider:getPosition()
 	
 	if x > camX - buffer and x < camX + screenW / zoom + buffer and
@@ -80,8 +72,6 @@ function Glass:draw(camera)
 			)
 		end
 	end
-
-    camera:detach()
 end
 
 function Glass:broke(silent)

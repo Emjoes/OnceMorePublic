@@ -75,9 +75,8 @@ function ui:mousepressed(x, y, button)
 end
 
 function ui:keypressed(key)
-	if key == "escape" and not self.leaving then
-		self.buttons[#self.buttons].action()
-		return
+	if key == "escape" and not self.leaving and not self.isStartFading then
+		return self.buttons[#self.buttons].action()
 	end
 
 	self:defaultKeypressed(key)

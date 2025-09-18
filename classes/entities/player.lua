@@ -76,7 +76,7 @@ function Player:update(camera, world, state, start, dt)
 			tr.age = tr.age + dt
 			tr.alpha = 1 - (tr.age / tr.life)
 			if tr.alpha <= 0 then
-				table.remove(self.trails, i)
+				hf.removeByIndex(self.trails, i)
 			end
 		end
 
@@ -542,7 +542,7 @@ function Player:_spawnTrail()
 	table.insert(self.trails, 1, { x = self.x, y = self.y, rot = self.rotation, age = 0, life = self.trailLife, alpha = 1 })
 	
 	while #self.trails > maxTrails do
-		table.remove(self.trails)
+		hf.removeByIndex(self.trails, #self.trails)
 	end
 end
 

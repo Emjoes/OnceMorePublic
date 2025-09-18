@@ -161,7 +161,7 @@ function SniperLinesManager.update(dt, gm)
         line.hitX = hitX
         line.hitY = hitY
 
-		if settings.NO_SNIPER_LINES == 0 and not gm.leaving 
+		if settings.GOD_MODE ~= 1 and settings.GOD_MODE ~= 3 and not gm.leaving 
 				and hitCollider and hitCollider.collision_class == "Player"
 				and hitCollider.owner and not hitCollider.owner.isDashing and hitCollider.owner:isAlive() then
 		   

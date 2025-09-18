@@ -1,3 +1,5 @@
+local hf = require "classes.helpers.helpfunctions"
+
 local settings = require "config.settings"
 
 local BulletManager = {
@@ -20,7 +22,7 @@ function BulletManager:update(camera, dt)
         local collider = entry.collider
 
         if not collider or collider.isDestroyed and collider:isDestroyed() then
-            table.remove(bullets, i)
+            hf.removeByIndex(bullets, i)
         else
             local cx, cy = collider:getPosition()
             local vx, vy = collider:getLinearVelocity()
@@ -137,7 +139,7 @@ function BulletManager:update(camera, dt)
 
             if shouldDestroy then
                 collider:destroy()
-                table.remove(bullets, i)
+                hf.removeByIndex(bullets, i)
             else
                 entry.prevX = cx
                 entry.prevY = cy
@@ -236,7 +238,7 @@ function BulletManager:destroy()
         if not collider:isDestroyed() then
 			collider:destroy()
         end
-		table.remove(self.bullets, i)
+		hf.removeByIndex(self.bullets, i)
 	end
 end
 

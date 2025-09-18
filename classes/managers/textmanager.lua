@@ -404,7 +404,7 @@ function TextManager.update(dt)
             t.time = t.time - dt
             if t.time <= 0 then
                 if t.action then pcall(t.action) end
-                table.remove(TextManager.suicideTimers, i)
+                hf.removeByIndex(TextManager.suicideTimers, i)
             end
         end
         if #TextManager.suicideTimers == 0 then

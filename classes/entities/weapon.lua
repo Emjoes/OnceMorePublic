@@ -384,13 +384,13 @@ end
 function Weapon:undrop()
 	for i = #self.wm.droppedWeapons, 1, -1 do
         if self.wm.droppedWeapons[i] == self then
-            table.remove(self.wm.droppedWeapons, i)
+            hf.removeByIndex(self.wm.droppedWeapons, i)
             break
         end
     end
 end
 
-function Weapon:drawDropped(camera)
+function Weapon:drawDropped(camera, camX, camY, screenW, screenH, zoom, buffer)
     if not self.dropX or not self.dropY then return end
 	
 	local iconData = self.wm.weaponIcons[self.name] or self.wm.weaponIcons.pistol
@@ -407,20 +407,15 @@ function Weapon:drawDropped(camera)
 	local oy = self.wm.weaponSheet.tileHeight / 2
 	local scale = 0.25
 	
-	local zoom = settings.ZOOM
-		
-	local screenW, screenH = canvas:getDimensions()
-	local camX, camY = camera.x - screenW / zoom / 2, camera.y - screenH / zoom / 2
-	local buffer = 16
-	
 	if self.dropX > camX - buffer and self.dropX < camX + screenW / zoom + buffer and
 	   self.dropY > camY - buffer and self.dropY < camY + screenH / zoom + buffer then
-	
+
 		hf.drawOutlineImage(
 			image, 
 			quad, 
 			self.dropX, self.dropY, 
 			{
+				name = self.name,
 				width = self.fixedStrokeWidth or 2,
 				color = { self.wm.dropColor[1], self.wm.dropColor[2], self.wm.dropColor[3], self.fixedAlpha or 1 },
 				rotation = self.fixedRotation and math.rad(self.fixedRotation) or self.isThrown and math.rad(self.throwAng) or math.rad(rotation),
@@ -428,7 +423,7 @@ function Weapon:drawDropped(camera)
 				sy = scale,
 				ox = ox,
 				oy = oy,
-				camera = camera
+				camera = camera,
 			}
 		)
 	end

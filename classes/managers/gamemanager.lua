@@ -97,9 +97,16 @@ function GameManager:reset()
 	self.labels = {}
 	
 	self.blackFogs = {}
+	
+	self.screenW = canvas:getWidth()
+	self.screenH = canvas:getHeight()
+	self.zoom = settings.ZOOM
+	self.buffer = 16
 end
 
 function GameManager:defaultEnter(old_state, params)
+	self.leaving = false
+	
 	self.old_state = old_state
 	
 	local function afterScript()
@@ -118,8 +125,6 @@ function GameManager:defaultEnter(old_state, params)
 	if ok and res and res ~= self.identity then
 		self.prevIdentity = old_state.identity
 	end
-
-	self.leaving = false
 	
 	if self.musicStopOnLeave == nil then
 		self:setMusicContinue(true)
@@ -153,6 +158,10 @@ function GameManager:defaultEnter(old_state, params)
 end
 
 function GameManager:defaultUpdate(dt)
+	if self.identity ~= "console" then
+		self.params.cursor:update(dt)
+	end
+
 	if not self.isStartWaiting then
 		if self.timer then
 			self.timer:update(dt)
@@ -190,7 +199,7 @@ function GameManager:defaultUpdate(dt)
 				for i = #self.enemies, 1, -1 do
 					local enemy = self.enemies[i]
 					if enemy:isKilled() then
-						table.remove(self.enemies, i)
+						hf.removeByIndex(self.enemies, i)
 					else
 						enemy:update(self.player, self.params, self.state, self.startName, dt)
 					end
@@ -238,17 +247,6 @@ function GameManager:defaultUpdate(dt)
 					
 					if self.player then
 						local mx, my = self.params.camera:toWorldCoords(love.mouse.getPosition())
-							
-						if settings.MOVE_CAMERA then
-							local moveX, moveY = 0, 0
-							
-							if love.keyboard.isDown("up") then moveY = moveY - 1 end
-							if love.keyboard.isDown("down") then moveY = moveY + 1 end
-							if love.keyboard.isDown("left") then moveX = moveX - 1 end
-							if love.keyboard.isDown("right") then moveX = moveX + 1 end
-							
-							self.cameraMoveX, self.cameraMoveY = (self.cameraMoveX or 0) + dt * 200 * moveX, (self.cameraMoveY or 0) + dt * 200 * moveY
-						end
 						
 						if self.player.isAiming then
 							local sx = self.player.x + (mx - self.player.x) * settings.PLAYER_AIM_SCALE
@@ -308,6 +306,9 @@ function GameManager:defaultUpdate(dt)
 end
 
 function GameManager:defaultDraw()
+    self.camX = self.params.camera.x - self.screenW / self.zoom / 2
+	self.camY = self.params.camera.y - self.screenH / self.zoom / 2
+	
 	if not self.bossKillScreen then
 		if not self.isStartWaiting then
 			love.graphics.setColor(self.fillColor or self.fill or settings.FILL_COLOR_DAY)
@@ -315,13 +316,19 @@ function GameManager:defaultDraw()
 			love.graphics.setColor(1, 1, 1, 1)
 			
 			if self.state ~= "ui" then
+				self.params.camera:attach(2)
+				
 				self:drawDown(self.params.camera)
 				
 				cm:draw(self.params.camera)
+				
+				self.params.camera:detach(2)
 					
-				wm:drawDroppedWeapons(self.params.camera, false)
+				self:drawDroppedWeapons(self.params.camera, false)
 					
-				wm:drawDroppedWeapons(self.params.camera, true)
+				self:drawDroppedWeapons(self.params.camera, true)
+				
+				self.params.camera:attach(2)
 					
 				self:drawEntities(self.params.camera)
 				
@@ -362,6 +369,8 @@ function GameManager:defaultDraw()
 				self:drawBlackFogsUpper(self.params.camera)
 
 				self:drawExit(self.params.camera)
+				
+				self.params.camera:detach(2)
 				
 				if self.bigText then
 					self:drawBigText()
@@ -524,11 +533,11 @@ function GameManager:defaultKeypressed(key)
 	end
 
 	if not self.isStartFading then
-		if not self.leaving and self.identity ~= "main_menu" 
-				and self.state == "level" and (not self.startAlpha or self.startAlpha == 1) then
-				
-			if key == "escape" then
+		if not self.leaving and (not self.startAlpha or self.startAlpha == 1) then
+			if key == "escape" and self.state == "level" then
 				return Gamestate.push(self.params.gamestates.pause_menu, self.params)
+			elseif key == "`" then
+				return Gamestate.push(self.params.gamestates.console, self.params)
 			elseif key == "q" and settings.DEBUG == 1 and not self.startAlpha then
 				for _, enemy in ipairs(self.enemies) do
 					enemy:kill(0)
@@ -699,10 +708,10 @@ function GameManager:buildPathMap(wallMap)
             elseif side == "right"
             and box.x + box.w == tileSize and box.h == tileSize then
                 return true
-            elseif side == "top"
+            elseif side == "up"
             and box.y == 0 and box.w == tileSize then
                 return true
-            elseif side == "bottom"
+            elseif side == "down"
             and box.y + box.h == tileSize and box.w == tileSize then
                 return true
             end
@@ -723,10 +732,10 @@ function GameManager:buildPathMap(wallMap)
                 local mapper = hf.getEdgeRectsMapper(imageData, quad)
                 local hitboxes = mapper(0, 0)
 
+                up = not isBlocked(hitboxes, "up")
+                down = not isBlocked(hitboxes, "down")
                 left = not isBlocked(hitboxes, "left")
                 right = not isBlocked(hitboxes, "right")
-                up = not isBlocked(hitboxes, "top")
-                down = not isBlocked(hitboxes, "bottom")
             end
 
             self.pathMap[row][col] = {
@@ -866,7 +875,7 @@ function GameManager:replaceEntity(ent1, ent2)
 	for _, old in ipairs(oldEntities) do
 		for i = #self.entities, 1, -1 do
 			if self.entities[i] == old then
-				table.remove(self.entities, i)
+				hf.removeByIndex(self.entities, i)
 			end
 		end
 	end
@@ -1160,6 +1169,50 @@ function GameManager:createDoor(pos, r, c, direction)
     local door = Door:new(self.params.world, self.tileset, quad, r - 1, c - 1, direction)
     table.insert(self.doors, door)
 	
+	if self.pathMap then
+		if door.orientation == "vertical" then
+			if door.direction == 1 then
+				if c ~= #self.pathMap[1] - 1 then
+					self.pathMap[r][c + 1].down = false
+					self.pathMap[r + 1][c + 1].up = false
+				end
+				if c ~= 1 then
+					self.pathMap[r][c].down = false
+					self.pathMap[r + 1][c].up = false
+				end
+			else
+				if c ~= #self.pathMap[1] - 1 then
+					self.pathMap[r - 1][c + 1].down = false
+					self.pathMap[r][c + 1].up = false
+				end
+				if c ~= 1 then
+					self.pathMap[r - 1][c].down = false
+					self.pathMap[r][c].up = false
+				end
+			end
+		else
+			if door.direction == 1 then
+				if r ~= #self.pathMap - 1 then
+					self.pathMap[r + 1][c + 2].left = false
+					self.pathMap[r + 1][c + 1].right = false
+				end
+				if r ~= 1 then
+					self.pathMap[r][c + 2].left = false
+					self.pathMap[r][c + 1].right = false
+				end
+			else
+				if r ~= #self.pathMap - 1 then
+					self.pathMap[r + 1][c + 1].left = false
+					self.pathMap[r + 1][c].right = false
+				end
+				if r ~= 1 then
+					self.pathMap[r][c + 1].left = false
+					self.pathMap[r][c].right = false
+				end
+			end
+		end
+	end
+	
 	return door
 end
 
@@ -1203,7 +1256,8 @@ function GameManager:drawDown(camera)
 	camera:attach()
 	
     for _, layer in ipairs(self.downLayers) do
-        layer:draw(self.params.camera, self.tileOffsetRow or 0, self.tileOffsetCol or 0)
+        layer:draw(self.params.camera, self.tileOffsetRow or 0, self.tileOffsetCol or 0,
+				self.camX, self.camY, self.screenW, self.screenH, self.zoom, self.buffer)
     end
 	
 	camera:detach()
@@ -1213,7 +1267,9 @@ function GameManager:drawUp(camera)
 	camera:attach()
 	
     for _, layer in ipairs(self.upLayers) do
-        layer:draw(self.params.camera, self.tileOffsetRow or 0, self.tileOffsetCol or 0)
+	
+        layer:draw(self.params.camera, self.tileOffsetRow or 0, self.tileOffsetCol or 0,
+				self.camX, self.camY, self.screenW, self.screenH, self.zoom, self.buffer)
     end
 	
 	camera:detach()
@@ -1236,17 +1292,25 @@ function GameManager:drawEnemiesBodies(camera)
 end
 
 function GameManager:drawDoors(camera)
+	camera:attach()
+	
     for _, door in ipairs(self.doors) do
-        door:draw(self.params.camera)
+        door:draw(self.camX, self.camY, self.screenW, self.screenH, self.zoom, self.buffer)
 	end
+	
+	camera:detach()
 end
 
 function GameManager:drawGlasses(camera, broken)
+	camera:attach()
+	
     for _, glass in ipairs(self.glasses) do
 		if glass.broken == broken then
-			glass:draw(self.params.camera)
+			glass:draw(self.camX, self.camY, self.screenW, self.screenH, self.zoom, self.buffer)
 		end
 	end
+
+	camera:detach()
 end
 
 function GameManager:drawExit(camera)
@@ -1326,6 +1390,7 @@ end
 
 function GameManager:debugdraw()
 	self.params.world:draw(0.4, self.params.camera, settings.SHOW_HITBOX == 1, settings.SHOW_AREAS == 1 and self.state == "level")
+	
 	if self.state == "level" then
 		for i, enemy in ipairs(self.enemies) do
 			if settings.SHOW_AREAS == 1 and self.player:isAlive() then
@@ -1338,6 +1403,10 @@ function GameManager:debugdraw()
 				enemy:drawPathfind(self.params.camera)
 			end
 		end
+	end
+	
+	if settings.SHOW_GRID == 1 then
+		hf.drawGrid(self.params.camera, self.params.fonts.pixel16)
 	end
 end
 
@@ -1547,10 +1616,6 @@ function GameManager:openDoor(ind, instantly)
 			self.pathMap[r + 1][c + 2].down = true
 			self.pathMap[r + 2][c + 2].up = true
 		end
-	end
-	
-	for _, enemy in ipairs(self.enemies) do
-		enemy.map = self.pathMap
 	end
 end
 
@@ -2852,6 +2917,10 @@ function GameManager:showBossKillScreen(wait, t)
 	wait(t or 2.5)
 	
 	self.bossKillScreen = false
+end
+
+function GameManager:drawDroppedWeapons(camera, thrown)
+	wm:drawDroppedWeapons(camera, thrown, self.camX, self.camY, self.screenW, self.screenH, self.zoom, self.buffer)
 end
 
 return GameManager

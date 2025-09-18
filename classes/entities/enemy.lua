@@ -96,163 +96,202 @@ end
 
 -- Find path between start and goal points
 function Enemy:pathfind(start, goal)
-	local function findNearestCell(row, col)
-		local bestDist = math.huge
-		local bestCell = nil
+    local map = self.map
+    local rows = #map
+    local cols = #map[1]
+    if rows == 0 or cols == 0 then return nil end
 
-		for r = 1, #self.map do
-			for c = 1, #self.map[1] do
-				if self.map[r][c] then
-					if r == 1 or r == #self.map or c == 1 or c == #self.map[1] then
-						local dx = c - col
-						local dy = r - row
-						local dist = dx * dx + dy * dy
-						if dist < bestDist then
-							bestDist = dist
-							bestCell = { r, c }
-						end
-					end
-				end
-			end
-		end
-		return bestCell
-	end
-	
-	local function isInsideMap(r, c, map)
-        return map[r] and map[r][c]
+    local function idx(r, c) return (r - 1) * cols + c end
+    local function unidx(i)
+        local r = math.floor((i - 1) / cols) + 1
+        local c = i - (r - 1) * cols
+        return r, c
     end
 
-    local function neighbors(row, col, map)
-		local directions = {
-			{ dr = -1, dc = 0, dir = "up", opp = "down" },
-			{ dr = 1, dc = 0, dir = "down", opp = "up" },
-			{ dr = 0, dc = -1, dir = "left", opp = "right" },
-			{ dr = 0, dc = 1, dir = "right", opp = "left" }
-		}
-	
-        local n = {}
-        for _, d in ipairs(directions) do
-            local newRow, newCol = row + d.dr, col + d.dc
-            if map[row] and map[row][col] and map[newRow] and map[newRow][newCol] then
-                if map[row][col][d.dir] and map[newRow][newCol][d.opp] then
-                    table.insert(n, { newRow, newCol })
+    if not self._pf_borderCells then
+        local bc = {}
+        for r = 1, rows do
+            for c = 1, cols do
+                if map[r] and map[r][c] then
+                    if r == 1 or r == rows or c == 1 or c == cols then
+                        bc[#bc+1] = {r, c}
+                    end
                 end
             end
         end
-        return n
+        self._pf_borderCells = bc
     end
 
-    local function hash(row, col)
-        return row .. "," .. col
+    local function clamp(x, a, b)
+		if x < a then return a end
+		if x > b then return b end
+		return x
+	end
+
+	local function findNearestCell(row, col)
+		local rows = #map
+		local cols = #map[1]
+	
+		local cr = clamp(row, 1, rows)
+		local cc = clamp(col, 1, cols)
+
+		local ir = math.floor(cr + 0.5)
+		local ic = math.floor(cc + 0.5)
+
+		if ir < 1 then ir = 1 elseif ir > rows then ir = rows end
+		if ic < 1 then ic = 1 elseif ic > cols then ic = cols end
+		return {ir, ic}
+	end
+
+    local function isInsideMap(r, c)
+        return r >= 1 and r <= rows and c >= 1 and c <= cols and map[r] and map[r][c]
     end
 
-    local function cellCenter(row, col)
-        return (col - 0.5) * self.tileWidth, (row - 0.5) * self.tileHeight
+    local function heuristic(r1, c1, r2, c2)
+        local dx = c1 - c2
+        local dy = r1 - r2
+        return math.sqrt(dx * dx + dy * dy)
     end
 
+    local function visitNeighbors(r, c, cb)
+        local nr, nc = r - 1, c
+        if map[r] and map[r][c] and map[nr] and map[nr][nc] and map[r][c].up and map[nr][nc].down then
+            cb(nr, nc, 1)
+        end
+		
+        nr, nc = r + 1, c
+        if map[r] and map[r][c] and map[nr] and map[nr][nc] and map[r][c].down and map[nr][nc].up then
+            cb(nr, nc, 1)
+        end
+		
+        nr, nc = r, c - 1
+        if map[r] and map[r][c] and map[nr] and map[nr][nc] and map[r][c].left and map[nr][nc].right then
+            cb(nr, nc, 1)
+        end
+		
+        nr, nc = r, c + 1
+        if map[r] and map[r][c] and map[nr] and map[nr][nc] and map[r][c].right and map[nr][nc].left then
+            cb(nr, nc, 1)
+        end
+    end
 
-    local map = self.map
+    local sRow, sCol = start[1], start[2]
+    local gRow, gCol = goal[1], goal[2]
 
-    local startInside = isInsideMap(start[1], start[2], map)
-    local realStart = start
-
+    local startInside = isInsideMap(sRow, sCol)
+    local realStart = {sRow, sCol}
     if not startInside then
-        local nearest = findNearestCell(start[1], start[2], map)
-        if nearest then
-            realStart = nearest
-        else
-            return nil
+        local near = findNearestCell(sRow, sCol)
+        if not near then return nil end
+        realStart = near
+    end
+
+    local goalInside = isInsideMap(gRow, gCol)
+    local realGoal = {gRow, gCol}
+    if not goalInside then
+        local near = findNearestCell(gRow, gCol)
+        if not near then return nil end
+        realGoal = near
+    end
+
+    local startI = idx(realStart[1], realStart[2])
+    local goalI = idx(realGoal[1], realGoal[2])
+
+    local maxN = rows * cols
+    local gScore = {}
+    local fScore = {}
+    local cameFrom = {}
+    local closed = {}
+
+    local heap = {}
+    local heapSize = 0
+	
+    local function heapPush(val)
+        heapSize = heapSize + 1
+        heap[heapSize] = val
+        local i = heapSize
+        while i > 1 do
+            local parent = math.floor(i / 2)
+            if fScore[ heap[parent] ] <= fScore[ heap[i] ] then break end
+            heap[parent], heap[i] = heap[i], heap[parent]
+            i = parent
         end
     end
 	
-	local goalInside = isInsideMap(goal[1], goal[2], map)
-    local realGoal = goal
-
-    if not goalInside then
-        local nearest = findNearestCell(goal[1], goal[2], map)
-        if nearest then
-            realGoal = nearest
-        else
-            return nil
+    local function heapPop()
+        if heapSize == 0 then return nil end
+        local root = heap[1]
+        heap[1] = heap[heapSize]
+        heap[heapSize] = nil
+        heapSize = heapSize - 1
+        local i = 1
+        while true do
+            local l = i * 2
+            local r = l + 1
+            local smallest = i
+            if l <= heapSize and fScore[ heap[l] ] < fScore[ heap[smallest] ] then smallest = l end
+            if r <= heapSize and fScore[ heap[r] ] < fScore[ heap[smallest] ] then smallest = r end
+            if smallest == i then break end
+            heap[i], heap[smallest] = heap[smallest], heap[i]
+            i = smallest
         end
+        return root
     end
 
-    local frontier = { realStart }
-    local cameFrom = {}
-    local visited = {}
+    for i = 1, maxN do gScore[i] = nil; fScore[i] = nil; cameFrom[i] = nil; closed[i] = nil end
+    gScore[startI] = 0
+    fScore[startI] = heuristic(realStart[1], realStart[2], realGoal[1], realGoal[2])
+    heapPush(startI)
 
-    cameFrom[hash(realStart[1], realStart[2])] = nil
-    visited[hash(realStart[1], realStart[2])] = true
-
-    while #frontier > 0 do
-        local current = table.remove(frontier, 1)
-        local row, col = current[1], current[2]
-
-        if row == realGoal[1] and col == realGoal[2] then break end
-
-        for _, next in ipairs(neighbors(row, col, map)) do
-            local nextRow, nextCol = next[1], next[2]
-            local key = hash(nextRow, nextCol)
-            if not visited[key] then
-                table.insert(frontier, { nextRow, nextCol })
-                cameFrom[key] = { row, col }
-                visited[key] = true
-            end
+    local found = false
+    while heapSize > 0 do
+        local current = heapPop()
+        if current == goalI then
+            found = true
+            break
         end
+        closed[current] = true
+        local cr, cc = unidx(current)
+		
+        visitNeighbors(cr, cc, function(nr, nc, cost)
+            local ni = idx(nr, nc)
+            if closed[ni] then return end
+            local tentative = gScore[current] + cost
+            if not gScore[ni] or tentative < gScore[ni] then
+                cameFrom[ni] = current
+                gScore[ni] = tentative
+                fScore[ni] = tentative + heuristic(nr, nc, realGoal[1], realGoal[2])
+                heapPush(ni)
+            end
+        end)
+    end
+
+    if not found then
+        return nil
     end
 
     local path = {}
-    local current = realGoal
-    while current do
-        table.insert(path, 1, current)
-        current = cameFrom[hash(current[1], current[2])]
+    local cur = goalI
+    while cur do
+        local r, c = unidx(cur)
+        path[#path+1] = {r, c}
+        cur = cameFrom[cur]
     end
 	
-    if #path == 0 or path[1][1] ~= realStart[1] or path[1][2] ~= realStart[2] then
-		return nil
+    local n = #path
+    for i = 1, math.floor(n / 2) do
+        path[i], path[n - i + 1] = path[n - i + 1], path[i]
     end
-	
-	if not startInside then
+
+    if not startInside then
         table.insert(path, 1, start)
     end
-
-    local optimized = {}
-    table.insert(optimized, path[1])
-    local i = 1
-
-    self.debugRays = {}
-
-    while i <= #path do
-        local j = i + 1
-        local best = i + 1
-
-        local x1, y1 = cellCenter(path[i][1], path[i][2])
-
-        while j <= #path do
-            local x2, y2 = cellCenter(path[j][1], path[j][2])
-
-            table.insert(self.debugRays, { x1 = x1, y1 = y1, x2 = x2, y2 = y2, blocked = false })
-
-            if self:hasObstacle(x1, y1, x2, y2) then
-                self.debugRays[#self.debugRays].blocked = true
-                break
-            end
-
-            best = j
-            j = j + 1
-        end
-		
-		if path[best] then
-			table.insert(optimized, path[best])
-		end
-        i = best
-    end
 	
-    return optimized
+	return path
 end
 
 -- Check enemy hearing of bullet and set trigger if found
-function Enemy:checkHearingBullet()
+function Enemy:checkHearingBullet(player)
 	local x, y = self.collider:getPosition()
 	local collisions = self.collider.world:queryCircleArea(x, y, self.hearBulletRadius, { "Bullet_Player" })
 
@@ -260,120 +299,79 @@ function Enemy:checkHearingBullet()
 		local class = col.collision_class
 		local vx, vy = col:getLinearVelocity()
 		local tx, ty = col:getPosition()
-		local cx, cy = self:limitBounds(tx, ty)
 		
-		if (self.triggerType ~= "Player" or self.triggerReachedTime ~= nil) 
-		        and self.lastHeardBullet ~= col 
-		        and self:existsPath({ x = cx, y = cy })
-		        and (not self:hasObstacle(x, y, tx, ty) or math.random(100) < settings.ENEMY_HEAR_CHANCE)
-				and col.weapon and not col.weapon.silent then
-			
-			self.triggerPos = { x = cx, y = cy }
-			self.triggerType = "Bullet_Player"
-			self.lastHeardBullet = col
-			self.targetPos = nil
+		if not self:hasObstacle(x, y, tx, ty) and col.weapon and not col.weapon.silent then
+			return self:setTriggerToPlayer(player)
 		end
 	end
-	
-	self:correctPath()
 end
 
 -- Check enemy hearing of player and set trigger if found
-function Enemy:checkHearingPlayer()
-	local x, y = self.collider:getPosition()
-	local collisions = self.collider.world:queryCircleArea(x, y, self.alwaysTrigger and 2000 or self.hearPlayerRadius, { "Player" })
-
-	for _, col in ipairs(collisions) do
-		local class = col.collision_class
-		local vx, vy = col:getLinearVelocity()
-		local tx, ty = col:getPosition()
-		local cx, cy = self:limitBounds(tx, ty)
+function Enemy:checkHearingPlayer(player)
+	if player and player:isAlive() then
+		if self.alwaysTrigger then
+			return self:setTriggerToPlayer(player)
+		end
 		
-		if (vx ~= 0 or vy ~= 0) 
-		        and (not self:hasObstacle(x, y, tx, ty) or self.alwaysTrigger)
-				and self:existsPath({ x = cx, y = cy }) then
+		local x, y = self.x, self.y
+		local vx, vy = player.collider:getLinearVelocity()
+		
+		local px, py = player.x, player.y
+		local dx, dy = px - x, py - y
+		local dist = dx ^ 2 + dy ^ 2
 			
-			self.triggerPos = { x = cx, y = cy }
-			self.triggerType = "Player"
-			self.lastHeardBullet = nil
-			self.targetPos = nil
+		if dist <= self.hearPlayerRadius ^ 2 and (vx ~= 0 or vy ~= 0) and not self:hasObstacle(x, y, player.x, player.y) then
+			return self:setTriggerToPlayer(player)
 		end
 	end
-	
-	self:correctPath()
-end
-
--- Check enemy hearing and set trigger if found
-function Enemy:checkHearing()
-	self:checkHearingBullet()
-	self:checkHearingPlayer()
 end
 
 -- Check enemy vision and set trigger if found
-function Enemy:checkVision()
-	local lastCanShootPlayer = self.canShootPlayer
-	
-	self.canShootPlayer = false
-	self.seeSomething = false
+function Enemy:checkVisionPlayer(player)
+	if player and player:isAlive() then
+		self.canShootPlayer = false
+		self.seeSomething = false
 
-	local x, y = self.collider:getPosition()
-	local viewAngle = self.rotation - math.pi / 2
-	local halfFov = self.visionAngle / 2
-
-	local results = self.collider.world:queryCircleArea(x, y, self.visionRadius, { "Player", "Bullet_Player" }, false)
-
-	local closestPlayer = nil
-	local closestBullet = nil
-
-	for _, col in ipairs(results) do
-		local cx, cy = col:getPosition()
-		local dx, dy = cx - x, cy - y
-		local tx, ty = self:limitBounds(cx, cy)
-
+		local x, y = self.x, self.y
+		local viewAngle = self.rotation - math.pi / 2
+		local halfFov = self.visionAngle / 2
+		
+		local px, py = player.x, player.y
+		local dx, dy = px - x, py - y
+		local dist = dx ^ 2 + dy ^ 2
+		
 		local angleTo = math.atan2(dy, dx)
 		local diffAngle = math.abs((angleTo - viewAngle + math.pi) % (2 * math.pi) - math.pi)
 
-		if diffAngle <= halfFov and not self:hasObstacle(x, y, tx, ty, true) then
-			if col.collision_class == "Player" then
-				closestPlayer = { x = tx, y = ty }
-				break
-			elseif col.collision_class == "Bullet_Player" 
-					and not closestPlayer 
-					and col ~= self.lastHeardBullet 
-					and col.weapon and not col.weapon.silent then
-					
-				closestBullet = { x = tx, y = ty, col = col }
-			end
+		if diffAngle <= halfFov and dist <= self.visionRadius ^ 2 and not self:hasObstacle(x, y, px, py, true) then
+			self.canShootPlayer = dist <= self.shootRadius ^ 2 and self.weapon and not self.weapon:checkWall(self.collider.world, rotation)
+			self.seeSomething = true
+			return self:setTriggerToPlayer(player)
 		end
 	end
+end
 
-	if closestPlayer then
-		local dist = (self.x - closestPlayer.x) ^ 2 + (self.y - closestPlayer.y) ^ 2
-		
-		local px, py = closestPlayer.x, closestPlayer.y
-		local dx, dy = px - self.x, py - self.y
-		local rotation = math.atan2(dy, dx) + math.pi / 2
-		
-		self.canShootPlayer = dist <= self.shootRadius ^ 2 and self.weapon and not self.weapon:checkWall(self.collider.world, rotation)
-		
-		if lastCanShootPlayer and not self.canShootPlayer then
-			self:waitTrigger()
+-- Sets enemy trigger on player
+function Enemy:setTriggerToPlayer(player)
+	local cx, cy = self:limitBounds(player.x, player.y)
+	local dx, dy = cx - self.x, cy - self.y
+	local rotation = math.atan2(dy, dx) + math.pi / 2
+	local pos = {x = cx, y = cy}
+	
+	if self:existsPath(pos) then
+		if not self:hasObstacle(self.x, self.y, cx, cy) then
+			self.path = nil
+			self.pathStep = nil
 		end
+	
+		self.triggerPos = pos
+		self.triggerType = "Player"
+		self.targetPos = nil
 		
-		if self:existsPath(closestPlayer) then
-			self.triggerPos = closestPlayer
-			self.triggerType = "Player"
-			self.lastHeardBullet = nil
-			self.seeSomething = true
-		end
-	elseif closestBullet and self:existsPath(closestBullet) then
-		self.triggerPos = { x = closestBullet.x, y = closestBullet.y }
-		self.triggerType = "Bullet_Player"
-		self.lastHeardBullet = closestBullet.col
-		self.seeSomething = true
+		return true
 	end
 	
-	self:correctPath()
+	return false
 end
 
 -- Check if path to position exists
@@ -393,10 +391,7 @@ function Enemy:correctPath()
 		
 		if self.path and self.path[#self.path] then
 			local last = self.path[#self.path]
-			local lastCol = math.ceil(last[1] / self.tileWidth)
-			local lastRow = math.ceil(last[2] / self.tileHeight)
-
-			if lastRow ~= r or lastCol ~= c then
+			if last[1] ~= r or last[2] ~= c then
 				self.path = nil
 				self.triggerReachedTime = nil
 				self.targetPos = nil
@@ -436,8 +431,11 @@ function Enemy:update(player, params, state, start, dt)
 			local lastTrigger = self.triggerPos
 			
 			if not self.noChecking then
-				self:checkHearing()
-				self:checkVision()
+				local triggered = false
+				if not triggered then triggered = self:checkVisionPlayer(player) end
+				if not triggered then triggered = self:checkHearingPlayer(player) end
+				if not triggered then triggered = self:checkHearingBullet(player) end
+				self:correctPath()
 			end
 			
 			if self.canShootPlayer then
@@ -535,8 +533,8 @@ function Enemy:goToTrigger(dt)
 
             self.triggerReachedTime = nil
         else
-			self.collider:setPosition(tx, ty)
             self:stopMoving()
+			self.collider:setPosition(tx, ty)
 			
 			if self.triggerReachedTime == nil then
 				self.goToTriggerDelay = settings.ENEMY_REACTION_TIME
@@ -551,14 +549,16 @@ function Enemy:goToTrigger(dt)
         end
 
     elseif self.path and self.pathStep and self.pathStep <= #self.path then
+		local prevTile = self.path[self.pathStep - 1]
         local tile = self.path[self.pathStep]
         local tx = (tile[2] - 0.5) * self.tileWidth
         local ty = (tile[1] - 0.5) * self.tileHeight
         local dx = tx - self.x
         local dy = ty - self.y
         local dist = math.sqrt(dx * dx + dy * dy)
-
+		
         if dist < 1 then
+			self:stopMoving(true)
 			self.collider:setPosition(tx, ty)
             self.pathStep = self.pathStep + 1
         else
@@ -568,7 +568,7 @@ function Enemy:goToTrigger(dt)
 
             self.collider:setLinearVelocity(vx, vy)
 			self.collider:setType("dynamic")
-            self.rotation = math.atan2(dy, dx) + math.pi / 2
+            self.rotation = math.atan2(tile[1] - prevTile[1], tile[2] - prevTile[2]) + math.pi / 2
             self:animateLegs(vx, vy)
 
             self.triggerReachedTime = nil
@@ -648,25 +648,28 @@ function Enemy:makeWalk(current)
         return
     end
 
-    if self.path and self.pathStep <= #self.path then
+    if self.path and self.pathStep and self.pathStep <= #self.path then
+        local prevTile = self.path[self.pathStep - 1]
         local tile = self.path[self.pathStep]
-        local stepX = (tile[2] - 0.5) * self.tileWidth
-        local stepY = (tile[1] - 0.5) * self.tileHeight
-        local dx = stepX - self.x
-        local dy = stepY - self.y
+        local tx = (tile[2] - 0.5) * self.tileWidth
+        local ty = (tile[1] - 0.5) * self.tileHeight
+        local dx = tx - self.x
+        local dy = ty - self.y
         local dist = math.sqrt(dx * dx + dy * dy)
 
         if dist < 1 then
-			self:stopMoving()
+			self:stopMoving(true)
+			self.collider:setPosition(tx, ty)
             self.pathStep = self.pathStep + 1
         else
             local speed = current[4] or self.weapon and self.weapon.walkPercent and self.walkSpeed * self.weapon.walkPercent / 100 or self.walkSpeed
             local vx = dx / dist * speed
             local vy = dy / dist * speed
+			
             self.collider:setLinearVelocity(vx, vy)
 			self.collider:setType("dynamic")
+            self.rotation = math.atan2(tile[1] - prevTile[1], tile[2] - prevTile[2]) + math.pi / 2
             self:animateLegs(vx, vy)
-            self.rotation = math.atan2(dy, dx) + math.pi / 2
         end
     else
         self.path = nil
@@ -965,11 +968,14 @@ function Enemy:waitTrigger()
 end
 
 -- Stop moving fully
-function Enemy:stopMoving()
+function Enemy:stopMoving(withoutLegs)
 	if self:isAlive() then
 		self.collider:setLinearVelocity(0, 0)
 		self.collider:setType("static")
-		self.legsAnimation.currentFrame = 1
+		
+		if not withoutLegs then
+			self.legsAnimation.currentFrame = 1
+		end
 	end
 end
 

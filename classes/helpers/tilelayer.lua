@@ -206,51 +206,87 @@ function TileLayer:new(world, tileSheet, mapData, colClass)
     return self
 end
 
-function TileLayer:draw(camera, offsetRow, offsetCol)
-    local zoom = settings.ZOOM
-	
-    local screenW, screenH = canvas:getDimensions()
-    local camX, camY = camera.x - screenW / zoom / 2, camera.y - screenH / zoom / 2
-
+function TileLayer:draw(camera, offsetRow, offsetCol, camX, camY, screenW, screenH, zoom, buffer)
     local tileW, tileH = self.tileSheet.tileWidth, self.tileSheet.tileHeight
+    offsetRow = offsetRow or 0
+    offsetCol = offsetCol or 0
 
-    local scaledTileW = tileW * zoom
-    local scaledTileH = tileH * zoom
+    local tilesTable = self.tileSheet.tiles
+    local tilesImage = self.tileSheet.image
+    local map = self.mapData
+    local cmap = self.colliderMap
 
-    local offRow = offsetRow or 0
-    local offCol = offsetCol or 0
-	local buffer = 16
+    local invZoom = 1 / (zoom or 1)
+    local worldViewW = (screenW or (canvas and canvas:getDimensions() or love.graphics.getWidth())) * invZoom
+    local worldViewH = (screenH or (canvas and canvas:getDimensions() or love.graphics.getHeight())) * invZoom
 
-    for y = 1, self.height do
-        for x = 1, self.width do
-            local worldX = (x - 1 + offCol) * tileW
-            local worldY = (y - 1 + offRow) * tileH
+    local minX = math.floor((camX - buffer) / tileW) + 1 - offsetCol
+    local minY = math.floor((camY - buffer) / tileH) + 1 - offsetRow
+    local maxX = math.ceil((camX + worldViewW + buffer) / tileW) - offsetCol
+    local maxY = math.ceil((camY + worldViewH + buffer) / tileH) - offsetRow
 
-            if worldX > camX - buffer and worldX < camX + screenW / zoom + buffer and
-               worldY > camY - buffer and worldY < camY + screenH / zoom + buffer then
+    if minX < 1 then minX = 1 end
+    if minY < 1 then minY = 1 end
+    if maxX > self.width then maxX = self.width end
+    if maxY > self.height then maxY = self.height end
 
-                local row, col = self.mapData[y][x][1], self.mapData[y][x][2]
-                if row ~= 0 and col ~= 0 then
-                    local cell = self.colliderMap[y] and self.colliderMap[y][x]
+    local visibleW = maxX - minX + 1
+    local visibleH = maxY - minY + 1
+    local capacity = visibleW * visibleH
+    if capacity < 1 then return end
+
+    if not self.viewBatch then
+        local maxCap = math.max(1, math.min(self.width * self.height, 65536)) 
+        self.viewBatch = love.graphics.newSpriteBatch(tilesImage, maxCap, "dynamic")
+    else
+        if self.viewBatch:getTexture() ~= tilesImage then
+            self.viewBatch = love.graphics.newSpriteBatch(tilesImage, math.max(1, self.width * self.height), "dynamic")
+        end
+    end
+
+    self.viewBatch:clear()
+
+    for y = minY, maxY do
+        local rowData = map[y]
+        local cmapRow = cmap and cmap[y]
+        local worldY = (y - 1 + offsetRow) * tileH
+        for x = minX, maxX do
+            local cellData = rowData and rowData[x]
+            if cellData then
+                local rowIdx = cellData[1]
+                local colIdx = cellData[2]
+                if rowIdx ~= 0 and colIdx ~= 0 then
                     local skip = false
+                    local cell = cmapRow and cmapRow[x]
                     if cell then
-                        for _, c in ipairs(cell) do
-                            if c:isDestroyed() then skip = true; break end
+                        for i = 1, #cell do
+                            local c = cell[i]
+                            if c then
+                                if c._destroyed then
+                                    skip = true
+                                    break
+                                end
+                                if c.isDestroyed and c:isDestroyed() then
+                                    skip = true
+                                    break
+                                end
+                            end
                         end
                     end
+
                     if not skip then
-                        local quad = self.tileSheet.tiles[row][col]
-                        love.graphics.draw(
-                            self.tileSheet.image,
-                            quad,
-                            worldX,
-                            worldY
-                        )
+                        local quad = tilesTable[rowIdx] and tilesTable[rowIdx][colIdx]
+                        if quad then
+                            local worldX = (x - 1 + offsetCol) * tileW
+                            self.viewBatch:add(quad, worldX, worldY)
+                        end
                     end
                 end
             end
         end
     end
+
+    love.graphics.draw(self.viewBatch)
 end
 
 function TileLayer:destroy()
