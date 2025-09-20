@@ -29,8 +29,8 @@ function scene:draw()
 	self:defaultDraw()
 end
 
-function scene:keypressed(key)
-	self:defaultKeypressed(key)
+function scene:keypressed(key, scancode)
+	self:defaultKeypressed(key, scancode)
 end
 
 function scene:leave()

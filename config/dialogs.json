@@ -26,6 +26,12 @@
         "options":             "Настройки",
         "exit":                "Выйти",
 		"main_menu":           "Главное меню",
+		"make_restart":        "Начать заново",
+		
+		"exit_confirm":        "Вы точно хотите\nвыйти из игры?",
+		"new_game_confirm":    "Вы точно хотите\nначать новую игру?",
+		"restart_confirm":     "Вы точно хотите начать\nвесь уровень заново?",
+		"main_menu_confirm":   "Вы точно хотите выйти\nв главное меню?",
 		
 		"paused":              "Пауза",
 		
@@ -342,6 +348,12 @@
         "options":             "Options",
         "exit":                "Exit",
 		"main_menu":           "Main menu",
+		"make_restart":        "Restart level",
+		
+		"exit_confirm":        "Are you sure you want\nto quit the game?",
+		"new_game_confirm":    "Are you sure you want\nto start a new game?",
+		"restart_confirm":     "Are you sure you want\nto restart the level?",
+		"main_menu_confirm":   "Are you sure you want\nto quit to main menu?",
 		
 		"paused":              "Pause",
 		

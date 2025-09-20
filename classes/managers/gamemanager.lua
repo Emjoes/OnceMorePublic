@@ -41,6 +41,7 @@ function GameManager:new(state)
 	self.hudArrowRight = love.graphics.newImage("assets/gfx/imgs/hud/arrow_right.png")
 	self.hudLock = love.graphics.newImage("assets/gfx/imgs/hud/lock.png")
 	self.playerIcon = love.graphics.newImage("assets/gfx/imgs/hud/player_icon.png")
+	self.objectset = SpriteSheet:new("assets/gfx/imgs/entities/objects.png", 64, 64)
 	
 	self.hudArrowLeft:setFilter("nearest", "nearest")
 	self.hudArrowRight:setFilter("nearest", "nearest")
@@ -55,6 +56,9 @@ function GameManager:new(state)
 end
 
 function GameManager:reset()
+	self.dress = suit:new()
+	self.dress.theme = theme
+
 	self.exitArrow = SimpleAnimation:new("assets/gfx/imgs/hud/arrow_down.png", 0.075)
 	
 	self.downLayers = {}
@@ -95,6 +99,7 @@ function GameManager:reset()
 	
 	self.buttons = {}
 	self.labels = {}
+	self.boxes = {}
 	
 	self.blackFogs = {}
 	
@@ -269,34 +274,9 @@ function GameManager:defaultUpdate(dt)
 				self:updateSuicideScreen(dt)
 			end
 		elseif self.state == "ui" then
-			for _, button in ipairs(self.buttons) do
-				local params = button.params
-				
-				if suit.Button(unpack(params)).hit and not self.leaving then
-					if button.switchable then
-						for _, btn in ipairs(self.buttons) do
-							if btn.switchable then
-								btn.params[2].switched = false
-							end
-						end
-						
-						params[2].switched = true
-					elseif not button.silent then
-						self:playSound("uis/button")
-					end
-					
-					button.action()
-				end
-			end
+			self:loadButtons()
 			
-			local prevFont = love.graphics.getFont()
-			
-			for _, label in ipairs(self.labels) do
-				love.graphics.setFont(self.params.fonts[label.font])
-				suit.Label(unpack(label.params))
-			end
-			
-			love.graphics.setFont(prevFont)
+			self:loadLabels()
 			
 			self:loadOptions(dt)
 		end
@@ -521,7 +501,7 @@ function GameManager:defaultMousereleased(x, y, button)
     end
 end
 
-function GameManager:defaultKeypressed(key)
+function GameManager:defaultKeypressed(key, scancode)
 	if key == options.controls.perk
 			and self.state == "level" and not self.startName and not self.leaving
 			and self:isActiveSelectedPerk("dash") then
@@ -533,10 +513,10 @@ function GameManager:defaultKeypressed(key)
 	end
 
 	if not self.isStartFading then
-		if not self.leaving and (not self.startAlpha or self.startAlpha == 1) then
-			if key == "escape" and self.state == "level" then
+		if not self.leaving then
+			if key == "escape" and self.state == "level" and not self.startAlpha then
 				return Gamestate.push(self.params.gamestates.pause_menu, self.params)
-			elseif key == "`" then
+			elseif scancode == "`" and (not self.startAlpha or self.startAlpha == 1) then
 				return Gamestate.push(self.params.gamestates.console, self.params)
 			elseif key == "q" and settings.DEBUG == 1 and not self.startAlpha then
 				for _, enemy in ipairs(self.enemies) do
@@ -549,7 +529,7 @@ function GameManager:defaultKeypressed(key)
 			if key == options.controls.restart then
 				if self.player:isKilled() then
 					self:switchToRestart()
-				elseif self.player:isAlive() then
+				elseif settings.DEBUG == 1 and self.player:isAlive() then
 					self:shakeCamera()
 					
 					am:play("assets/sfx/sounds/weapons/unarmed.wav")
@@ -568,7 +548,7 @@ function GameManager:defaultKeypressed(key)
 			end
 		elseif self.state == "ui" then
 			if not self.globalTimer then
-				suit.keypressed(key)
+				self.dress:keypressed(key, scancode)
 			end
 		end
 	end
@@ -743,7 +723,53 @@ function GameManager:buildPathMap(wallMap)
                 down = down,
                 left = left,
                 right = right,
+                upleft = function() return false end,
+                upright = function() return false end,
+                downleft = function() return false end,
+                downright = function() return false end,
             }
+        end
+    end
+	
+	local function cellAt(r, c)
+        return (r >= 1 and r <= rows and c >= 1 and c <= cols) and self.pathMap[r][c] or nil
+    end
+
+    for row = 1, rows do
+        for col = 1, cols do
+            local rr, cc = row, col
+
+            self.pathMap[rr][cc].upleft = function()
+                local cell = cellAt(rr, cc)
+                if not cell then return false end
+                if rr <= 1 or cc <= 1 then return false end
+                local target = cellAt(rr - 1, cc - 1)
+                return cell.up and cell.left and target and target.down and target.right
+            end
+
+            self.pathMap[rr][cc].upright = function()
+                local cell = cellAt(rr, cc)
+                if not cell then return false end
+                if rr <= 1 or cc >= cols then return false end
+                local target = cellAt(rr - 1, cc + 1)
+                return cell.up and cell.right and target and target.down and target.left
+            end
+
+            self.pathMap[rr][cc].downleft = function()
+                local cell = cellAt(rr, cc)
+                if not cell then return false end
+                if rr >= rows or cc <= 1 then return false end
+                local target = cellAt(rr + 1, cc - 1)
+                return cell.down and cell.left and target and target.up and target.right
+            end
+
+            self.pathMap[rr][cc].downright = function()
+                local cell = cellAt(rr, cc)
+                if not cell then return false end
+                if rr >= rows or cc >= cols then return false end
+                local target = cellAt(rr + 1, cc + 1)
+                return cell.down and cell.right and target and target.up and target.left
+            end
         end
     end
 end
@@ -1396,10 +1422,10 @@ function GameManager:debugdraw()
 			if settings.SHOW_AREAS == 1 and self.player:isAlive() then
 				enemy:drawVisionCone(self.params.camera)
 			end
+			if settings.SHOW_PATHMAP == 1 and i == 1 then
+				enemy:drawPathmap(self.params.camera)
+			end
 			if settings.SHOW_PATHFIND == 1 then
-				if i == 1 then
-					enemy:drawPathmap(self.params.camera)
-				end
 				enemy:drawPathfind(self.params.camera)
 			end
 		end
@@ -1938,14 +1964,14 @@ function GameManager:createButton(params, action, switchable, setSwitch, silent)
 	if switchable then
 		table.insert(params, 2, {switched = setSwitch or false})
 	end
-	table.insert(self.buttons, {params = params, action = action, switchable = switchable, silent = silent})
+	table.insert(self.buttons, {params = params, action = action, switchable = switchable, silent = silent, gm = self})
 end
 
 function GameManager:createLabel(params, font, uppercase)
 	if uppercase then
 		params[1] = tm.upper(params[1])
 	end
-	table.insert(self.labels, {params = params, font = font})
+	table.insert(self.labels, {params = params, font = font, gm = self})
 end
 
 function GameManager:setOptions(category)
@@ -1983,7 +2009,7 @@ function GameManager:loadOptions(dt)
 					})
 				end
 				
-				local slider = suit.Slider(self.optionsValues[i], 
+				local slider = self.dress:Slider(self.optionsValues[i], 
 					cx * 2 - mh - smh - sw, mv + (i - 1) * (wh + wp + lh) + (wh - sh) / 2, 
 					sw, sh
 				)
@@ -2001,7 +2027,7 @@ function GameManager:loadOptions(dt)
 					self:playSound("weapons/pistol")
 				end
 				
-				suit.Label(tostring(self.optionsValues[i].value), 
+				self.dress:Label(tostring(self.optionsValues[i].value), 
 					{align = "right"}, 
 					mh, mv + (i - 1) * (wh + wp + lh), 
 					(cx - mh) * 2, wh
@@ -2014,7 +2040,7 @@ function GameManager:loadOptions(dt)
 					})
 				end
 				
-				local checkbox = suit.Checkbox(self.optionsValues[i], 
+				local checkbox = self.dress:Checkbox(self.optionsValues[i], 
 					cx * 2 - mh - cw, mv + (i - 1) * (wh + wp + lh) + (wh - ch) / 2, 
 					cw, ch
 				)
@@ -2050,7 +2076,7 @@ function GameManager:loadOptions(dt)
 				end
 				width = width + sbmh * 2
 				
-				local buttonL = suit.Button(self.hudArrowLeft, {id = i * 2}, 
+				local buttonL = self.dress:Button(self.hudArrowLeft, {id = i * 2}, 
 					cx * 2 - mh - sbw * 2 - sbmh * 2 - width, mv + (i - 1) * (wh + wp + lh) + (wh - sbh) / 2, 
 					sbw, sbh
 				)
@@ -2061,12 +2087,12 @@ function GameManager:loadOptions(dt)
 				else
 					text = tm.upperfirst(tostring(self:getGlobal(self.optionsValues[i].list[self.optionsValues[i].selected])))
 				end
-				local label = suit.Label(text,
+				local label = self.dress:Label(text,
 					cx * 2 - mh - sbw - sbmh - width, mv + (i - 1) * (wh + wp + lh), 
 					width, wh
 				)
 				
-				local buttonR = suit.Button(self.hudArrowRight, {id = i * 2 + 1},
+				local buttonR = self.dress:Button(self.hudArrowRight, {id = i * 2 + 1},
 					cx * 2 - mh - sbw, mv + (i - 1) * (wh + wp + lh) + (wh - sbh) / 2, 
 					sbw, sbh
 				)
@@ -2084,7 +2110,7 @@ function GameManager:loadOptions(dt)
 					table.insert(self.optionsValues, {})
 				end
 				
-				suit.Label(tm.upper(options[self.optionsCategory][name]), 
+				self.dress:Label(tm.upper(options[self.optionsCategory][name]), 
 					{align = "right"}, 
 					mh, mv + (i - 1) * (wh + wp + lh), 
 					(cx - mh) * 2, wh
@@ -2095,7 +2121,7 @@ function GameManager:loadOptions(dt)
 					table.insert(self.optionsValues, {})
 				end
 				
-				suit.Label("WIP", 
+				self.dress:Label("WIP", 
 					{align = "right"}, 
 					mh, mv + (i - 1) * (wh + wp + lh), 
 					(cx - mh) * 2, wh
@@ -2103,13 +2129,13 @@ function GameManager:loadOptions(dt)
 			end
 				
 			if i ~= #opts then
-				suit.Label("",  
+				self.dress:Label("",  
 					mh, mv + lmv + i * (wh + wp + lh) - lh * 3 / 2, 
 					(cx - mh) * 2, lh
 				)
 			end
 			
-			suit.Label(self:getGlobal(self.optionsCategory .. "_" .. name), 
+			self.dress:Label(self:getGlobal(self.optionsCategory .. "_" .. name), 
 				{align = "left"}, 
 				mh, mv + (i - 1) * (wh + wp + lh), 
 				(cx - mh) * 2, wh
@@ -2119,26 +2145,43 @@ function GameManager:loadOptions(dt)
 end
 
 function GameManager:drawUi()
-	if self.startAlpha then
-		if self.isDay then
-			suit.theme.color = theme.startColorNight
-		else
-			suit.theme.color = theme.startColorDay
-		end
-		
-		love.graphics.setColor(1, 1, 1, self.startAlpha)
-	elseif tm.isChoice() then
-		suit.theme.color = theme.choiceColor
-	else
-		suit.theme.color = theme.defaultColor
+	local function shallow_copy(orig)
+		if type(orig) ~= "table" then return orig end
+		local copy = {}
+		for k, v in pairs(orig) do copy[k] = v end
+		return copy
 	end
-	
-	if not self.withoutSuit then
-		suit.draw()
-	end
-	tm.drawChoice()
-	
-	love.graphics.setColor(1, 1, 1, 1)
+
+    local base
+    if self.startAlpha then
+        if self.isDay then
+            base = theme.startColorNight
+        else
+            base = theme.startColorDay
+        end
+        love.graphics.setColor(1, 1, 1, self.startAlpha)
+    elseif tm.isChoice() then
+        base = theme.choiceColor
+    else
+        base = theme.defaultColor
+    end
+
+    self.dress.theme.color = shallow_copy(base)
+
+    if Gamestate.current() ~= self then
+        local normal = self.dress.theme.color.normal or {1,1,1,1}
+        self.dress.theme.color.hovered = shallow_copy(normal)
+        self.dress.theme.color.active  = shallow_copy(normal)
+    end
+
+    self:drawBoxes()
+
+    if not self.withoutSuit then
+        self.dress:draw()
+    end
+    tm.drawChoice()
+
+    love.graphics.setColor(1, 1, 1, 1)
 end
 
 function GameManager:saveOptions()
@@ -2162,12 +2205,12 @@ function GameManager:loadStartChoose()
 			bmh = cw / 2 - ww / 2 - bp - bw
 		end
 		
-		local buttonWL = suit.Button(self.hudArrowLeft, {id = 1}, 
+		local buttonWL = self.dress:Button(self.hudArrowLeft, {id = 1}, 
 			bmh, (ch / 2 - rectH / 2 - blackPaddingY) / 2 - bh / 2,
 			bw, bh
 		)
 		
-		local buttonWR = suit.Button(self.hudArrowRight, {id = 2}, 
+		local buttonWR = self.dress:Button(self.hudArrowRight, {id = 2}, 
 			bmh + bw + bp * 2 + ww, (ch / 2 - rectH / 2 - blackPaddingY) / 2 - bh / 2,
 			bw, bh
 		)
@@ -2187,12 +2230,12 @@ function GameManager:loadStartChoose()
 			
 			bmh = cw - (bmh + bw * 2 + bp * 2 + ww)
 			
-			buttonWL = suit.Button(self.hudArrowLeft, {id = 3}, 
+			buttonWL = self.dress:Button(self.hudArrowLeft, {id = 3}, 
 				bmh, (ch / 2 - rectH / 2 - blackPaddingY) / 2 - bh / 2,
 				bw, bh
 			)
 			
-			buttonWR = suit.Button(self.hudArrowRight, {id = 4}, 
+			buttonWR = self.dress:Button(self.hudArrowRight, {id = 4}, 
 				bmh + bw + bp * 2 + ww, (ch / 2 - rectH / 2 - blackPaddingY) / 2 - bh / 2,
 				bw, bh
 			)
@@ -2243,7 +2286,7 @@ function GameManager:drawStartChoice()
 			(ch / 2 - rectH / 2 - blackPaddingY) / 2 - bh / 2 - blackPaddingY,
 			bw + blackPaddingY * 2, 
 			bh + blackPaddingY * 2,
-			suit.theme.cornerRadius
+			self.dress.theme.cornerRadius
 		)
 		
 		love.graphics.rectangle(
@@ -2252,7 +2295,7 @@ function GameManager:drawStartChoice()
 			(ch / 2 - rectH / 2 - blackPaddingY) / 2 - bh / 2 - blackPaddingY, 
 			bw + blackPaddingY * 2, 
 			bh + blackPaddingY * 2,
-			suit.theme.cornerRadius
+			self.dress.theme.cornerRadius
 		)
 		
 		local _, _, quadW, quadH = wm.weaponSheet.tiles[row][col]:getViewport()
@@ -2301,7 +2344,7 @@ function GameManager:drawStartChoice()
 				(ch / 2 - rectH / 2 - blackPaddingY) / 2 - bh / 2 - blackPaddingY,
 				bw + blackPaddingY * 2, 
 				bh + blackPaddingY * 2,
-				suit.theme.cornerRadius
+				self.dress.theme.cornerRadius
 			)
 			
 			love.graphics.rectangle(
@@ -2310,7 +2353,7 @@ function GameManager:drawStartChoice()
 				(ch / 2 - rectH / 2 - blackPaddingY) / 2 - bh / 2 - blackPaddingY, 
 				bw + blackPaddingY * 2, 
 				bh + blackPaddingY * 2,
-				suit.theme.cornerRadius
+				self.dress.theme.cornerRadius
 			)
 		
 			hf.drawOutlineImage(
@@ -2792,7 +2835,7 @@ function GameManager:getBoss(tag, hp)
 end
 
 function GameManager:createObject(name, quadPos, setPos, colliders, closeCells, quadSize, tileSize)
-    local quad = self.spriteset:getQuad(quadPos[1], quadPos[2])
+    local quad = self.objectset:getQuad(quadPos[1], quadPos[2])
     local row, col = setPos[1], setPos[2]
 
     local createdColls = {}
@@ -2815,7 +2858,7 @@ function GameManager:createObject(name, quadPos, setPos, colliders, closeCells, 
         end
     end
 
-    local object = Object:new(name, self.spriteset.image, quad, row, col, createdColls, tileSize)
+    local object = Object:new(name, self.objectset.image, quad, row, col, createdColls, tileSize)
     object.closeCells = closeCells or {}
     table.insert(self.objects, object)
 
@@ -2922,5 +2965,82 @@ end
 function GameManager:drawDroppedWeapons(camera, thrown)
 	wm:drawDroppedWeapons(camera, thrown, self.camX, self.camY, self.screenW, self.screenH, self.zoom, self.buffer)
 end
+
+function GameManager:loadButtons()
+	for _, button in ipairs(self.buttons) do
+		if button.gm == self then
+			local params = button.params
+			local btn = self.dress:Button(unpack(params))
+			
+			if Gamestate.current() ~= self then
+				btn.hit = false
+			end
+			
+			if btn.hit and not self.leaving and not suit.click_consumed then
+				self.dress.click_consumed = true
+				if button.switchable then
+					for _, btn in ipairs(self.buttons) do
+						if btn.switchable then
+							btn.params[2].switched = false
+						end
+					end
+					
+					params[2].switched = true
+				elseif not button.silent then
+					self:playSound("uis/button")
+				end
+				
+				button.action()
+			end
+		end
+	end
+end
+
+function GameManager:loadLabels()
+	local prevFont = love.graphics.getFont()
+	
+	for _, label in ipairs(self.labels) do
+		if label.gm == self then
+			love.graphics.setFont(self.params.fonts[label.font])
+			self.dress:Label(unpack(label.params))
+		end
+	end
+	
+	love.graphics.setFont(prevFont)
+end
+
+function GameManager:addBox(x, y, w, h)
+	table.insert(self.boxes, {x = x, y = y, w = w, h = h})
+end
+
+function GameManager:drawBoxes()
+	love.graphics.setColor(self.fill)
+	
+	for _, box in ipairs(self.boxes) do
+		love.graphics.rectangle("fill", box.x, box.y, box.w, box.h, self.dress.theme.cornerRadius)
+	end
+	
+	love.graphics.setColor(1, 1, 1)
+end
+
+function GameManager:switchToConfirmMenu(caption, yesFunc, noFunc)
+    self.params.confirmPrevState = self
+    self.params.confirmCaption = caption
+
+    local function wrapCallback(orig, result)
+        return function(...)
+            self.params.confirmResult = result
+            if type(orig) == "function" then
+                return orig(...)
+            end
+        end
+    end
+
+    self.params.confirmYesFunc = wrapCallback(yesFunc, "yes")
+    self.params.confirmNoFunc = wrapCallback(noFunc or function() Gamestate.pop() end, "no")
+
+    return Gamestate.push(self.params.gamestates.confirm_menu, self.params)
+end
+
 
 return GameManager

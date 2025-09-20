@@ -1,3 +1,5 @@
+local utf8 = require "utf8"
+
 local Gamestate = require "libraries.hump.gamestate"
 
 local GameManager = require "classes.managers.gamemanager"
@@ -15,6 +17,7 @@ local ALLOWED = {
     SHOW_HITBOX     = { type = "number", min = 0, max = 1 },
     SHOW_AREAS      = { type = "number", min = 0, max = 1 },
     SHOW_PATHFIND   = { type = "number", min = 0, max = 1 },
+    SHOW_PATHMAP    = { type = "number", min = 0, max = 1 },
     SHOW_BEHAVIOR   = { type = "number", min = 0, max = 1 },
     SHOW_GRID       = { type = "number", min = 0, max = 1 },
 }
@@ -25,7 +28,7 @@ local function splitWords(s)
     return t
 end
 
-console._log = console._log or {}
+console._log = console._log or {{text = "Console opened. Type 'help' for commands.", kind = "info"}}
 console._hist = console._hist or {}
 console._hist_i = (console._hist_i or 0)
 
@@ -40,7 +43,6 @@ function console:load()
     self.cursorBlink = 0
     self.cursorOn = true
     self.level_state = nil
-	addLog("Console opened. Type 'help' for commands.", "info")
 end
 
 function console:script()
@@ -168,8 +170,8 @@ function console:textinput(t)
 	end
 end
 
-function console:keypressed(key)
-    if key == "`" or key == "escape" then
+function console:keypressed(key, scancode)
+    if scancode == "`" or key == "escape" then
         return Gamestate.pop()
     end
 
@@ -186,12 +188,16 @@ function console:keypressed(key)
     end
 
     if key == "backspace" then
-        local s = self.input
-        if #s > 0 then
-            self.input = s:sub(1, -2)
-        end
-        return
-    end
+		if #self.input > 0 then
+			local byteoffset = utf8.offset(self.input, -1)
+			if byteoffset then
+				self.input = string.sub(self.input, 1, byteoffset - 1)
+			else
+				self.input = ""
+			end
+		end
+		return
+	end
 
     if key == "up" then
         if #self._hist > 0 and self._hist_i > 1 then
@@ -229,20 +235,20 @@ function console:draw()
 		self.old_state.withoutSuit = nil
 	end
 
-    love.graphics.setColor(0,0,0,0.6)
-    love.graphics.rectangle("fill", 0, 0, love.graphics.getWidth(), love.graphics.getHeight())
+    love.graphics.setColor(0, 0, 0, 0.9)
+    love.graphics.rectangle("fill", 0, 0, canvas:getWidth(), canvas:getHeight())
 	
 	local prevFont = love.graphics.getFont()
 	love.graphics.setFont(self.params.fonts.pixel12)
 	
     local ww, wh = WIN_W, WIN_H
-    local cx, cy = love.graphics.getWidth() / 2, love.graphics.getHeight() / 2
-    local x, y = cx - ww/2, cy - wh/2
+    local cx, cy = canvas:getWidth() / 2, canvas:getHeight() / 2
+    local x, y = cx - ww / 2, cy - wh / 2
 
     love.graphics.setColor(0.06, 0.06, 0.06, 1)
     love.graphics.rectangle("fill", x, y, ww, wh, 6, 6)
 
-    love.graphics.setColor(1,1,1,0.06)
+    love.graphics.setColor(1, 1, 1, 0.06)
     love.graphics.rectangle("line", x, y, ww, wh, 6, 6)
 
     local logsX = x + PADDING
@@ -254,11 +260,13 @@ function console:draw()
     local yy = logsY
     for i = start, #self._log do
         local entry = self._log[i]
-        local col = {1,1,1}
+		
+        local col = {1, 1, 1}
         if entry.kind == "ok" then col = {0.25, 0.95, 0.25}
-        elseif entry.kind == "err" then col = {1,0.25,0.25}
-		elseif entry.kind == "command" then col = {1,1,1,0.6}
+        elseif entry.kind == "err" then col = {1, 0.25, 0.25}
+		elseif entry.kind == "command" then col = {1, 1, 1, 0.6}
         end
+		
         love.graphics.setColor(col)
         love.graphics.printf(entry.text, logsX, yy, logsW)
         yy = yy + 18
@@ -266,18 +274,18 @@ function console:draw()
 
     local inputY = y + wh - PADDING - 24
     love.graphics.setColor(0.1, 0.1, 0.1, 1)
-    love.graphics.rectangle("fill", x + PADDING, inputY - 18, ww - PADDING*2, 26, 4, 4)
+    love.graphics.rectangle("fill", x + PADDING, inputY - 18, ww - PADDING * 2, 26, 4, 4)
 
-    love.graphics.setColor(1,1,1,0.9)
+    love.graphics.setColor(1, 1, 1, 0.9)
     local showCursor = self.cursorOn and ((#self.input % 2) == 0 or true)
     local displayInput = (self.input ~= "" and self.input) or ""
     if showCursor then displayInput = displayInput .. "|" end
 
     love.graphics.print("> " .. displayInput, x + PADDING + 8, inputY - 10)
 
-    love.graphics.setColor(1,1,1,0.6)
+    love.graphics.setColor(1, 1, 1, 0.6)
     love.graphics.print("set / get / list / debug / help", x + PADDING, y + wh - 6 - 14)
-    love.graphics.setColor(1,1,1,1)
+    love.graphics.setColor(1, 1, 1, 1)
 	
 	love.graphics.setFont(prevFont)
 end

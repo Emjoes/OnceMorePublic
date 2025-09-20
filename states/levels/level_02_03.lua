@@ -99,7 +99,7 @@ function level:mousepressed(x, y, button)
 	self:defaultMousepressed(x, y, button)
 end
 
-function level:keypressed(key)
+function level:keypressed(key, scancode)
 	if not self.isStartFading and self.state == "scene" 
 			and key == options.controls.skip and self:isStartScene() then
 		
@@ -116,7 +116,7 @@ function level:keypressed(key)
 		self:setGlobalTimer(function(wait) self:skipScene2(wait) end)
 	end
 	
-	self:defaultKeypressed(key)
+	self:defaultKeypressed(key, scancode)
 end
 
 function level:mousereleased(x, y, button)

@@ -13,17 +13,30 @@ function ui:load()
 end
 
 function ui:script()
+	self.confirmYesFunc = function()
+		self.leaving = true
+		self:setGlobalTimer(function(wait)
+			self:fadeCamera("in", 0.4, wait, true)
+			wait(0.2)
+			love.event.quit()
+		end)
+	end
+
 	self:setDayTime(false)
 	
 	self:createLayout()
 
 	local buttons = {
 		{ "new_game", function()
-			self:reloadAllStates() 
-			self:setFadeOnLeave(true, 0.2, 1)
-			sm:set("level", 1)
-			self:setNextState("level_01_01")
-			self:switchToNextState()
+			self:setFadeOnLeave(false)
+			self:setMusicContinue(true)
+			self:switchToConfirmMenu("new_game_confirm", function()
+				self:reloadAllStates() 
+				self:setFadeOnLeave(true, 0.2, 1)
+				sm:set("level", 1)
+				self:setNextState("level_01_01")
+				self:switchToNextState()
+			end)
 		end },
 		{ "levels", function()
 			self:setFadeOnLeave(true, 0.2, 0.1)
@@ -38,12 +51,9 @@ function ui:script()
 			self:switchToNextState()
 		end },
 		{ "exit", function()
-			self.leaving = true
-			self:setGlobalTimer(function(wait)
-				self:fadeCamera("in", 0.2, wait, true)
-				wait(0.1)
-				love.event.quit()
-			end)
+			self:setFadeOnLeave(false)
+			self:setMusicContinue(true)
+			self:switchToConfirmMenu("exit_confirm", self.confirmYesFunc)
 		end },
 	}
 	
@@ -59,7 +69,7 @@ function ui:script()
 
 	local cx, cy = canvas:getWidth() / 2, canvas:getHeight() / 2
 	local lmt = 190
-	local bw, bh, bp, bmt = 400, 60, 20, 160
+	local bw, bh, bp, bmt = 480, 60, 20, 160
 	local totalH = #buttons * (bh + bp) - bp
 
 	for i, btn in ipairs(buttons) do
@@ -68,7 +78,7 @@ function ui:script()
 			self:getGlobal(name),
 			cx - bw / 2, cy - totalH / 2 + (i - 1) * (bh + bp) + bmt,
 			bw, bh
-		}, callback)
+		}, callback, nil, nil, name == "new_game" or name == "exit")
 	end
 	
 	self:createLabel({settings.NAME, {align = "center"}, 0, lmt, cx * 2}, "pixel96", true)
@@ -90,8 +100,14 @@ function ui:mousepressed(x, y, button)
 	self:defaultMousepressed(x, y, button)
 end
 
-function ui:keypressed(key)
-	self:defaultKeypressed(key)
+function ui:keypressed(key, scancode)
+    if key == "escape" and not self.leaving then
+		self:setFadeOnLeave(false)
+		self:setMusicContinue(true)
+		self:switchToConfirmMenu("exit_confirm", self.confirmYesFunc)
+    end
+	
+	self:defaultKeypressed(key, scancode)
 end
 
 function ui:leave()

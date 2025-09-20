@@ -67,11 +67,13 @@ end
 
 
 function suit:setHit(id)
-	self.hit = id
-	-- simulate mouse release on button -- see suit:mouseReleasedOn()
-	self.mouse_button_down = false
-	self.active = id
-	self.hovered = id
+	if not self.hit then
+		self.hit = id
+		-- simulate mouse release on button -- see suit:mouseReleasedOn()
+		self.mouse_button_down = false
+		self.active = id
+		self.hovered = id
+	end
 end
 
 function suit:anyHit()
@@ -117,11 +119,14 @@ end
 
 function suit:mouseReleasedOn(id, noHover)
 	if not self.mouse_button_down and self:isActive(id) and (noHover or self:isHovered(id)) then
-		self.hit = id
-		return true
+		if not self.hit then
+			self.hit = id
+			return true
+		end
 	end
 	return false
 end
+
 
 function suit:updateMouse(x, y, button_down)
 	self.mouse_x, self.mouse_y = x,y
@@ -139,7 +144,7 @@ function suit:getPressedKey()
 	return self.key_down, self.textchar
 end
 
-function suit:keypressed(key)
+function suit:keypressed(key, scancode)
 	self.key_down = key
 end
 

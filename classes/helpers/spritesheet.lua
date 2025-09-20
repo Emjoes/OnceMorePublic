@@ -7,6 +7,7 @@ function SpriteSheet:new(path, tileWidth, tileHeight)
 	local self = setmetatable({}, SpriteSheet)
 
 	self.image = love.graphics.newImage(path)
+	self.image:setFilter("nearest", "nearest")
 	self.tileWidth = tileWidth or 16
 	self.tileHeight = tileHeight or 16
 	self.quads = {}

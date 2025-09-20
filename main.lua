@@ -32,8 +32,6 @@ function love.load()
 
 	canvas = love.graphics.newCanvas(settings.BASE_WIDTH, settings.BASE_HEIGHT)
 	
-	suit.theme = theme
-	
 	if settings.DEBUG == 0 then
 		settings.GOD_MODE = 0
 		settings.START_STATE = "main_menu"
@@ -47,10 +45,13 @@ function love.load()
 
 	gamestates = {
 		console = require "states.uis.console",
+		
 		main_menu = require "states.uis.main_menu",
 		options_menu = require "states.uis.options_menu",
 		levels_menu = require "states.uis.levels_menu",
 		pause_menu = require "states.uis.pause_menu",
+		
+		confirm_menu = require "states.uis.confirm_menu",
 		
 		scene_restart = require "states.scenes.scene_restart",
 		scene_complete = require "states.scenes.scene_complete",
@@ -107,8 +108,8 @@ function love.load()
 	world:addCollisionClass("Wall", { ignores = { "Wall", "Exit" } })
 	world:addCollisionClass("Anchor", { ignores = { "Wall", "Exit" } })
 	world:addCollisionClass("Player", { ignores = { "Anchor", "Exit" } })
-	world:addCollisionClass("Door", { ignores = { "Wall", "Anchor", "Door", "Exit" } })
 	world:addCollisionClass("Glass", { ignores = { "Exit" } })
+	world:addCollisionClass("Door", { ignores = { "Wall", "Glass", "Anchor", "Door", "Exit" } })
 	world:addCollisionClass("Enemy", { ignores = { "Anchor", "Enemy", "Exit", "InvWall" } })
 	world:addCollisionClass("Corpse", {
 		ignores = {
@@ -277,7 +278,7 @@ function love.wheelmoved(x, y)
     end
 end
 
-function love.keypressed(key)
+function love.keypressed(key, scancode)
 	if settings.DEBUG == 1 then
 		if key == "f1" then
 			if profiler.active then

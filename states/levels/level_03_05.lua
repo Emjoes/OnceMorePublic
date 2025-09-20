@@ -152,7 +152,7 @@ function level:mousepressed(x, y, button)
 	self:defaultMousepressed(x, y, button)
 end
 
-function level:keypressed(key)
+function level:keypressed(key, scancode)
 	if key == options.controls.skip 
 			and (self:getProgress() == 3 
 			or self:getProgress() == 6 and options.game.skipSeen == 0) then
@@ -163,7 +163,7 @@ function level:keypressed(key)
 		self:setGlobalTimer(function(wait) self:skipScene1(wait) end)
     end
 	
-	self:defaultKeypressed(key)
+	self:defaultKeypressed(key, scancode)
 end
 
 function level:mousereleased(x, y, button)
@@ -238,7 +238,7 @@ function level:loadScene1(wait)
 		
 		wait(1)
 		
-		self.buttonPanel.quad = self.spriteset:getQuad(1, 2)
+		self.buttonPanel.quad = self.objectset:getQuad(1, 2)
 		self:playSound("entities/button_panel")
 		
 		wait(0.5)
@@ -283,7 +283,7 @@ function level:loadScene1(wait)
 		
 		wait(1)
 		
-		self.buttonPanel.quad = self.spriteset:getQuad(1, 2)
+		self.buttonPanel.quad = self.objectset:getQuad(1, 2)
 		self:playSound("entities/button_panel")
 		
 		wait(0.5)
@@ -307,7 +307,7 @@ function level:loadShortScene1(wait)
 	self:unforceDoor(6)
 	
 	self.buttonEnemy:setNewWeapon("pistol"):setFrozen(false).onKill = function()
-		self.buttonPanel.quad = self.spriteset:getQuad(1, 2)
+		self.buttonPanel.quad = self.objectset:getQuad(1, 2)
 	end
 	
 	self:goProgress()
@@ -336,7 +336,7 @@ function level:skipScene1(wait)
 		end
 	end
 		
-	self.buttonPanel.quad = self.spriteset:getQuad(1, 2)
+	self.buttonPanel.quad = self.objectset:getQuad(1, 2)
 	
 	self:lockCamera(self.player.x, self.player.y, 0, true)
 	
@@ -346,7 +346,6 @@ end
 function level:createLayout()
 	self:setMusic("levels/level_03_01_01")
     self:setTileSet("assets/gfx/imgs/levels/level_03_01_tileset.png")
-    self:setSpriteSet("assets/gfx/imgs/levels/level_03_01_spriteset.png", 64, 64)
 
     NAN = {0, 0}
 

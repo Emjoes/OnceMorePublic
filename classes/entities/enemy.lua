@@ -87,39 +87,33 @@ function Enemy:new(world, number, r, c, map, behavior, isNpc, cycle, rotation, t
     return self
 end
 
--- Find path between enemy position and goal points
+-- Finds path between enemy position and goal points
 function Enemy:computePathTo(goal)
     local sx, sy = math.ceil(self.x / self.tileWidth), math.ceil(self.y / self.tileHeight)
     local tx, ty = math.ceil(goal.x / self.tileWidth), math.ceil(goal.y / self.tileHeight)
     return self:pathfind({ sy, sx }, { ty, tx })
 end
 
--- Find path between start and goal points
+-- Finds path between start and goal points
 function Enemy:pathfind(start, goal)
+	local sqrt2 = math.sqrt(2)
+
     local map = self.map
     local rows = #map
     local cols = #map[1]
-    if rows == 0 or cols == 0 then return nil end
+	
+	local function isDiagonalDir(dr, dc) 
+		return math.abs(dr) == 1 and math.abs(dc) == 1
+	end
 
-    local function idx(r, c) return (r - 1) * cols + c end
+    local function idx(r, c) 
+		return (r - 1) * cols + c 
+	end
+	
     local function unidx(i)
         local r = math.floor((i - 1) / cols) + 1
         local c = i - (r - 1) * cols
         return r, c
-    end
-
-    if not self._pf_borderCells then
-        local bc = {}
-        for r = 1, rows do
-            for c = 1, cols do
-                if map[r] and map[r][c] then
-                    if r == 1 or r == rows or c == 1 or c == cols then
-                        bc[#bc+1] = {r, c}
-                    end
-                end
-            end
-        end
-        self._pf_borderCells = bc
     end
 
     local function clamp(x, a, b)
@@ -154,7 +148,27 @@ function Enemy:pathfind(start, goal)
     end
 
     local function visitNeighbors(r, c, cb)
-        local nr, nc = r - 1, c
+        local nr, nc = r - 1, c - 1
+        if map[r] and map[r][c] and map[nr] and map[nr][nc] and map[r][c].upleft() and map[nr][nc].downright() then
+            cb(nr, nc, sqrt2)
+        end
+		
+        nr, nc = r + 1, c - 1
+        if map[r] and map[r][c] and map[nr] and map[nr][nc] and map[r][c].downleft() and map[nr][nc].upright() then
+            cb(nr, nc, sqrt2)
+        end
+		
+        nr, nc = r - 1, c + 1
+        if map[r] and map[r][c] and map[nr] and map[nr][nc] and map[r][c].upright() and map[nr][nc].downleft() then
+            cb(nr, nc, sqrt2)
+        end
+		
+        nr, nc = r + 1, c + 1
+        if map[r] and map[r][c] and map[nr] and map[nr][nc] and map[r][c].downright() and map[nr][nc].upleft() then
+            cb(nr, nc, sqrt2)
+        end
+		
+        nr, nc = r - 1, c
         if map[r] and map[r][c] and map[nr] and map[nr][nc] and map[r][c].up and map[nr][nc].down then
             cb(nr, nc, 1)
         end
@@ -173,6 +187,20 @@ function Enemy:pathfind(start, goal)
         if map[r] and map[r][c] and map[nr] and map[nr][nc] and map[r][c].right and map[nr][nc].left then
             cb(nr, nc, 1)
         end
+    end
+
+    if not self._pf_borderCells then
+        local bc = {}
+        for r = 1, rows do
+            for c = 1, cols do
+                if map[r] and map[r][c] then
+                    if r == 1 or r == rows or c == 1 or c == cols then
+                        bc[#bc+1] = {r, c}
+                    end
+                end
+            end
+        end
+        self._pf_borderCells = bc
     end
 
     local sRow, sCol = start[1], start[2]
@@ -196,6 +224,12 @@ function Enemy:pathfind(start, goal)
 
     local startI = idx(realStart[1], realStart[2])
     local goalI = idx(realGoal[1], realGoal[2])
+	
+	local cameDir = {}
+	cameDir[startI] = nil
+	
+	local DIR_KEY = function(dr, dc) return tostring(dr)..","..tostring(dc) end
+	local DIAG_BONUS = 0.25
 
     local maxN = rows * cols
     local gScore = {}
@@ -253,17 +287,36 @@ function Enemy:pathfind(start, goal)
         closed[current] = true
         local cr, cc = unidx(current)
 		
-        visitNeighbors(cr, cc, function(nr, nc, cost)
-            local ni = idx(nr, nc)
-            if closed[ni] then return end
-            local tentative = gScore[current] + cost
-            if not gScore[ni] or tentative < gScore[ni] then
-                cameFrom[ni] = current
-                gScore[ni] = tentative
-                fScore[ni] = tentative + heuristic(nr, nc, realGoal[1], realGoal[2])
-                heapPush(ni)
-            end
-        end)
+        visitNeighbors(cr, cc, function(nr, nc, baseCost)
+			local ni = idx(nr, nc)
+			if closed[ni] then return end
+
+			local dr = nr - cr
+			local dc = nc - cc
+			local curDirKey = DIR_KEY(dr, dc)
+
+			local edgeCost = baseCost or 1
+
+			local bonusApplied = false
+			if cameFrom[current] and cameDir[current] then
+				if cameDir[current] == curDirKey and isDiagonalDir(dr, dc) then
+					edgeCost = math.max(0, edgeCost - DIAG_BONUS)
+					bonusApplied = true
+				end
+			end
+
+			local tentative = gScore[current] + edgeCost
+
+			if not gScore[ni] or tentative < gScore[ni] then
+				cameFrom[ni] = current
+				gScore[ni] = tentative
+				fScore[ni] = tentative + heuristic(nr, nc, realGoal[1], realGoal[2])
+
+				cameDir[ni] = curDirKey
+
+				heapPush(ni)
+			end
+		end)
     end
 
     if not found then
@@ -274,7 +327,7 @@ function Enemy:pathfind(start, goal)
     local cur = goalI
     while cur do
         local r, c = unidx(cur)
-        path[#path+1] = {r, c}
+        path[#path + 1] = {r, c}
         cur = cameFrom[cur]
     end
 	
@@ -290,7 +343,7 @@ function Enemy:pathfind(start, goal)
 	return path
 end
 
--- Check enemy hearing of bullet and set trigger if found
+-- Checks enemy hearing of bullet and set trigger if found
 function Enemy:checkHearingBullet(player)
 	local x, y = self.collider:getPosition()
 	local collisions = self.collider.world:queryCircleArea(x, y, self.hearBulletRadius, { "Bullet_Player" })
@@ -300,13 +353,13 @@ function Enemy:checkHearingBullet(player)
 		local vx, vy = col:getLinearVelocity()
 		local tx, ty = col:getPosition()
 		
-		if not self:hasObstacle(x, y, tx, ty) and col.weapon and not col.weapon.silent then
+		if col.weapon and not col.weapon.silent and not self:hasObstacle(x, y, tx, ty) then
 			return self:setTriggerToPlayer(player)
 		end
 	end
 end
 
--- Check enemy hearing of player and set trigger if found
+-- Checks enemy hearing of player and set trigger if found
 function Enemy:checkHearingPlayer(player)
 	if player and player:isAlive() then
 		if self.alwaysTrigger then
@@ -326,12 +379,12 @@ function Enemy:checkHearingPlayer(player)
 	end
 end
 
--- Check enemy vision and set trigger if found
+-- Checks enemy vision and set trigger if found
 function Enemy:checkVisionPlayer(player)
+	self.canShootPlayer = false
+	self.seeSomething = false
+	
 	if player and player:isAlive() then
-		self.canShootPlayer = false
-		self.seeSomething = false
-
 		local x, y = self.x, self.y
 		local viewAngle = self.rotation - math.pi / 2
 		local halfFov = self.visionAngle / 2
@@ -374,17 +427,17 @@ function Enemy:setTriggerToPlayer(player)
 	return false
 end
 
--- Check if path to position exists
+-- Checks if path to position exists
 function Enemy:existsPath(position)
-    if self:hasObstacle(self.x, self.y, position.x, position.y) then
-		if not self:computePathTo(position) then
-			return false
-		end
-	end
+    -- if self:hasObstacle(self.x, self.y, position.x, position.y) then
+		-- if not self:computePathTo(position) then
+			-- return false
+		-- end
+	-- end
 	return true
 end 
 
--- Generate new path if trigger position is in another cell
+-- Generates new path if trigger position is in another cell
 function Enemy:correctPath()
 	if self.triggerPos then
 		local c, r = math.ceil(self.triggerPos.x / self.tileWidth), math.ceil(self.triggerPos.y / self.tileHeight)
@@ -474,7 +527,7 @@ function Enemy:update(player, params, state, start, dt)
 	end
 end
 
--- Do manual movement
+-- Does manual movement
 function Enemy:goToManual()
 	local tx, ty = self.manualTarget.x, self.manualTarget.y
 	local dx, dy = tx - self.x, ty - self.y
@@ -502,7 +555,7 @@ function Enemy:goToManual()
 	end
 end
 
--- Do trigger movement
+-- Does trigger movement
 function Enemy:goToTrigger(dt)
     if not self.path and self.triggerPos then
         local tx, ty = self.triggerPos.x, self.triggerPos.y
@@ -587,7 +640,7 @@ function Enemy:goToTrigger(dt)
     end
 end
 
--- Do target movement
+-- Does target movement
 function Enemy:goToTarget(dt)
 	local current = self.behavior[self.step]
 	if not current then
@@ -610,7 +663,7 @@ function Enemy:goToTarget(dt)
 	end
 end
 
--- Make walk logic when moving to target
+-- Makes walk logic when moving to target
 function Enemy:makeWalk(current)
     local targetRow, targetCol = current[2], current[3]
     local targetX = (targetCol - 0.5) * self.tileWidth
@@ -677,7 +730,7 @@ function Enemy:makeWalk(current)
     end
 end
 
--- Make turn logic when moving to target
+-- Makes turn logic when moving to target
 function Enemy:makeTurn(current, dt)
     local targetDeg = current[2]
     local time = current[3]
@@ -707,7 +760,7 @@ function Enemy:makeTurn(current, dt)
     end
 end
 
--- Make stay logic when moving to target
+-- Makes stay logic when moving to target
 function Enemy:makeStay(current, dt)
 	if current[3] then
 		self:setBodyType(current[3])
@@ -727,7 +780,7 @@ function Enemy:makeStay(current, dt)
     end
 end
 
--- Make animation of enemy legs
+-- Makes animation of enemy legs
 function Enemy:animateLegs(vx, vy)
     self.legsRotation = math.atan2(vy, vx) + math.pi / 2
 	
@@ -744,7 +797,7 @@ function Enemy:animateLegs(vx, vy)
     self.prevY = self.y
 end
 
--- Draw enemy body
+-- Draws enemy body
 function Enemy:drawBody(camera)
     if self:isAlive() then
 		camera:attach()
@@ -772,7 +825,7 @@ function Enemy:drawBody(camera)
 	end
 end
 
--- Draw enemy legs
+-- Draws enemy legs
 function Enemy:drawLegs(camera)
     if self:isAlive() then
 		camera:attach()
@@ -800,27 +853,33 @@ function Enemy:drawLegs(camera)
 	end
 end
 
--- Draw pathfinding for debug
+-- Draws pathfinding for debug
 function Enemy:drawPathfind(camera)
-    camera:attach()
+	if self.path then
+		camera:attach()
 	
-	if self.debugRays then
 		local lw = love.graphics.getLineWidth()
 		love.graphics.setLineWidth(2 / camera.scale)
+		love.graphics.setColor(0, 1, 0, 0.4)
 			
-		for _, ray in ipairs(self.debugRays) do
-			love.graphics.setColor(ray.blocked and {1, 0, 0, 0.4} or {0, 1, 0, 0.4})
-			love.graphics.line(ray.x1, ray.y1, ray.x2, ray.y2)
+		for i = 1, #self.path - 1 do
+			local from = self.path[i]
+			local to = self.path[i + 1]
+			
+			local fromX, fromY = (from[2] - 0.5) * self.tileWidth, (from[1] - 0.5) * self.tileHeight
+			local toX, toY = (to[2] - 0.5) * self.tileWidth, (to[1] - 0.5) * self.tileHeight
+			
+			love.graphics.line(fromX, fromY, toX, toY)
 		end
 		
 		love.graphics.setLineWidth(lw)
+		love.graphics.setColor(1, 1, 1)
+	
+		camera:detach()
 	end
-	
-	love.graphics.setColor(1, 1, 1)
-	
-    camera:detach()
 end
 
+-- Draws pathmap for debug
 function Enemy:drawPathmap(camera)
     camera:attach()
 	
@@ -864,7 +923,7 @@ function Enemy:drawPathmap(camera)
     camera:detach()
 end
 
--- Draw enemy vision cone
+-- Draws enemy vision cone
 function Enemy:drawVisionCone(camera)
 	if self:isAlive() then
 		camera:attach()
@@ -889,7 +948,7 @@ function Enemy:drawVisionCone(camera)
 	end
 end
 
--- Get limit bounds for coords
+-- Gets limit bounds for coords
 function Enemy:limitBounds(cx, cy)
 	local padding = 8
 	
@@ -922,7 +981,7 @@ function Enemy:limitBounds(cx, cy)
 	return newX, newY
 end
 
--- Check and update weapon
+-- Checks and updates weapon
 function Enemy:checkWeapon(dt, state, world, camera)
 	if self.weapon then
 		self.weapon:update(dt, world, camera)
@@ -945,7 +1004,7 @@ function Enemy:checkWeapon(dt, state, world, camera)
 	self._lastState = state
 end
 
--- Unset trigger position
+-- Unsets trigger position
 function Enemy:clearTrigger()
 	self.triggerPos = nil
 	self.triggerType = nil
@@ -954,20 +1013,20 @@ function Enemy:clearTrigger()
 	self.pathStep = nil
 end
 
--- Unset target position
+-- Unsets target position
 function Enemy:clearTarget()
 	self.targetPos = nil
 	self.step = 1
 	self.timer = 0
 end
 
--- Set enemy to wait time after reaching trigger
+-- Sets enemy to wait time after reaching trigger
 function Enemy:waitTrigger()
 	self:stopMoving()
 	self.triggerPos = {x = self.x, y = self.y}
 end
 
--- Stop moving fully
+-- Stops moving fully
 function Enemy:stopMoving(withoutLegs)
 	if self:isAlive() then
 		self.collider:setLinearVelocity(0, 0)
@@ -979,7 +1038,7 @@ function Enemy:stopMoving(withoutLegs)
 	end
 end
 
--- Set weapon to enemy by weapon instance
+-- Sets weapon to enemy by weapon instance
 function Enemy:setWeapon(weapon)
 	self.weapon = weapon
 	if weapon == nil then
@@ -990,7 +1049,7 @@ function Enemy:setWeapon(weapon)
 	end
 end
 
--- Set new weapon to enemy by weapon name
+-- Sets new weapon to enemy by weapon name
 function Enemy:setNewWeapon(name)
 	if name == nil then
 		self:setWeapon(nil)
@@ -1001,14 +1060,14 @@ function Enemy:setNewWeapon(name)
 	return self
 end
 
--- Set enemy rotation
+-- Sets enemy rotation
 function Enemy:setRotation(rotation)
 	self.rotation = math.rad(rotation)
 	
 	return self
 end
 
--- Try to shoot if weapon can shoot
+-- Tries to shoot if weapon can shoot
 function Enemy:tryShoot(player, camera, world)
 	if not self.weapon or not player or not player:isAlive() then return end
 
@@ -1035,7 +1094,7 @@ function Enemy:shoot(camera, world, frendlyFire)
 	self.weapon:shoot(camera, world, frendlyFire)
 end
 
--- Kill enemy
+-- Kills enemy
 function Enemy:kill(rotation)
 	if self:isAlive() then
 		if self.hp and self.hp > 0 then
@@ -1070,17 +1129,17 @@ function Enemy:kill(rotation)
 	end
 end
 
--- Check if enemy is alive
+-- Checks if enemy is alive
 function Enemy:isAlive()
 	return not self.collider:isDestroyed()
 end
 
--- Check if enemy is killed
+-- Checks if enemy is killed
 function Enemy:isKilled()
 	return self.collider:isDestroyed()
 end
 
--- Kill player on contact
+-- Kills player on contact
 function Enemy:killPlayer(camera)
 	if not self.frozen then
 		if options.video.shake == 1 then
@@ -1103,7 +1162,7 @@ function Enemy:killPlayer(camera)
 	end
 end
 
--- Check if there is an obstacle between two points
+-- Checks if there is an obstacle between two points
 function Enemy:hasObstacle(sx, sy, fx, fy, forSeeing)
 	if sx == fx and sy == fy then
 		return false
@@ -1126,7 +1185,7 @@ function Enemy:hasObstacle(sx, sy, fx, fy, forSeeing)
 	return obstacle
 end
 
--- Manualy set trigger to enemy
+-- Sets manual trigger to enemy
 function Enemy:manualTrigger(r, c, triggerType, reaction)
 	local tx = (c - 0.5) * self.tileWidth
 	local ty = (r - 0.5) * self.tileHeight
@@ -1149,7 +1208,7 @@ function Enemy:manualTrigger(r, c, triggerType, reaction)
 	end
 end
 
--- Manualy set movement point to enemy
+-- Sets manual movement point to enemy
 function Enemy:manualMove(r, c, speed, legsSpeed, wait)
 	local tx = (c - 0.5) * self.tileWidth
 	local ty = (r - 0.5) * self.tileHeight
@@ -1166,7 +1225,7 @@ function Enemy:manualMove(r, c, speed, legsSpeed, wait)
 	end
 end
 
--- Manualy set enemy position
+-- Sets manual enemy position
 function Enemy:setPosition(r, c)
     local x = (c - 0.5) * self.tileWidth
     local y = (r - 0.5) * self.tileHeight
@@ -1183,7 +1242,7 @@ function Enemy:setPosition(r, c)
 	return self
 end
 
--- Set enemy walk and run speed
+-- Sets enemy walk and run speed
 function Enemy:setSpeed(walk, run)
 	if walk then
 		self.walkSpeed = walk
@@ -1195,7 +1254,7 @@ function Enemy:setSpeed(walk, run)
 	return self
 end
 
--- Set if enemy should be frozen or not
+-- Sets if enemy should be frozen or not
 function Enemy:setFrozen(frozen)
 	self.frozen = frozen
 	
@@ -1208,7 +1267,7 @@ function Enemy:setFrozen(frozen)
 	return self
 end
 
--- Set enemy body type
+-- Sets enemy body type
 function Enemy:setBodyType(body)
 	if body == "weapon" and self.weapon then
 		self.bodyPos = settings.BODY_POSES[self.weapon.name]
@@ -1222,6 +1281,7 @@ end
 function Enemy:remove()
 	if self:isAlive() then
 		self.collider:destroy()
+		self.shoulderCollider:destroy()
 		
 		if self.weapon then
 			self.weapon = nil

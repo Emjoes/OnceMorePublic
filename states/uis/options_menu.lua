@@ -14,7 +14,7 @@ end
 function ui:script()
 	if self.prevIdentity == "pause_menu" then
 		self:setFillColor({0, 0, 0, 0})
-		self:fadeCamera({0, 0, 0, 0.8}, 0)
+		self:fadeCamera({0, 0, 0, 0.9}, 0)
 	elseif self.prevIdentity == "main_menu" then
 		self:setDayTime(false)
 		self:setFillColor(nil)
@@ -38,8 +38,7 @@ function ui:script()
 	}
 	
 	local cx, cy = canvas:getWidth() / 2, canvas:getHeight() / 2
-	local bh, bp, bmv, bmh = 60, 20, 40, 40
-	local bw = ((cx - bmh) * 2 - bp * (#buttons - 1)) / #buttons
+	local bw, bh, bp, bmv, bmh = 350, 60, 20, 40, 40
 
 	for i, btn in ipairs(buttons) do
 		local name, callback = btn[1], btn[2]
@@ -102,12 +101,12 @@ function ui:mousepressed(x, y, button)
 	self:defaultMousepressed(x, y, button)
 end
 
-function ui:keypressed(key)
+function ui:keypressed(key, scancode)
 	if key == "escape" and not self.leaving and not self.isStartFading then
 		return self.buttons[#self.buttons].action()
 	end
 	
-	self:defaultKeypressed(key)
+	self:defaultKeypressed(key, scancode)
 end
 
 function ui:leave()

@@ -620,7 +620,7 @@ function Player:tryDash()
 	return true
 end
 
-function Player:keypressed(key)
+function Player:keypressed(key, scancode)
 	if key == options.controls.perk then
 		self:tryDash()
 	end

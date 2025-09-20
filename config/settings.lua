@@ -1,6 +1,6 @@
 return {
 	NAME = "Once More",                       -- game name
-	VERSION = "0.0.3.2",                      -- game version
+	VERSION = "0.0.3.3",                      -- game version
 	
 	DEBUG = 0,                                -- 0 - standard game
 	                                          -- 1 - features for debug can be turned on
@@ -20,6 +20,9 @@ return {
 	
 	SHOW_PATHFIND = 0,                        -- 0 - standard game
 	                                          -- 1 - shows enemies pathfinding
+											  
+	SHOW_PATHMAP = 0,                         -- 0 - standard game
+	                                          -- 1 - shows enemies pathmap
 									
 	SHOW_BEHAVIOR = 0,                        -- 0 - standard game
 	                                          -- 1 - shows enemies behavior path

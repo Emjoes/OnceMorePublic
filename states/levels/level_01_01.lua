@@ -188,7 +188,7 @@ function level:mousepressed(x, y, button)
 	self:defaultMousepressed(x, y, button)
 end
 
-function level:keypressed(key)
+function level:keypressed(key, scancode)
 	if sm:get("level") == 1 then
 		if self:getHint() == "hint_move" and self:getHintProgress() == 2
 				and (key == options.controls.up or key == options.controls.down
@@ -207,7 +207,7 @@ function level:keypressed(key)
 		self:setGlobalTimer(function(wait) self:skipScene1(wait) end)
 	end
 
-	self:defaultKeypressed(key)
+	self:defaultKeypressed(key, scancode)
 end
 
 function level:mousereleased(x, y, button)

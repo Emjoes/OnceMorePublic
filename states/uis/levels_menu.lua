@@ -19,7 +19,7 @@ function ui:script()
 	local curLevel = math.min(sm:get("level"), settings.LEVEL_COUNT)
 	local cx, cy = canvas:getWidth() / 2, canvas:getHeight() / 2
 	local lmt = 190
-	local bw, bh, bp, bmv = 400, 60, 20, 80
+	local bw, bh, bp, bmv = 480, 60, 20, 80
 	local totalH = curLevel * (bh + bp) - bp
 
 	for i = 1, curLevel do
@@ -46,7 +46,7 @@ function ui:script()
 		end },
 	}
 	
-	local bh, bp, bmv, bmh = 60, 20, 40, 40
+	local bw, bh, bp, bmv, bmh = 350, 60, 20, 40, 40
 
 	for i, btn in ipairs(buttons) do
 		local name, callback = btn[1], btn[2]
@@ -74,12 +74,12 @@ function ui:mousepressed(x, y, button)
 	self:defaultMousepressed(x, y, button)
 end
 
-function ui:keypressed(key)
+function ui:keypressed(key, scancode)
 	if key == "escape" and not self.leaving and not self.isStartFading then
 		return self.buttons[#self.buttons].action()
 	end
 
-	self:defaultKeypressed(key)
+	self:defaultKeypressed(key, scancode)
 end
 
 function ui:leave()

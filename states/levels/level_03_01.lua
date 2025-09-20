@@ -124,7 +124,7 @@ function level:mousepressed(x, y, button)
 	self:defaultMousepressed(x, y, button)
 end
 
-function level:keypressed(key)
+function level:keypressed(key, scancode)
 	if sm:get("level") == 3 then
 		if self:getHint() == "hint_perk" and self:getHintProgress() == 1 and key == options.controls.perk then
 			self:setHint()
@@ -132,7 +132,7 @@ function level:keypressed(key)
 		end
 	end
 	
-	self:defaultKeypressed(key)
+	self:defaultKeypressed(key, scancode)
 end
 
 function level:mousereleased(x, y, button)

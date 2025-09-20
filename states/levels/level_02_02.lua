@@ -213,8 +213,8 @@ function level:mousepressed(x, y, button)
 	self:defaultMousepressed(x, y, button)
 end
 
-function level:keypressed(key)
-	self:defaultKeypressed(key)
+function level:keypressed(key, scancode)
+	self:defaultKeypressed(key, scancode)
 end
 
 function level:mousereleased(x, y, button)

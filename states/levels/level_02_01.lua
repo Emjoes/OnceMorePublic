@@ -205,7 +205,7 @@ function level:mousepressed(x, y, button)
 	self:defaultMousepressed(x, y, button)
 end
 
-function level:keypressed(key)
+function level:keypressed(key, scancode)
 	if key == options.controls.skip 
 			and (self:getProgress() == 3 
 			or self:getProgress() == 6 and options.game.skipSeen == 0) then
@@ -216,7 +216,7 @@ function level:keypressed(key)
 		self:setGlobalTimer(function(wait) self:skipScene1(wait) end)
     end
 	
-	self:defaultKeypressed(key)
+	self:defaultKeypressed(key, scancode)
 end
 
 function level:mousereleased(x, y, button)
