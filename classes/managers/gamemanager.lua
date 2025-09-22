@@ -117,6 +117,8 @@ function GameManager:defaultEnter(old_state, params)
 	local function afterScript()
 		self:script()
 		
+		self:buildPathComponents()
+		
 		if self.state == "level" and not self.startName then
 			self:setEquipToPlayer()
 		end
@@ -672,8 +674,6 @@ function GameManager:switchToRestart()
 	return Gamestate.push(self.params.gamestates.scene_restart, self.params)
 end
 
-local Help = require "classes.helpers.helpfunctions"
-
 function GameManager:buildPathMap(wallMap)
     local rows = #wallMap
     local cols = #wallMap[1]
@@ -727,11 +727,12 @@ function GameManager:buildPathMap(wallMap)
                 upright = function() return false end,
                 downleft = function() return false end,
                 downright = function() return false end,
+                component = nil,
             }
         end
     end
-	
-	local function cellAt(r, c)
+
+    local function cellAt(r, c)
         return (r >= 1 and r <= rows and c >= 1 and c <= cols) and self.pathMap[r][c] or nil
     end
 
@@ -772,6 +773,195 @@ function GameManager:buildPathMap(wallMap)
             end
         end
     end
+end
+
+function GameManager:buildPathComponents()
+	if not self.pathMap then return end
+
+    local rows = #self.pathMap
+    local cols = #self.pathMap[1]
+	
+	local function cellAt(r, c)
+        return (r >= 1 and r <= rows and c >= 1 and c <= cols) and self.pathMap[r][c] or nil
+    end
+	
+    local compIdGrid = {}
+    for y = 1, rows do compIdGrid[y] = {} end
+    local components = {}
+    local nextCompId = 1
+
+    local function tryAddNeighbor(queue, cr, cc, nr, nc)
+        if nr < 1 or nr > rows or nc < 1 or nc > cols then return end
+        if compIdGrid[nr][nc] then return end
+        local cur = cellAt(cr, cc)
+        local nb = cellAt(nr, nc)
+        if not cur or not nb then return end
+
+        local can = false
+        if nr == cr and nc == cc + 1 then
+            if cur.right and nb.left then can = true end
+        elseif nr == cr and nc == cc - 1 then
+            if cur.left and nb.right then can = true end
+        elseif nr == cr - 1 and nc == cc then
+            if cur.up and nb.down then can = true end
+        elseif nr == cr + 1 and nc == cc then
+            if cur.down and nb.up then can = true end
+        end
+
+        if can then
+            compIdGrid[nr][nc] = compIdGrid[cr][cc]
+            table.insert(components[ compIdGrid[cr][cc] ].tiles, {r = nr, c = nc})
+            table.insert(queue, {r = nr, c = nc})
+        end
+    end
+
+    for r = 1, rows do
+        for c = 1, cols do
+            if not compIdGrid[r][c] then
+                local id = nextCompId
+                nextCompId = nextCompId + 1
+                components[id] = { tiles = {} }
+
+                local queue = { {r=r, c=c} }
+                compIdGrid[r][c] = id
+                table.insert(components[id].tiles, {r = r, c = c})
+
+                while #queue > 0 do
+                    local cur = table.remove(queue, 1)
+                    local cr, cc = cur.r, cur.c
+
+                    tryAddNeighbor(queue, cr, cc, cr, cc + 1)
+                    tryAddNeighbor(queue, cr, cc, cr, cc - 1)
+                    tryAddNeighbor(queue, cr, cc, cr - 1, cc)
+                    tryAddNeighbor(queue, cr, cc, cr + 1, cc)
+                end
+            end
+        end
+    end
+
+    for id, comp in pairs(components) do
+        for _, t in ipairs(comp.tiles) do
+            local r, c = t.r, t.c
+            self.pathMap[r][c].component = id
+        end
+    end
+
+    local potentialAdj = {}
+    for id = 1, nextCompId - 1 do potentialAdj[id] = {} end
+
+    for r = 1, rows do
+        for c = 1, cols do
+            local compA = self.pathMap[r][c].component
+            local neighs = {
+                {r, c+1}, {r+1, c},
+            }
+            for _, nbpos in ipairs(neighs) do
+                local nr, nc = nbpos[1], nbpos[2]
+                if nr >= 1 and nr <= rows and nc >= 1 and nc <= cols then
+                    local compB = self.pathMap[nr][nc].component
+                    if compB and compA and compA ~= compB then
+                        potentialAdj[compA][compB] = true
+                        potentialAdj[compB][compA] = true
+                    end
+                end
+            end
+        end
+    end
+
+    self.components = components
+    self.compIdGrid = compIdGrid
+    self.componentCount = nextCompId - 1
+    self.componentPotentialAdj = potentialAdj
+    self.componentGraph = {}
+	
+    for id = 1, self.componentCount do 
+		self.componentGraph[id] = {} 
+	end
+end
+
+function GameManager:setConnectionBetweenTiles(r1, c1, r2, c2, open)
+    if not self.pathMap then return false end
+
+    local rows, cols = #self.pathMap, #self.pathMap[1]
+    if r1 < 1 or r1 > rows or r2 < 1 or r2 > rows or c1 < 1 or c1 > cols or c2 < 1 or c2 > cols then
+        return false
+    end
+
+    local cellA = self.pathMap[r1][c1]
+    local cellB = self.pathMap[r2][c2]
+    if not cellA or not cellB then
+        return false
+    end
+
+    local dr = r2 - r1
+    local dc = c2 - c1
+    if math.abs(dr) + math.abs(dc) ~= 1 then
+        return false
+    end
+
+    if dr == 0 and dc == 1 then
+        cellA.right = open
+        cellB.left = open
+    elseif dr == 0 and dc == -1 then
+        cellA.left = open
+        cellB.right = open
+    elseif dr == 1 and dc == 0 then
+        cellA.down = open
+        cellB.up = open
+    elseif dr == -1 and dc == 0 then
+        cellA.up = open
+        cellB.down = open
+    end
+
+    local compA = cellA.component
+    local compB = cellB.component
+    if compA and compB and compA ~= compB then
+        if open then
+			self:connectComponents(compA, compB)
+        else
+			self:disconnectComponents(compA, compB)
+        end
+    end
+
+    return true
+end
+
+function GameManager:connectComponents(a, b)
+    if not a or not b or a == b then return end
+    self.componentGraph[a][b] = true
+    self.componentGraph[b][a] = true
+end
+
+function GameManager:disconnectComponents(a, b)
+    if not a or not b or a == b then return end
+	
+    self.componentGraph[a][b] = nil
+    self.componentGraph[b][a] = nil
+end
+
+function GameManager:componentsConnected(a, b)
+    if not a or not b then return false end
+	
+    if a == b then return true end
+	
+    local visited = {}
+    local q = {a}
+    visited[a] = true
+    while #q > 0 do
+        local cur = table.remove(q, 1)
+        for neigh, _ in pairs(self.componentGraph[cur] or {}) do
+            if not visited[neigh] then
+                if neigh == b then 
+					return true 
+				end
+				
+                visited[neigh] = true
+                table.insert(q, neigh)
+            end
+        end
+    end
+	
+    return false
 end
 
 function GameManager:tk(coord)
@@ -1125,7 +1315,8 @@ function GameManager:setEquipToPlayer()
 end
 
 function GameManager:createEnemy(image, r, c, behavior)
-	local enemy = Enemy:new(self.params.world, image, r, c, self.pathMap, behavior)
+	local enemy = Enemy:new(self.params.world, image, r, c, behavior)
+	enemy.gm = self
 	table.insert(self.enemies, enemy)
 	return enemy
 end
@@ -1265,14 +1456,10 @@ function GameManager:createGlass(pos1, pos2, r, c)
 	glass.broken = self.params.rememberedGlasses and self.params.rememberedGlasses[(r - 1) .. "_" .. (c - 1)] or false
 	table.insert(self.glasses, glass)
 	
-	if self.pathMap then
-		if glass.orientation == "vertical" then
-			self.pathMap[r][c].right = false
-			self.pathMap[r][c + 1].left = false
-		else
-			self.pathMap[r][c + 1].down = false
-			self.pathMap[r + 1][c + 1].up = false
-		end
+	if glass.orientation == "vertical" then
+		self:setConnectionBetweenTiles(r, c, r, c + 1, false)
+	else
+		self:setConnectionBetweenTiles(r, c + 1, r + 1, c + 1, false)
 	end
 	
 	return glass
@@ -1417,13 +1604,14 @@ end
 function GameManager:debugdraw()
 	self.params.world:draw(0.4, self.params.camera, settings.SHOW_HITBOX == 1, settings.SHOW_AREAS == 1 and self.state == "level")
 	
+	if settings.SHOW_PATHMAP == 1 then
+		self:drawPathmap(self.params.camera)
+	end
+	
 	if self.state == "level" then
 		for i, enemy in ipairs(self.enemies) do
 			if settings.SHOW_AREAS == 1 and self.player:isAlive() then
 				enemy:drawVisionCone(self.params.camera)
-			end
-			if settings.SHOW_PATHMAP == 1 and i == 1 then
-				enemy:drawPathmap(self.params.camera)
 			end
 			if settings.SHOW_PATHFIND == 1 then
 				enemy:drawPathfind(self.params.camera)
@@ -1634,14 +1822,10 @@ function GameManager:openDoor(ind, instantly)
 	self.doors[ind] = self.doors[ind]:open(instantly)
 	local r, c = self.doors[ind].initRow, self.doors[ind].initCol
 	
-	if self.pathMap then
-		if self.doors[ind].orientation == "vertical" then
-			self.pathMap[r + 1][c + 1].right = true
-			self.pathMap[r + 1][c + 2].left = true
-		else
-			self.pathMap[r + 1][c + 2].down = true
-			self.pathMap[r + 2][c + 2].up = true
-		end
+	if self.doors[ind].orientation == "vertical" then
+		self:setConnectionBetweenTiles(r + 1, c + 1, r + 1, c + 2, true)
+	else
+		self:setConnectionBetweenTiles(r + 1, c + 2, r + 2, c + 2, true)
 	end
 end
 
@@ -1649,18 +1833,10 @@ function GameManager:closeDoor(ind, instantly, forEnemies)
 	self.doors[ind] = self.doors[ind]:close(instantly)
 	local r, c = self.doors[ind].initRow, self.doors[ind].initCol
 	
-	if self.pathMap then
-		if self.doors[ind].orientation == "vertical" then
-			self.pathMap[r + 1][c + 1].right = false
-			self.pathMap[r + 1][c + 2].left = false
-		else
-			self.pathMap[r + 1][c + 2].down = false
-			self.pathMap[r + 2][c + 2].up = false
-		end
-	end
-	
-	for _, enemy in ipairs(self.enemies) do
-		enemy.map = self.pathMap
+	if self.doors[ind].orientation == "vertical" then
+		self:setConnectionBetweenTiles(r + 1, c + 1, r + 1, c + 2, false)
+	else
+		self:setConnectionBetweenTiles(r + 1, c + 2, r + 2, c + 2, false)
 	end
 end
 
@@ -1668,18 +1844,10 @@ function GameManager:unforceDoor(ind)
 	self.doors[ind] = self.doors[ind]:unforce()
 	local r, c = self.doors[ind].initRow, self.doors[ind].initCol
 	
-	if self.pathMap then
-		if self.doors[ind].orientation == "vertical" then
-			self.pathMap[r + 1][c + 1].right = true
-			self.pathMap[r + 1][c + 2].left = true
-		else
-			self.pathMap[r + 1][c + 2].down = true
-			self.pathMap[r + 2][c + 2].up = true
-		end
-	end
-	
-	for _, enemy in ipairs(self.enemies) do
-		enemy.map = self.pathMap
+	if self.doors[ind].orientation == "vertical" then
+		self:setConnectionBetweenTiles(r + 1, c + 1, r + 1, c + 2, true)
+	else
+		self:setConnectionBetweenTiles(r + 1, c + 2, r + 2, c + 2, true)
 	end
 end
 
@@ -2888,12 +3056,6 @@ function GameManager:createObject(name, quadPos, setPos, colliders, closeCells, 
         else
             blockCell(closeCells[1], closeCells[2])
         end
-
-        if self.enemies then
-            for _, enemy in ipairs(self.enemies) do
-                enemy.map = self.pathMap
-            end
-        end
     end
 
     return object
@@ -3042,5 +3204,87 @@ function GameManager:switchToConfirmMenu(caption, yesFunc, noFunc)
     return Gamestate.push(self.params.gamestates.confirm_menu, self.params)
 end
 
+function GameManager:checkDistance(entity1, entity2, dist)
+	return (entity1.x - entity2.x) ^ 2 + (entity1.y - entity2.y) ^ 2 <= dist ^ 2
+end
+
+function GameManager:drawPathmap(camera)
+	if self.pathMap then
+		camera:attach()
+		
+        local tw, th = self.tileWidth or 16, self.tileHeight or 16
+		
+		local prevFont = love.graphics.getFont()
+		love.graphics.setFont(self.params.fonts.pixel12)
+		
+        for r = 1, #self.pathMap do
+            for c = 1, #self.pathMap[1] do
+                local cell = self.pathMap[r][c]
+                local baseX = (c - 1) * tw
+                local baseY = (r - 1) * th
+
+				local p = {}
+
+				local x1, y1 = self:limitBounds(baseX + 1, baseY + 1, tw, th)
+				table.insert(p, { x = x1, y = y1 })
+				local x2, y2 = self:limitBounds(baseX + tw - 1, baseY + 1, tw, th)
+				table.insert(p, { x = x2, y = y2 })
+				local x3, y3 = self:limitBounds(baseX + tw - 1, baseY + th - 1, tw, th)
+				table.insert(p, { x = x3, y = y3 })
+				local x4, y4 = self:limitBounds(baseX + 1, baseY + th - 1, tw, th)
+				table.insert(p, { x = x4, y = y4 })
+
+				local minX = math.min(p[1].x, p[2].x, p[3].x, p[4].x)
+				local maxX = math.max(p[1].x, p[2].x, p[3].x, p[4].x)
+				local minY = math.min(p[1].y, p[2].y, p[3].y, p[4].y)
+				local maxY = math.max(p[1].y, p[2].y, p[3].y, p[4].y)
+				
+				if maxX - minX > 2 or maxY - minY > 2 then
+					love.graphics.setColor(0, 0.6, 0.2, 0.25)
+					love.graphics.rectangle("fill", minX, minY, math.max(1, maxX - minX), math.max(1, maxY - minY))
+					love.graphics.setColor(0, 0.6, 0.2, 0.5)
+					love.graphics.rectangle("line", minX, minY, math.max(1, maxX - minX), math.max(1, maxY - minY))
+				end
+            end
+        end
+		
+		love.graphics.setFont(prevFont)
+		love.graphics.setColor(1, 1, 1)
+	
+		camera:detach()
+    end
+end
+
+function GameManager:limitBounds(cx, cy, tw, th)
+	local padding = 8
+	
+	local col = math.floor(cx / tw) + 1
+	local row = math.floor(cy / th) + 1
+
+	local cell = self.pathMap[row] and self.pathMap[row][col]
+	if not cell then return cx, cy end
+
+	local left = (col - 1) * tw
+	local right = col * tw
+	local top = (row - 1) * th
+	local bottom = row * th
+
+	local newX, newY = cx, cy
+
+	if not cell.left and newX < left + padding then
+		newX = left + padding
+	end
+	if not cell.right and newX > right - padding then
+		newX = right - padding
+	end
+	if not cell.up and newY < top + padding then
+		newY = top + padding
+	end
+	if not cell.down and newY > bottom - padding then
+		newY = bottom - padding
+	end
+
+	return newX, newY
+end
 
 return GameManager

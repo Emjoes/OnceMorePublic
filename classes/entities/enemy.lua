@@ -14,7 +14,7 @@ local Enemy = {}
 Enemy.__index = Enemy
 
 -- Create logic
-function Enemy:new(world, number, r, c, map, behavior, isNpc, cycle, rotation, tileWidth, tileHeight)
+function Enemy:new(world, number, r, c, behavior, isNpc, cycle, rotation, tileWidth, tileHeight)
     local self = setmetatable({}, Enemy)
 	
     self.width = 64
@@ -34,8 +34,6 @@ function Enemy:new(world, number, r, c, map, behavior, isNpc, cycle, rotation, t
 	self.bodySheet = TileSheet:new(self.imagesPath .. self.number .. "_bodies.png", self.width, self.height)
 
 	self.bodyPos = settings.BODY_POSES.unarmed
-	
-	self.map = map
 	
     self.tileWidth = tileWidth or 16
     self.tileHeight = tileHeight or 16
@@ -98,7 +96,7 @@ end
 function Enemy:pathfind(start, goal)
 	local sqrt2 = math.sqrt(2)
 
-    local map = self.map
+    local map = self.gm.pathMap
     local rows = #map
     local cols = #map[1]
 	
@@ -429,12 +427,17 @@ end
 
 -- Checks if path to position exists
 function Enemy:existsPath(position)
-    -- if self:hasObstacle(self.x, self.y, position.x, position.y) then
-		-- if not self:computePathTo(position) then
-			-- return false
-		-- end
-	-- end
-	return true
+    local sc, sr = math.ceil(self.x / self.tileWidth), math.ceil(self.y / self.tileHeight)
+    local tc, tr = math.ceil(position.x / self.tileWidth), math.ceil(position.y / self.tileHeight)
+	
+	if not self.gm.pathMap 
+			or not self.gm.pathMap[sr] or not self.gm.pathMap[sr][sc]
+			or not self.gm.pathMap[tr] or not self.gm.pathMap[tr][tc] then
+		
+		return false
+	end
+	
+	return self.gm:componentsConnected(self.gm.pathMap[sr][sc].component, self.gm.pathMap[tr][tc].component)
 end 
 
 -- Generates new path if trigger position is in another cell
@@ -879,50 +882,6 @@ function Enemy:drawPathfind(camera)
 	end
 end
 
--- Draws pathmap for debug
-function Enemy:drawPathmap(camera)
-    camera:attach()
-	
-	if self.map then
-        local tw, th = self.tileWidth or 32, self.tileHeight or 32
-
-        for r = 1, #self.map do
-            for c = 1, #self.map[1] do
-                local cell = self.map[r][c]
-                local baseX = (c - 1) * tw
-                local baseY = (r - 1) * th
-
-				local p = {}
-
-				local x1, y1 = self:limitBounds(baseX + 1, baseY + 1)
-				table.insert(p, { x = x1, y = y1 })
-				local x2, y2 = self:limitBounds(baseX + tw - 1, baseY + 1)
-				table.insert(p, { x = x2, y = y2 })
-				local x3, y3 = self:limitBounds(baseX + tw - 1, baseY + th - 1)
-				table.insert(p, { x = x3, y = y3 })
-				local x4, y4 = self:limitBounds(baseX + 1, baseY + th - 1)
-				table.insert(p, { x = x4, y = y4 })
-
-				local minX = math.min(p[1].x, p[2].x, p[3].x, p[4].x)
-				local maxX = math.max(p[1].x, p[2].x, p[3].x, p[4].x)
-				local minY = math.min(p[1].y, p[2].y, p[3].y, p[4].y)
-				local maxY = math.max(p[1].y, p[2].y, p[3].y, p[4].y)
-				
-				if maxX - minX > 2 or maxY - minY > 2 then
-					love.graphics.setColor(0, 0.6, 0.2, 0.25)
-					love.graphics.rectangle("fill", minX, minY, math.max(1, maxX - minX), math.max(1, maxY - minY))
-					love.graphics.setColor(0, 0.6, 0.2, 0.5)
-					love.graphics.rectangle("line", minX, minY, math.max(1, maxX - minX), math.max(1, maxY - minY))
-				end
-            end
-        end
-    end
-	
-	love.graphics.setColor(1, 1, 1)
-	
-    camera:detach()
-end
-
 -- Draws enemy vision cone
 function Enemy:drawVisionCone(camera)
 	if self:isAlive() then
@@ -955,7 +914,7 @@ function Enemy:limitBounds(cx, cy)
 	local col = math.floor(cx / self.tileWidth) + 1
 	local row = math.floor(cy / self.tileHeight) + 1
 
-	local cell = self.map[row] and self.map[row][col]
+	local cell = self.gm.pathMap[row] and self.gm.pathMap[row][col]
 	if not cell then return cx, cy end
 
 	local left = (col - 1) * self.tileWidth

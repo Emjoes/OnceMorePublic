@@ -133,7 +133,12 @@ function level:update(dt)
 		end
 	end
 	
-	if #self.enemies == 1 and not self:hasBullets("Enemy") then
+	if #self.enemies == 1 and self.buttonEnemy.frozen and not self:hasBullets("Enemy")
+			and self.player and self.player:isAlive()
+			and self.buttonEnemy and self.buttonEnemy:isAlive()
+			and self:checkDistance(self.player, self.buttonEnemy, 160)
+			and math.abs(self.player.y - self.buttonEnemy.y) <= 32 then
+			
 		if self:getProgress() == 1 then
 			self:goProgress()
 			
@@ -193,7 +198,7 @@ function level:leave()
 end
 
 function level:loadScene1(wait)
-	wait(1)
+	wait(0.25)
 	
 	self:goProgress()
 	
