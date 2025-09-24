@@ -26,13 +26,12 @@ function level:script()
 	self:lockCamera(4, 4)
 	self:setMouse(4, 9)
 	
-	enemy1 = self:createEnemy(1, 4.5, 19.5, {
-		{"walk", 3, 3},
-		{"walk", 6, 3},
-		{"walk", 6, 10},
-		{"walk", 3, 10},
+	self.enemy1 = self:createEnemy(1, 4.5, 19.5, {
+		{"walk", 4.5, 10},
+		{"turn", 270},
+		{"stay", -1},
 	})
-	enemy1:setNewWeapon("pistol")
+	self.enemy1:setNewWeapon("pistol"):setUpdateBodyType(true)
 	
 	if self:isStartScene() then
 		player = self:createPlayer(2.5, 9.5)
@@ -42,8 +41,12 @@ function level:script()
 		player = self:createPlayer(4.5, 4.5)
 		player.rotation = math.pi / 2
 		self:setState("level")
-		enemy1:manualMove(4.5, 10, "run")
-		enemy1:manualTrigger(4.5, 4.5, "Player", false)
+		self.enemy1:manualMove(4.5, 10, "run")
+		if sm:get("level") ~= 1 then
+			self.enemy1:manualTrigger(4.5, 4.5, "Player", false)
+		else
+			self.enemy1:setChecking(false)
+		end
 	end
 	
 	self:createEnemy(1, 3.5, 18.5, {
@@ -80,6 +83,9 @@ function level:script()
 	
 	self:setExitArrow(12.25, 10.5)
 	self:setExitCollider(10.5, 8, 2, 1)
+			
+	self.delayPlayer = false
+	self.enemyCooldown = nil
 	
 	if self:isStartScene() then
 		self:setGlobalTimer(function(wait) self:loadScene1(wait) end)
@@ -91,6 +97,44 @@ function level:enter(old_state, params)
 end
 
 function level:update(dt)
+	self.timeDelay = 1
+	if self.state == "level" and sm:get("level") == 1 
+			and self.enemy1 and self.enemy1:isAlive() 
+			and self.player and self.player:isAlive() then
+		
+		local ex = self.enemy1.x
+		if self:getHintProgress() < 4 then
+			if self.doors[1] and not self.doors[1].closed or self.doors[2] and not self.doors[2].closed then
+				self:closeDoor(1)
+				self:closeDoor(2)
+			end
+		
+			self.timeDelay = ex <= self:toCoords(13.5) and 0 or 1
+		elseif self:getHintProgress() < 5 then
+			if self.doors[1] and self.doors[1].closed or self.doors[2] and self.doors[2].closed then
+				self:openDoor(1)
+				self:openDoor(2)
+			end
+			
+			self.delayPlayer = true
+			self.timeDelay = ex <= self:toCoords(10) and 0 or 1
+		elseif self:getHintProgress() < 6 then
+			if not self.enemyCooldown then
+				self.enemyCooldown = 1.5
+			end
+		end
+	end
+	
+	if self.enemyCooldown then
+		if self.enemyCooldown <= 0 then
+			if self.enemy1 and self.enemy1:isAlive() and self.enemy1.noChecking == true then
+				self.enemy1:setChecking(true)
+			end
+		else
+			self.enemyCooldown = self.enemyCooldown - dt
+		end
+	end
+	
 	self:defaultUpdate(dt)
 	
 	if sm:get("level") == 1 then
@@ -104,6 +148,18 @@ function level:update(dt)
 		if not self.startName and not self:getHint() and self:getHintProgress() <= 2 then
 			self:setHint("hint_move")
 			if self:getHintProgress() == 1 then
+				self:goHintProgress()
+			end
+		end
+		
+		if self:getHint() == "hint_move" and self:getHintProgress() == 2 then
+			if love.keyboard.isDown(
+				options.controls.up,
+				options.controls.down,
+				options.controls.left,
+				options.controls.right
+			) then
+				self:setHint()
 				self:goHintProgress()
 			end
 		end
@@ -141,14 +197,6 @@ function level:update(dt)
 				self:setHint("hint_shoot")
 			end
 		end
-		
-		if self:getHintProgress() == 7 then
-			if self:getHint() and not self.player.weapon then
-				self:setHint()
-			elseif not self:getHint() and self.player.weapon and self.player.weapon.name ~= "knife" then
-				self:setHint("hint_aim")
-			end
-		end
 	end
 end
 
@@ -163,12 +211,14 @@ function level:mousepressed(x, y, button)
 			if button == 2 and weapon and weapon.name == "knife" then
 				self:setHint("hint_throw")
 				self:goHintProgress()
+				self.cantDropWeapon = true
 			end
 		end
 		
 		if self:getHintProgress() == 4 and self.player.weapon and self.player.weapon.name == "knife" and button == 1 then
 			self:setHint()
 			self:goHintProgress()
+			self.cantDropWeapon = false
 		end
 		
 		if self:getHintProgress() == 5 then
@@ -180,7 +230,7 @@ function level:mousepressed(x, y, button)
 		end
 		
 		if self:getHintProgress() == 6 and self.player.weapon and self.player.weapon.name == "pistol" and button == 1 then
-			self:setHint("hint_aim")
+			self:setHint()
 			self:goHintProgress()
 		end
 	end
@@ -189,16 +239,6 @@ function level:mousepressed(x, y, button)
 end
 
 function level:keypressed(key, scancode)
-	if sm:get("level") == 1 then
-		if self:getHint() == "hint_move" and self:getHintProgress() == 2
-				and (key == options.controls.up or key == options.controls.down
-				or key == options.controls.left or key == options.controls.right) then
-
-			self:setHint()
-			self:goHintProgress()
-		end
-	end
-		
 	if not self.isStartFading and self.state == "scene" 
 			and key == options.controls.skip and self:isStartScene() then
 		
@@ -262,7 +302,7 @@ function level:loadScene1(wait)
 	
 	wait(0.25)
 	
-	enemy1:manualMove(4.5, 10, "run", nil, wait)
+	self.enemy1:manualMove(4.5, 10, "run", nil, wait)
 	
 	wait(0.75)
 	
@@ -273,7 +313,7 @@ function level:loadScene1(wait)
 	
 	self:createText("level_01_01_02", wait)
 	
-	enemy1:setPosition(4.5, 19.5)
+	self.enemy1:setPosition(4.5, 19.5)
 	self:resetAllDoors()
 	
 	wait(0.25)
@@ -286,8 +326,12 @@ function level:loadScene1(wait)
 	
 	wait(0.25)
 	
-	enemy1:manualMove(4.5, 10, "run")
-	enemy1:manualTrigger(4.5, 4.5, "Player", false)
+	self.enemy1:manualMove(4.5, 10, "run")
+	if sm:get("level") ~= 1 then
+		self.enemy1:manualTrigger(4.5, 4.5, "Player", false)
+	else
+		self.enemy1:setChecking(false)
+	end
 	
 	self.player.isAiming = false
 	self:setState("level")
@@ -314,10 +358,14 @@ function level:skipScene1(wait)
 	self.player:setPosition(4.5, 4.5)
 	self:setMouse(4, 9)
 	
-	enemy1.manualTarget = nil
-	enemy1:setPosition(4.5, 19.5)
-	enemy1:manualMove(4.5, 10, "run")
-	enemy1:manualTrigger(4.5, 4.5, "Player", false)
+	self.enemy1.manualTarget = nil
+	self.enemy1:setPosition(4.5, 19.5)
+	self.enemy1:manualMove(4.5, 10, "run")
+	if sm:get("level") ~= 1 then
+		self.enemy1:manualTrigger(4.5, 4.5, "Player", false)
+	else
+		self.enemy1:setChecking(false)
+	end
 	
 	self:detachLines(0)
 	

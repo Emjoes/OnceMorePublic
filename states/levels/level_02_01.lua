@@ -155,6 +155,8 @@ function level:script()
 			self:setBlackFogVisible(2, false, 0.25)
 		end
 	end)
+	
+	self:excludeFrozenEnemies(true)
 
 	self:setExitArrow(17.5, 45)
 	self:setExitCollider(16.5, 41.5, 3, 1.5)
@@ -175,7 +177,13 @@ function level:update(dt)
 			end
 		end
 		
-		if #self.enemies == #self.addEnemies and #self.addEnemies == addAlive and not self:hasBullets("Enemy") then
+		if #self.enemies == #self.addEnemies and #self.addEnemies == addAlive and not self:hasBullets("Enemy")
+				and self.addEnemies[1] and self.addEnemies[1]:isAlive()
+				and self.addEnemies[1].x - self.player.x <= 72 
+				and self.player.x - self.addEnemies[1].x <= 24
+				and self.addEnemies[1].y - self.player.y <= 176 
+				and self.player.y - self.addEnemies[1].y <= 24 then
+			
 			if self:getProgress() == 1 then
 				self:goProgress()
 				
@@ -236,7 +244,7 @@ end
 function level:loadScene1(wait)
 	local enemy = self.addEnemies[1]
 
-	wait(1)
+	wait(0.25)
 	
 	self:goProgress()
 	
@@ -255,13 +263,14 @@ function level:loadScene1(wait)
 		self:getDroppedWeapon():pick(self.player, true)
 	end
 	
-	self.player:setBodyType("unarmed")
-	
 	enemy.rotation = math.pi
 	
 	self:lockCamera(15.25, 47.5)
 	
 	wait(0.1)
+	
+	self.player:setBodyType("unarmed")
+	
 	self:fadeCamera("out", 0.2, wait, true)
 	
 	self.player:manualMove(13, 48, 20, 0.125, wait)

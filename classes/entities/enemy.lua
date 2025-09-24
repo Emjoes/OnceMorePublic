@@ -480,7 +480,7 @@ function Enemy:update(player, params, state, start, dt)
 		self:checkWeapon(dt, state, params.world, params.camera)
 		
 		if self.manualTarget and (state == "scene" or not start) then
-			return self:goToManual()
+			return self:goToManual(dt)
 		end
 		
 		if state == "level" and not self.frozen and not start then
@@ -491,7 +491,7 @@ function Enemy:update(player, params, state, start, dt)
 				if not triggered then triggered = self:checkVisionPlayer(player) end
 				if not triggered then triggered = self:checkHearingPlayer(player) end
 				if not triggered then triggered = self:checkHearingBullet(player) end
-				self:correctPath()
+				if triggered then self:correctPath() end
 			end
 			
 			if self.canShootPlayer then
@@ -531,14 +531,14 @@ function Enemy:update(player, params, state, start, dt)
 end
 
 -- Does manual movement
-function Enemy:goToManual()
+function Enemy:goToManual(dt)
 	local tx, ty = self.manualTarget.x, self.manualTarget.y
 	local dx, dy = tx - self.x, ty - self.y
 	local dist = math.sqrt(dx * dx + dy * dy)
 
 	if dist > 1 then
-		local vx = dx / dist * self.manualSpeed
-		local vy = dy / dist * self.manualSpeed
+		local vx = dx / dist * self.manualSpeed * self.gm.timeDelay
+		local vy = dy / dist * self.manualSpeed * self.gm.timeDelay
 
 		self.collider:setLinearVelocity(vx, vy)
 		self.collider:setType("dynamic")
@@ -579,8 +579,8 @@ function Enemy:goToTrigger(dt)
 
         if dist > 1 then
             local speed = self.weapon and self.weapon.walkPercent and self.runSpeed * self.weapon.walkPercent / 100 or self.runSpeed
-            local vx = dx / dist * speed
-            local vy = dy / dist * speed
+            local vx = dx / dist * speed * self.gm.timeDelay
+            local vy = dy / dist * speed * self.gm.timeDelay
 
             self.collider:setLinearVelocity(vx, vy)
 			self.collider:setType("dynamic")
@@ -619,8 +619,8 @@ function Enemy:goToTrigger(dt)
             self.pathStep = self.pathStep + 1
         else
             local speed = self.weapon and self.weapon.walkPercent and self.runSpeed * self.weapon.walkPercent / 100 or self.runSpeed
-            local vx = dx / dist * speed
-            local vy = dy / dist * speed
+            local vx = dx / dist * speed * self.gm.timeDelay
+            local vy = dy / dist * speed * self.gm.timeDelay
 
             self.collider:setLinearVelocity(vx, vy)
 			self.collider:setType("dynamic")
@@ -662,12 +662,12 @@ function Enemy:goToTarget(dt)
 	elseif action == "turn" then
 		self:makeTurn(current, dt)
 	elseif action == "walk" then
-		self:makeWalk(current)
+		self:makeWalk(current, dt)
 	end
 end
 
 -- Makes walk logic when moving to target
-function Enemy:makeWalk(current)
+function Enemy:makeWalk(current, dt)
     local targetRow, targetCol = current[2], current[3]
     local targetX = (targetCol - 0.5) * self.tileWidth
     local targetY = (targetRow - 0.5) * self.tileHeight
@@ -694,8 +694,8 @@ function Enemy:makeWalk(current)
             self.path = nil
         else
             local speed = current[4] or self.weapon and self.weapon.walkPercent and self.walkSpeed * self.weapon.walkPercent / 100 or self.walkSpeed
-            local vx = dx / dist * speed
-            local vy = dy / dist * speed
+            local vx = dx / dist * speed * self.gm.timeDelay
+            local vy = dy / dist * speed * self.gm.timeDelay
             self.collider:setLinearVelocity(vx, vy)
 			self.collider:setType("dynamic")
             self:animateLegs(vx, vy)
@@ -719,8 +719,8 @@ function Enemy:makeWalk(current)
             self.pathStep = self.pathStep + 1
         else
             local speed = current[4] or self.weapon and self.weapon.walkPercent and self.walkSpeed * self.weapon.walkPercent / 100 or self.walkSpeed
-            local vx = dx / dist * speed
-            local vy = dy / dist * speed
+            local vx = dx / dist * speed * self.gm.timeDelay
+            local vy = dy / dist * speed * self.gm.timeDelay
 			
             self.collider:setLinearVelocity(vx, vy)
 			self.collider:setType("dynamic")
@@ -802,7 +802,7 @@ end
 
 -- Draws enemy body
 function Enemy:drawBody(camera)
-    if self:isAlive() then
+    if self:isAlive() and not self.hide then
 		camera:attach()
 		
 		local zoom = settings.ZOOM
@@ -830,7 +830,7 @@ end
 
 -- Draws enemy legs
 function Enemy:drawLegs(camera)
-    if self:isAlive() then
+    if self:isAlive() and not self.hide then
 		camera:attach()
 
 		local zoom = settings.ZOOM
@@ -945,7 +945,7 @@ function Enemy:checkWeapon(dt, state, world, camera)
 	if self.weapon then
 		self.weapon:update(dt, world, camera)
 		
-		if state == "level" then
+		if state == "level" or self.updateBody then
 			if not self.weapon:checkWall(world) then
 				self:setBodyType(self.weapon.name)
 			else
@@ -1401,6 +1401,20 @@ function Enemy:destroy()
 		self.collider:destroy()
 		self.shoulderCollider:destroy()
 	end
+end
+
+-- Sets showing of enemy
+function Enemy:setHide(hide)
+	self.hide = hide
+	
+	return self
+end
+
+-- Sets if enemy body type needs to be self-updatable in scenes
+function Enemy:setUpdateBodyType(update)
+	self.updateBody = update
+	
+	return self
 end
 
 return Enemy

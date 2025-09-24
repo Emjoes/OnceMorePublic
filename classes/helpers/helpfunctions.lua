@@ -9,6 +9,7 @@ HelpFunctions.outlineShader = love.graphics.newShader[[
 		return vec4(outlineColor.rgb, outlineColor.a * texColor.a);
 	}
 ]]
+
 HelpFunctions.bossShader = love.graphics.newShader[[
 	extern vec4 outlineColor;
 
@@ -18,6 +19,31 @@ HelpFunctions.bossShader = love.graphics.newShader[[
 		return vec4(outlineColor.rgb, texColor.a);
 	}
 ]]
+
+HelpFunctions.desaturateShader = love.graphics.newShader[[
+	extern number desatAmount;
+	extern number darkenAmount;
+
+	vec4 effect(vec4 color, Image texture, vec2 texture_coords, vec2 screen_coords)
+	{
+		vec4 texColor = Texel(texture, texture_coords);
+
+		vec3 src = texColor.rgb * color.rgb;
+
+		float lum = dot(src, vec3(0.299, 0.587, 0.114));
+		vec3 gray = vec3(lum, lum, lum);
+
+		vec3 mixed = mix(src, gray, clamp(desatAmount, 0.0, 1.0));
+
+		float darkFactor = clamp(darkenAmount * desatAmount, 0.0, 1.0);
+		vec3 outCol = mix(mixed, vec3(0.0), darkFactor);
+
+		float outA = texColor.a * color.a;
+
+		return vec4(outCol, outA);
+	}
+]]
+
 HelpFunctions._outlineCache = HelpFunctions._outlineCache or setmetatable({}, { __mode = "k" })
 HelpFunctions._quadBoundsCache = HelpFunctions._quadBoundsCache or setmetatable({}, { __mode = "k" })
 
@@ -402,6 +428,25 @@ function HelpFunctions.removeByIndex(t, i)
 		t[i] = t[#t]
 		t[#t] = nil
 	end
+end
+
+function HelpFunctions.timeDelayEffect(drawFn, rate)
+    rate = rate or 0
+    if rate == 0 then
+        return drawFn()
+    end
+
+    local prevShader = love.graphics.getShader()
+
+    if HelpFunctions.desaturateShader then
+        HelpFunctions.desaturateShader:send("desatAmount", rate)
+		HelpFunctions.desaturateShader:send("darkenAmount", rate / 1.75)
+        love.graphics.setShader(HelpFunctions.desaturateShader)
+    end
+
+    drawFn()
+
+    love.graphics.setShader(prevShader)
 end
 
 return HelpFunctions

@@ -1,6 +1,7 @@
 local Timer = require "libraries.hump.timer"
 
 local GameManager = require "classes.managers.gamemanager"
+local sm = require "classes.managers.savemanager"
 
 local options = require "config.options"
 
@@ -85,7 +86,7 @@ function level:script()
 		{"walk", 6, 6},
 		{"walk", 6, 3},
 		{"walk", 3, 3},
-	}):setFrozen(true))
+	}):setFrozen(true):setHide(true))
 	
 	table.insert(self.addEnemies, self:createEnemy(1, -8.5, 10.5, {
 		{"walk", 6, 19},
@@ -93,14 +94,14 @@ function level:script()
 		{"walk", 3, 19},
 		{"walk", 3, 13},
 		{"walk", 6, 13},
-	}):setFrozen(true))
+	}):setFrozen(true):setHide(true))
 	
 	table.insert(self.addEnemies, self:createEnemy(1, -7, 9.5, {
 		{"walk", 14, 6},
 		{"walk", 14, 3},
 		{"walk", 9, 3},
 		{"walk", 9, 6},
-	}):setFrozen(true))
+	}):setFrozen(true):setHide(true))
 	
 	self:setExitArrow(-1, 9.5)
 	self:setExitCollider(-2.5, 7, 2, 1)
@@ -112,6 +113,23 @@ end
 
 function level:update(dt)
 	self:defaultUpdate(dt)
+	
+	if self.state == "scene" then
+		self.player:checkWeapon(dt, "level", self.params.world, self.params.camera)
+	end
+	
+	if sm:get("level") == 1 then
+		if self.player and self.player:isKilled() then
+			if self:getHint() then
+				self:setHint()
+			end
+			return
+		end
+		
+		if not self.startName and not self:getHint() and self:getHintProgress() == 1 then
+			self:setHint("hint_aim")
+		end
+	end
 	
 	if self.player and self.player:isAlive() then
 		local addAlive = 0
@@ -156,6 +174,13 @@ function level:mousereleased(x, y, button)
 end
 
 function level:keypressed(key, scancode)
+	if sm:get("level") == 1 then
+		if self:getHint() == "hint_aim" and self:getHintProgress() == 1 and key == options.controls.aim then
+			self:setHint()
+			self:goHintProgress()
+		end
+	end
+
 	if key == options.controls.skip 
 			and (self:getProgress() == 3 
 			or self:getProgress() == 6 and options.game.skipSeen == 0) then
@@ -201,7 +226,7 @@ function level:loadScene1(wait)
 	wait(2.5)
 	
 	for _, enemy in ipairs(self.addEnemies) do
-		enemy:setFrozen(false)
+		enemy:setFrozen(false):setHide(false)
 	end
 	
 	self.addEnemies[1]:manualMove(-4.5, 8.5, 20, 0.03)
@@ -239,6 +264,9 @@ function level:loadScene1(wait)
 	
 	self:goProgress()
 	
+	self:setHint()
+	self:goHintProgress()
+	
 	self:setState("level")
 	self:detachLines(0.5)
 	self:openDoor(11)
@@ -250,10 +278,13 @@ function level:loadShortScene1(wait)
 	
 	self:goProgress()
 	
+	self:setHint()
+	self:goHintProgress()
+	
 	for _, enemy in ipairs(self.addEnemies) do
 		if enemy:isAlive() then
 			enemy:setNewWeapon("rifle")
-			enemy:setFrozen(false)
+			enemy:setFrozen(false):setHide(false)
 		end
 	end
 	
@@ -269,11 +300,14 @@ function level:skipScene1(wait)
 	self:setState("level")
 	self:detachLines(0)
 	
+	self:setHint()
+	self:goHintProgress()
+	
 	for _, enemy in ipairs(self.addEnemies) do
 		if enemy:isAlive() then
 			enemy.manualTarget = nil
 			enemy:setNewWeapon("rifle")
-			enemy:setFrozen(false)
+			enemy:setFrozen(false):setHide(false)
 		end
 	end
 	

@@ -41,7 +41,7 @@ function Door:new(world, ts, quad, row, col, direction, tileSize)
 
     self.collider = world:newRectangleCollider(self.x, self.y, self.width, self.height)
     self.collider:setCollisionClass("Door")
-    self.collider:setMass(10)
+    self.collider:setMass(25)
     self.collider:setFriction(1)
 	self.collider:setAngularDamping(0)
 	self.collider:setAngularVelocity(0)
@@ -71,16 +71,27 @@ function Door:new(world, ts, quad, row, col, direction, tileSize)
 end
 
 function Door:update(dt, player)
-	if not self.closed then
-		local angle = self.collider:getAngle()
-		local aVel  = self.collider:getAngularVelocity()
-		
-		local K = 2000
-		local D = 1000
-		local torque = -angle * K - aVel * D
-		
-		self.collider:applyTorque(torque)
-	end
+    if self.closed then return end
+
+	local K = 800000
+	local D = 600000
+	local tau = 0.05
+
+    local angle = self.collider:getAngle()
+    local aVel = self.collider:getAngularVelocity()
+
+    local torque = -angle * K - aVel * D
+
+    local s = self.gm and self.gm.timeDelay or 1
+	
+    self.collider:applyTorque(torque * dt * s)
+	
+    if s < 1 then
+        local alpha = 1 - math.exp(-dt / (tau + 1e-9))
+        local desiredAV = aVel * s
+        local newAV = aVel + (desiredAV - aVel) * alpha
+        self.collider:setAngularVelocity(newAV)
+    end
 end
 
 function Door:draw(camX, camY, screenW, screenH, zoom, buffer)

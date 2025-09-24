@@ -119,7 +119,7 @@ function level:script()
 			{"walk", 12.5, 42.5},
 			{"stay", 0.5},
 			{"turn", 90},
-			{"stay", 5},
+			{"stay", 4},
 			{"walk", 9.5, 42.5},
 			{"stay", 0.25},
 			{"turn", 180},

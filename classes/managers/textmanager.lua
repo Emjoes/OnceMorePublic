@@ -313,30 +313,32 @@ function TextManager.update(dt)
             end
 
             local canvasH = canvas:getHeight()
-            for i, ch in ipairs(choices) do
-                local x = TextManager.buttonMarginHorizontal
-                local y = canvasH - TextManager.buttonMarginVertical - (#choices - i + 1) * (TextManager.buttonHeight + TextManager.buttonPaddingVertical) + TextManager.buttonPaddingVertical
-                local w = current.buttonWidth
-                local h = TextManager.buttonHeight
+			if TextManager.gamemanager and TextManager.gamemanager.dress then
+				for i, ch in ipairs(choices) do
+					local x = TextManager.buttonMarginHorizontal
+					local y = canvasH - TextManager.buttonMarginVertical - (#choices - i + 1) * (TextManager.buttonHeight + TextManager.buttonPaddingVertical) + TextManager.buttonPaddingVertical
+					local w = current.buttonWidth
+					local h = TextManager.buttonHeight
 
-                local res = suit.Button("", { font = buttonFont, id = i }, x, y, w, h)
-                local segments = TextManager._buildAllSegments(ch.text or "")
-                table.insert(TextManager._choiceDrawItems, {
-                    segments = segments,
-                    x = x, y = y, w = w, h = h,
-                    font = buttonFont
-                })
+					local res = TextManager.gamemanager.dress:Button("", { font = buttonFont, id = i }, x, y, w, h)
+					local segments = TextManager._buildAllSegments(ch.text or "")
+					table.insert(TextManager._choiceDrawItems, {
+						segments = segments,
+						x = x, y = y, w = w, h = h,
+						font = buttonFont
+					})
 
-                if res.hit then
-                    TextManager.currentIndex = ch.id
-                    TextManager.currentText = TextManager.texts[TextManager.currentIndex].text
-                    TextManager.currentTextLength = TextManager._getPlainLength(TextManager.currentText or "")
-                    TextManager.visibleLength = 0
-                    TextManager.speedUp = false
-                    TextManager.shown[TextManager.currentIndex] = true
-                    return
-                end
-            end
+					if res.hit then
+						TextManager.currentIndex = ch.id
+						TextManager.currentText = TextManager.texts[TextManager.currentIndex].text
+						TextManager.currentTextLength = TextManager._getPlainLength(TextManager.currentText or "")
+						TextManager.visibleLength = 0
+						TextManager.speedUp = false
+						TextManager.shown[TextManager.currentIndex] = true
+						return
+					end
+				end
+			end
         end
 
         if current and current.camera and TextManager.lastCameraIndex ~= TextManager.currentIndex then

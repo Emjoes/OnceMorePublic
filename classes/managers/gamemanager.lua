@@ -95,6 +95,8 @@ function GameManager:reset()
 	self.suicideBackAlpha = nil
 	self.suicideBackAlphaStep = nil
 	
+	self.cantDropWeapon = nil
+	
 	self.boss = nil
 	
 	self.buttons = {}
@@ -107,6 +109,11 @@ function GameManager:reset()
 	self.screenH = canvas:getHeight()
 	self.zoom = settings.ZOOM
 	self.buffer = 16
+	
+	self.timeDelay = 1
+	
+	self:setHint()
+	self:setHintProgress()
 end
 
 function GameManager:defaultEnter(old_state, params)
@@ -165,6 +172,11 @@ function GameManager:defaultEnter(old_state, params)
 end
 
 function GameManager:defaultUpdate(dt)
+	local realDT = dt
+	if self.timeDelay then
+		dt = dt * self.timeDelay
+	end
+
 	if self.identity ~= "console" then
 		self.params.cursor:update(dt)
 	end
@@ -189,7 +201,7 @@ function GameManager:defaultUpdate(dt)
 				self:loadStartChoose()
 			end
 		
-			self.params.world:update(dt)
+			self.params.world:update(realDT)
 			wm:update(dt, self.params.world, self.params.camera)
 			bm:update(self.params.camera, dt)
 			pm:update(dt)
@@ -213,7 +225,7 @@ function GameManager:defaultUpdate(dt)
 				end
 				
 				if self.player then
-					self.player:update(self.params.camera, self.params.world, self.state, self.startName, dt)
+					self.player:update(self.params.camera, self.params.world, self.state, self.startName, self.delayPlayer and dt or realDT)
 				end
 					
 				for _, door in ipairs(self.doors) do
@@ -284,50 +296,60 @@ function GameManager:defaultUpdate(dt)
 		end
 	end
 
-	self.params.camera:update(dt)
+	self.params.camera:update(realDT)
 end
 
 function GameManager:defaultDraw()
+	local rate = 1 - self.timeDelay
+
     self.camX = self.params.camera.x - self.screenW / self.zoom / 2
 	self.camY = self.params.camera.y - self.screenH / self.zoom / 2
 	
 	if not self.bossKillScreen then
 		if not self.isStartWaiting then
-			love.graphics.setColor(self.fillColor or self.fill or settings.FILL_COLOR_DAY)
-			love.graphics.rectangle("fill", 0, 0, canvas:getWidth(), canvas:getHeight())
-			love.graphics.setColor(1, 1, 1, 1)
+			hf.timeDelayEffect(function()
+				love.graphics.setColor(self.fillColor or self.fill or settings.FILL_COLOR_DAY)
+				love.graphics.rectangle("fill", 0, 0, canvas:getWidth(), canvas:getHeight())
+				love.graphics.setColor(1, 1, 1, 1)
+			end, rate)
 			
 			if self.state ~= "ui" then
 				self.params.camera:attach(2)
 				
-				self:drawDown(self.params.camera)
-				
-				cm:draw(self.params.camera)
-				
-				self.params.camera:detach(2)
+				hf.timeDelayEffect(function()
+					self:drawDown(self.params.camera)
 					
+					cm:draw(self.params.camera)
+				end, rate)
+					
+				self.params.camera:detach(2)
+				
 				self:drawDroppedWeapons(self.params.camera, false)
 					
 				self:drawDroppedWeapons(self.params.camera, true)
 				
 				self.params.camera:attach(2)
-					
-				self:drawEntities(self.params.camera)
+						
+				hf.timeDelayEffect(function()
+					self:drawEntities(self.params.camera)
+				end, rate)
 				
 				if self.player then
 					self.player:drawLegs(self.params.camera)
 				end
-				
-				self:drawEnemiesLegs(self.params.camera)
-				
-				self:drawGlasses(self.params.camera, true)
-				
-				self:drawObjects(self.params.camera)
-				
-				bm:draw(self.params.camera)
 					
-				self:drawEnemiesBodies(self.params.camera)
-				
+				hf.timeDelayEffect(function()
+					self:drawEnemiesLegs(self.params.camera)
+					
+					self:drawGlasses(self.params.camera, true)
+					
+					self:drawObjects(self.params.camera)
+					
+					bm:draw(self.params.camera)
+						
+					self:drawEnemiesBodies(self.params.camera)
+				end, rate)
+					
 				if self.player and self.state == "level" then
 					self.player:drawSniperLine(self.params.camera)
 				end
@@ -335,22 +357,24 @@ function GameManager:defaultDraw()
 				if self.player then
 					self.player:drawBody(self.params.camera)
 				end
-				
-				if self.state == "level" then
-					slm.draw(self.params.camera)
-				end
-				
-				self:drawBlackFogsLower(self.params.camera)
-				
-				self:drawDoors(self.params.camera)
-				
-				self:drawGlasses(self.params.camera, false)
 					
-				self:drawUp(self.params.camera)
-				
-				self:drawBlackFogsUpper(self.params.camera)
+				hf.timeDelayEffect(function()
+					if self.state == "level" then
+						slm.draw(self.params.camera)
+					end
+					
+					self:drawBlackFogsLower(self.params.camera)
+					
+					self:drawDoors(self.params.camera)
+					
+					self:drawGlasses(self.params.camera, false)
+						
+					self:drawUp(self.params.camera)
+					
+					self:drawBlackFogsUpper(self.params.camera)
 
-				self:drawExit(self.params.camera)
+					self:drawExit(self.params.camera)
+				end, rate)
 				
 				self.params.camera:detach(2)
 				
@@ -385,7 +409,7 @@ function GameManager:defaultDraw()
 		
 				self:drawSuicideScreen()
 			end
-			
+
 			self:drawOverlayColor()
 			
 			if self.state ~= "ui" then
@@ -489,7 +513,7 @@ function GameManager:defaultMousereleased(x, y, button)
 					self.player:setNewWeapon(settings.LEVEL_WEAPONS[self.selectedStartWeapon or 1][1])
 				end
 				
-				if self.player.weapon and options.game.aimOnSwitch == 1 then
+				if self.player.weapon and options.game.aimOnSwitch == 1 and self.player.weapon.maxAmmo ~= -1 then
 					self.player.isAiming = true
 				end
 			end
@@ -562,7 +586,8 @@ function GameManager:defaultKeyreleased(key)
 			and not self.startName
 			and self.player
 			and self.player:isAlive()
-			and self.player.weapon then
+			and self.player.weapon
+			and self.player.weapon.maxAmmo ~= -1 then
 		
 		self.player.isAiming = not self.player.isAiming
 	end
@@ -1171,6 +1196,7 @@ function GameManager:createPlayer(r, c)
 	local height = self.tileset and self.tileset.tileHeight or self.spriteset and self.spriteset.tileHeight or 16
 	
 	self.player = Player:new(self.params.world, (c - 0.5) * width, (r - 0.5) * height)
+	self.player.gm = self
 	
 	if self.state == "level" then
 		self:setCameraPosition((c - 0.5) * width, (r - 0.5) * height, true)
@@ -1281,7 +1307,7 @@ function GameManager:setWeaponToPlayer()
 			end
 		end
 		
-		if self.player.weapon and options.game.aimOnSwitch == 1 then
+		if self.player.weapon and options.game.aimOnSwitch == 1 and self.player.weapon.maxAmmo ~= -1 then
 			self.player.isAiming = true
 		end
 	end
@@ -1322,7 +1348,8 @@ function GameManager:createEnemy(image, r, c, behavior)
 end
 
 function GameManager:createNpc(image, r, c, behavior)
-	local enemy = Enemy:new(self.params.world, image, r, c, self.pathMap, behavior, true)
+	local enemy = Enemy:new(self.params.world, image, r, c, behavior, true)
+	enemy.gm = self
 	table.insert(self.enemies, enemy)
 	return enemy
 end
@@ -1384,6 +1411,7 @@ function GameManager:createDoor(pos, r, c, direction)
     local tileHeight = self.tileset.tileHeight
 
     local door = Door:new(self.params.world, self.tileset, quad, r - 1, c - 1, direction)
+	door.gm = self
     table.insert(self.doors, door)
 	
 	if self.pathMap then
@@ -1962,9 +1990,6 @@ function GameManager:reload()
 	
 	self:setProgress()
 	
-	self:setHint()
-	self:setHintProgress()
-	
 	self.selectedStartWeapon = nil
 	self.selectedStartPerk = nil
 	
@@ -2088,6 +2113,8 @@ function GameManager:drawStart()
 end
 
 function GameManager:updateStartAlpha(dt)
+	self.dress.theme.alpha = 1
+	
 	if self.startAlpha and not self.skippingScene and not self.isStartFading then
 		local speed = 5
 
@@ -2100,6 +2127,10 @@ function GameManager:updateStartAlpha(dt)
 		if self.startAlpha == 0 then
 			self.startAlpha = nil
 		end
+		
+		self.dress.theme.alpha = self.startAlpha
+	elseif self.isStartFading then
+		self.dress.theme.alpha = 0
 	end
 end
 
@@ -2337,9 +2368,9 @@ function GameManager:drawUi()
     self.dress.theme.color = shallow_copy(base)
 
     if Gamestate.current() ~= self then
-        local normal = self.dress.theme.color.normal or {1,1,1,1}
+        local normal = self.dress.theme.color.normal or {1, 1, 1, 1}
         self.dress.theme.color.hovered = shallow_copy(normal)
-        self.dress.theme.color.active  = shallow_copy(normal)
+        self.dress.theme.color.active = shallow_copy(normal)
     end
 
     self:drawBoxes()
@@ -2349,7 +2380,7 @@ function GameManager:drawUi()
     end
     tm.drawChoice()
 
-    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.setColor(1, 1, 1)
 end
 
 function GameManager:saveOptions()
@@ -3285,6 +3316,16 @@ function GameManager:limitBounds(cx, cy, tw, th)
 	end
 
 	return newX, newY
+end
+
+function GameManager:toCoords(r, c)
+	local cell = self.tileset and self.tileset.tileWidth or self.spriteset and self.spriteset.tileWidth or 16
+	
+	if r and c then
+		return (c - 0.5) * cell, (r - 0.5) * cell
+	elseif r then
+		return (r - 0.5) * cell
+	end
 end
 
 return GameManager

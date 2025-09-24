@@ -182,7 +182,7 @@
       { "text": "Ха-ха! Удачи тебе!", "char": "mike" }
     ],
     "level_02_01_04": [
-      { "text": "Черт!", "char": "alex" }
+      { "text": "Черт! Это Майк! Нужно его догнать.", "char": "alex" }
     ],
     "level_02_02_01": [
       { "text": "Я что-то не понял,\nна что это ты намекаешь?!", "pos": [12, 39] },
@@ -505,7 +505,7 @@
 	  { "text": "Ha-ha! Good luck!", "char": "mike" }
 	],
 	"level_02_01_04": [
-	  { "text": "Damn!", "char": "alex" }
+	  { "text": "Damn! It's Mike! I need to chase him.", "char": "alex" }
 	],
 	"level_02_02_01": [
 	  { "text": "I don't get it,\nwhat are you implying?!", "pos": [12, 39] },

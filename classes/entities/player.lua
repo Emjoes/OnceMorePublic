@@ -117,7 +117,8 @@ function Player:update(camera, world, state, start, dt)
 			end
 
 			local speed = self.weapon and self.weapon.walkPercent and settings.GOD_MODE <= 1 and settings.PLAYER_WALK_SPEED * self.weapon.walkPercent / 100 or settings.PLAYER_WALK_SPEED
-			local vx, vy = moveX * speed, moveY * speed
+			local sx = self.gm.delayPlayer and self.gm.timeDelay or 1
+			local vx, vy = moveX * speed * sx, moveY * speed * sx
 			self.collider:setLinearVelocity(vx, vy)
 
 			local mx, my = love.mouse.getPosition()
@@ -414,10 +415,10 @@ function Player:mousepressed(x, y, button, gm)
 			if closestWeapon then
 				closestWeapon:pick(self)
 				
-				if options.game.aimOnPick == 1 then
+				if options.game.aimOnPick == 1 and closestWeapon.maxAmmo ~= -1 then
 					self.isAiming = true
 				end
-			elseif self.weapon then
+			elseif self.weapon and not gm.cantDropWeapon then
 				self.weapon:drop()
 				self:setWeapon(nil)
 			end

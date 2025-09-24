@@ -68,7 +68,7 @@ function Weapon:update(dt, world, camera)
 			local collider = fixture:getUserData()
 			local class = collider.collision_class
 			
-			if collider and (class == "Wall" or class == "Door" or class == "Enemy" or class == "Glass" and not collider.owner.broken) then
+			if collider and (class == "Wall" or class == "Door" or class == "EnemyShoulder" or class == "Glass" and not collider.owner.broken) then
 				hit = true
 				hitCol = collider
 				return 0
@@ -81,7 +81,7 @@ function Weapon:update(dt, world, camera)
 		
 		if hit or dist > 1000 * 1000 then
 			if hitCol then
-				if hitCol.collision_class == "Enemy" then
+				if hitCol.collision_class == "EnemyShoulder" then
 					am:play("assets/sfx/sounds/weapons/knife.wav")
 					hitCol.owner:kill(math.atan2(self.throwVY, self.throwVX))
 				elseif hitCol.collision_class == "Glass" and hitCol.owner and not hitCol.owner.broken then
@@ -309,7 +309,7 @@ function Weapon:shoot(camera, world, frendlyFire)
 
 			if ud.collision_class == "Glass" then
 				table.insert(hits, {type = "glass", owner = ud.owner, x = x, y = y, fixture = fixture})
-			elseif ud.collision_class == "Enemy" then
+			elseif ud.collision_class == "EnemyShoulder" then
 				table.insert(hits, {type = "enemy", owner = ud.owner, x = x, y = y, fixture = fixture})
 			end
 
