@@ -54,6 +54,8 @@
 		"skip_always":         "Пропуск всегда", 
 		
 		"video_shake":         "Тряска камеры",
+		"video_fps":           "Ограничить FPS",
+		"video_showFps":       "Отображать FPS",
 		
 		"audio_master":        "Общая громкость", 
 		"audio_music":         "Громкость музыки",   
@@ -376,6 +378,8 @@
 		"skip_always":         "Always skip", 
 		
 		"video_shake":         "Camera shake",
+		"video_fps":           "Limit framerate",
+		"video_showFps":       "Show framerate",
 		
 		"audio_master":        "Master volume",   
 		"audio_music":         "Music volume",   

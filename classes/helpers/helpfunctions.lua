@@ -449,4 +449,59 @@ function HelpFunctions.timeDelayEffect(drawFn, rate)
     love.graphics.setShader(prevShader)
 end
 
+function HelpFunctions.drawTimeGrid(camera, alpha)
+    local tileSize = 16
+
+    local screenW, screenH = canvas:getDimensions()
+    local camX, camY = camera.x, camera.y
+
+    local left = camX - screenW
+    local right = camX + screenW
+    local top = camY - screenH
+    local bottom = camY + screenH
+
+    local startX = math.floor(left / tileSize) * tileSize
+    local endX = math.ceil(right / tileSize) * tileSize
+    local startY = math.floor(top / tileSize) * tileSize
+    local endY = math.ceil(bottom / tileSize) * tileSize
+
+    local mouseX, mouseY = love.mouse.getPosition()
+    local worldX, worldY = camera:toWorldCoords(mouseX, mouseY)
+	
+    if not worldX then
+        local screenWpx, screenHpx = love.graphics.getDimensions()
+        local scale = math.min(screenWpx / screenW, screenHpx / screenH)
+        local drawW, drawH = screenW * scale, screenH * scale
+        local offsetX = (screenWpx - drawW) / 2
+        local offsetY = (screenHpx - drawH) / 2
+        worldX = (mouseX - offsetX) / scale + (camX - screenW / 2)
+        worldY = (mouseY - offsetY) / scale + (camY - screenH / 2)
+    end
+
+    local col = math.floor(worldX / tileSize)
+    local row = math.floor(worldY / tileSize)
+    local cellX = col * tileSize
+    local cellY = row * tileSize
+
+    local lw = love.graphics.getLineWidth()
+    love.graphics.setLineWidth(1 / (camera.scale or 1))
+
+    love.graphics.setColor(1, 1, 0, alpha)
+
+	camera:attach()
+
+    for x = startX, endX, tileSize do
+        love.graphics.line(x, top, x, bottom)
+    end
+
+    for y = startY, endY, tileSize do
+        love.graphics.line(left, y, right, y)
+    end
+	
+	camera:detach()
+
+    love.graphics.setLineWidth(lw)
+    love.graphics.setColor(1, 1, 1)
+end
+
 return HelpFunctions

@@ -135,24 +135,25 @@ function level:update(dt)
 	
 	if #self.enemies == 1 and self.buttonEnemy.frozen and not self:hasBullets("Enemy")
 			and self.player and self.player:isAlive()
-			and self.buttonEnemy and self.buttonEnemy:isAlive()
-			and self:checkDistance(self.player, self.buttonEnemy, 160)
-			and math.abs(self.player.y - self.buttonEnemy.y) <= 32 then
+			and self.buttonEnemy and self.buttonEnemy:isAlive() then
+			
+		local checkDistance = self:checkDistance(self.player, self.buttonEnemy, 160)
+			and math.abs(self.player.y - self.buttonEnemy.y) <= 32
 			
 		if self:getProgress() == 1 then
-			self:goProgress()
-			
 			if options.game.skipSeen == 2 then
+				self:goProgress()
 				self:setGlobalTimer(function(wait) self:loadShortScene1(wait) end)
-			else
+			elseif checkDistance then
+				self:goProgress()
 				self:setGlobalTimer(function(wait) self:loadScene1(wait) end)
 			end
 		elseif self:getProgress() == 4 then
-			self:goProgress()
-			
 			if options.game.skipSeen ~= 0 then
+				self:goProgress()
 				self:setGlobalTimer(function(wait) self:loadShortScene1(wait) end)
-			else
+			elseif checkDistance then
+				self:goProgress()
 				self:setGlobalTimer(function(wait) self:loadScene1(wait) end)
 			end
 		end
@@ -501,7 +502,7 @@ function level:createLayout()
         {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
     }
 
-    self:addToLayer(self.downLayers, floorMap)
+    self:addToLayer(self.downLayers, floorMap, nil, {F02, F03})
     self:addToLayer(self.upLayers, wallMap, "Wall")
     self:addToLayer(self.upLayers, glassMap)
     self:addToLayer(self.upLayers, doorMap)
@@ -575,7 +576,7 @@ function level:createLayout()
 	
 	self:setInvisibleWalls(-3, -3, 34, 26)
 	
-	self.buttonPanel = self:createObject("buttonPanel", {1, 1}, {26.5, 20}, {26.5, 20, 1, 1}, {{26, 20}, {27, 20}})
+	self.buttonPanel = self:createObject("buttonPanel", 26.5, 20)
 end
 
 return level

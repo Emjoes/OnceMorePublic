@@ -85,7 +85,10 @@ function Player:update(camera, world, state, start, dt)
 		
 			local mx, my = love.mouse.getPosition()
 			local worldX, worldY = camera:toWorldCoords(mx, my)
-			self.rotation = math.atan2(worldY - self.y, worldX - self.x) + math.pi / 2
+			
+			if not self.fixedRotation then
+				self.rotation = math.atan2(worldY - self.y, worldX - self.x) + math.pi / 2
+			end
 			
 			return
 		end
@@ -93,7 +96,7 @@ function Player:update(camera, world, state, start, dt)
 		if state == "level" then
 			local moveX, moveY = 0, 0
 			
-			if not start then
+			if not start and not self.gm.cantMovePlayer then
 				if love.keyboard.isDown(options.controls.up) then moveY = moveY - 1 end
 				if love.keyboard.isDown(options.controls.down) then moveY = moveY + 1 end
 				if love.keyboard.isDown(options.controls.left) then moveX = moveX - 1 end
@@ -116,14 +119,16 @@ function Player:update(camera, world, state, start, dt)
 				self.legsAnimation.timer = 0
 			end
 
-			local speed = self.weapon and self.weapon.walkPercent and settings.GOD_MODE <= 1 and settings.PLAYER_WALK_SPEED * self.weapon.walkPercent / 100 or settings.PLAYER_WALK_SPEED
-			local sx = self.gm.delayPlayer and self.gm.timeDelay or 1
-			local vx, vy = moveX * speed * sx, moveY * speed * sx
+			local speed = self:getSpeed()
+			local vx, vy = moveX * speed, moveY * speed
 			self.collider:setLinearVelocity(vx, vy)
 
 			local mx, my = love.mouse.getPosition()
 			local worldX, worldY = camera:toWorldCoords(mx, my)
-			self.rotation = math.atan2(worldY - self.y, worldX - self.x) + math.pi / 2
+			
+			if not self.fixedRotation then
+				self.rotation = math.atan2(worldY - self.y, worldX - self.x) + math.pi / 2
+			end
 		end
 			
 		self:checkWeapon(dt, state, world, camera)
@@ -131,7 +136,7 @@ function Player:update(camera, world, state, start, dt)
 end
 
 function Player:drawLegs(camera)
-	if self:isAlive() then
+	if self:isAlive() and not self.hide then
 		camera:attach()
 
 		love.graphics.draw(
@@ -174,7 +179,7 @@ function Player:drawTrails(camera)
 end
 
 function Player:drawBody(camera)
-	if self:isAlive() then
+	if self:isAlive() and not self.hide then
 		self:drawTrails(camera)
 
 		camera:attach()
@@ -399,7 +404,7 @@ end
 
 function Player:mousepressed(x, y, button, gm)
 	if self:isAlive() then
-		if button == 1 then
+		if button == 1 and not gm.cantShootPlayer then
 			if self.weapon and self.weapon.maxAmmo == -1 then
 				self.weapon:throw(self.rotation - math.pi / 2)
 				self:setWeapon(nil)
@@ -415,8 +420,8 @@ function Player:mousepressed(x, y, button, gm)
 			if closestWeapon then
 				closestWeapon:pick(self)
 				
-				if options.game.aimOnPick == 1 and closestWeapon.maxAmmo ~= -1 then
-					self.isAiming = true
+				if options.game.aimOnPick == 1 then
+					self.isAiming = closestWeapon.maxAmmo ~= -1
 				end
 			elseif self.weapon and not gm.cantDropWeapon then
 				self.weapon:drop()
@@ -637,6 +642,28 @@ function Player:setRotation(rotation)
 	self.rotation = math.rad(rotation)
 
 	return self
+end
+
+function Player:createCorpse(rotation)
+	cm:create(
+		self.collider.world, "players/" .. self.number, 
+		self.x, self.y, 
+		math.rad(rotation - 90) or -90
+	)
+end
+
+function Player:setHide(hide)
+	self.hide = hide
+end
+
+function Player:getSpeed()
+	local s = self.weapon and self.weapon.walkPercent and settings.GOD_MODE <= 1 and settings.PLAYER_WALK_SPEED * self.weapon.walkPercent / 100 or settings.PLAYER_WALK_SPEED
+	
+	if self.gm:isStairsCell(self.gm:toCell(self.x, self.y)) then
+		s = s * (100 - settings.STAIRS_SPEED_PERCENT) / 100
+	end
+	
+	return s
 end
 
 return Player

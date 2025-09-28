@@ -373,7 +373,7 @@ function level:createLayout()
         {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, D08, NAN, NAN, D10, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
     }
 
-    self:addToLayer(self.downLayers, floorMap)
+    self:addToLayer(self.downLayers, floorMap, nil, {F02, F03})
     self:addToLayer(self.upLayers, roofMap)
     self:addToLayer(self.upLayers, wallMap, "Wall")
     self:addToLayer(self.upLayers, glassMap)

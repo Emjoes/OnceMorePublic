@@ -41,7 +41,7 @@ function Door:new(world, ts, quad, row, col, direction, tileSize)
 
     self.collider = world:newRectangleCollider(self.x, self.y, self.width, self.height)
     self.collider:setCollisionClass("Door")
-    self.collider:setMass(25)
+    self.collider:setMass(5)
     self.collider:setFriction(1)
 	self.collider:setAngularDamping(0)
 	self.collider:setAngularVelocity(0)
@@ -66,30 +66,64 @@ function Door:new(world, ts, quad, row, col, direction, tileSize)
     self.joint = world:addJoint("RevoluteJoint", self.anchor, self.collider, hingeX, hingeY, false)
 	self.joint:setLimitsEnabled(true)
 	self.joint:setLimits(-self.limitAngle, self.limitAngle)
+	
+	self.joint:setMotorEnabled(true)
+	self.joint:setMotorSpeed(0)
+	self.joint:setMaxMotorTorque(0)
 
     return self
 end
 
-function Door:update(dt, player)
+function Door:update(dt, timeDelay)
     if self.closed then return end
+	
+	if timeDelay == 0 then
+        if self.joint then
+            self.joint:setMotorSpeed(0)
+            self.joint:setMaxMotorTorque(0)
+        end
+        if self.collider then
+            self.collider:setAwake(false)
+        end
+        return
+    end
 
-	local K = 800000
-	local D = 600000
-	local tau = 0.05
+    local Kp = 2500
+    local Kd = 500
+    local maxTorqueGlobal = 50000
+    local tau = 0.01
 
     local angle = self.collider:getAngle()
     local aVel = self.collider:getAngularVelocity()
 
-    local torque = -angle * K - aVel * D
+    local I = self.collider:getInertia()
 
-    local s = self.gm and self.gm.timeDelay or 1
-	
-    self.collider:applyTorque(torque * dt * s)
-	
-    if s < 1 then
-        local alpha = 1 - math.exp(-dt / (tau + 1e-9))
-        local desiredAV = aVel * s
-        local newAV = aVel + (desiredAV - aVel) * alpha
+    local alpha = -Kp * angle - Kd * aVel
+
+    local torqueDesired = I * alpha
+
+    local s = (self.gm and self.gm.timeDelay) or 1
+    torqueDesired = torqueDesired * s
+
+    local torqueClamped = math.max(-maxTorqueGlobal, math.min(maxTorqueGlobal, torqueDesired))
+
+    local motorK_angle = 4
+    local motorK_vel = 1
+
+    local motorSpeedTarget = - motorK_angle * angle - motorK_vel * aVel
+    motorSpeedTarget = motorSpeedTarget * s
+
+    if self.joint then
+        local mtorque = math.abs(torqueClamped)
+        self.joint:setMaxMotorTorque(mtorque)
+        self.joint:setMotorSpeed(motorSpeedTarget)
+    else
+        self.collider:applyTorque(torqueClamped)
+    end
+
+    if s < 1e-3 then
+        local alpha_g = 1 - math.exp(-dt / (tau + 1e-9))
+        local newAV = aVel + (0 - aVel) * alpha_g
         self.collider:setAngularVelocity(newAV)
     end
 end

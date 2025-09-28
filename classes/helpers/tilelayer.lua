@@ -5,12 +5,19 @@ local settings = require "config.settings"
 local TileLayer = {}
 TileLayer.__index = TileLayer
 
-function TileLayer:new(world, tileSheet, mapData, colClass)
+function TileLayer:new(world, tileSheet, mapData, colClass, stairs)
     local self = setmetatable({}, TileLayer)
 
     self.world = world
     self.tileSheet = tileSheet
     self.mapData = mapData
+	
+	if stairs then
+		self.stairs = {}
+		for _, stair in ipairs(stairs) do
+			self.stairs[stair[1] * 1000 + stair[2]] = true
+		end
+	end
 
     self.colliders = {}
     self.colliderMap = {}
@@ -308,6 +315,12 @@ function TileLayer:destroy()
             collider:destroy()
         end
     end
+end
+
+function TileLayer:isStairsCell(row, col)
+	if not self.stairs or not self.mapData[row] or not self.mapData[row][col] then return false end
+	local tile = self.mapData[row][col]
+	return self.stairs[tile[1] * 1000 + tile[2]]
 end
 
 return TileLayer

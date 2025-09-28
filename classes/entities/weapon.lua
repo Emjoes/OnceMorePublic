@@ -64,17 +64,19 @@ function Weapon:update(dt, world, camera)
 		local hit = false
 		local hitCol
 		
-		world:rayCast(self.dropX, self.dropY, nextX, nextY, function(fixture)
-			local collider = fixture:getUserData()
-			local class = collider.collision_class
-			
-			if collider and (class == "Wall" or class == "Door" or class == "EnemyShoulder" or class == "Glass" and not collider.owner.broken) then
-				hit = true
-				hitCol = collider
-				return 0
-			end
-			return 1
-		end)
+		if self.dropX ~= nextX or self.dropY ~= nextY then
+			world:rayCast(self.dropX, self.dropY, nextX, nextY, function(fixture)
+				local collider = fixture:getUserData()
+				local class = collider.collision_class
+				
+				if collider and (class == "Wall" or class == "Door" or class == "EnemyShoulder" or class == "Glass" and not collider.owner.broken) then
+					hit = true
+					hitCol = collider
+					return 0
+				end
+				return 1
+			end)
+		end
 		
 		local dx, dy = self.dropX - camera.x, self.dropY - camera.y
 		local dist = dx * dx + dy * dy
@@ -333,7 +335,7 @@ function Weapon:shoot(camera, world, frendlyFire)
 			glassFound:brokeSound()
 		end
 	else
-		bm:shoot(world, startX, startY, self.owner.rotation, frendlyFire and "" or self.owner.name, self, self.shootAngle, self.shootBullets)
+		bm:shoot(world, startX, startY, self.owner.rotation, self.owner, self, self.shootAngle, self.shootBullets, frendlyFire)
 	end
 
 	if self.name == "minigun" then

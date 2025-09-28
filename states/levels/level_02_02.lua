@@ -25,6 +25,24 @@ function level:script()
 	
 	self:closeDoor(2)
 	
+	self:createEnemy(1, 7, 44, {
+		{"walk", 7, 44},
+		{"turn", 150},
+		{"stay", -1},
+	}):setNewWeapon("rifle"):setRadius(125)
+	
+	self:createEnemy(1, 7, 49, {
+		{"walk", 7, 49},
+		{"turn", 210},
+		{"stay", -1},
+	}):setNewWeapon("rifle"):setRadius(125)
+	
+	self:createEnemy(1, 18, 50.5, {
+		{"walk", 18, 50.5},
+		{"turn", 180},
+		{"stay", -1},
+	}):setNewWeapon("shotgun")
+	
 	self:createEnemy(1, 9, 3, {
 		{"walk", 18, 3},
 		{"walk", 18, 10},
@@ -132,17 +150,18 @@ function level:script()
 		{"walk", 18, 40},
 	}):setNewWeapon("rifle")
 	
-	self:createEnemy(1, 12, 43, {
-		{"walk", 12, 43},
-		{"turn", 110},
-		{"stay", -1},
-	}):setNewWeapon("pistol")
-	
-	self:createEnemy(1, 4, 49, {
-		{"walk", 4, 49},
-		{"turn", 45},
-		{"stay", -1, "unarmed"},
-	}):setNewWeapon("pistol")
+	self:createEnemy(1, 6, 3.5, {
+		{"walk", 6, 3.5},
+		{"turn", 270},
+		{"stay", 1},
+		{"turn", 90},
+		{"stay", 0.5},
+		{"walk", 6, 9.5},
+		{"turn", 90},
+		{"stay", 1},
+		{"turn", 270},
+		{"stay", 0.5},
+	}):setNewWeapon("shotgun")
 	
 	self.elevatorEnemy = self:createEnemy(1, 2.5, 5, {
 		{"walk", 2.5, 5},
@@ -158,7 +177,7 @@ function level:script()
 		if self.blackFogs[1] and self.blackFogs[1].alpha == 1 then
 			self:setBlackFogVisible(1, false, 0.25)
 			self.elevatorEnemy:setFrozen(false)
-			self.elevatorEnemy.weapon.cooldown = self.elevatorEnemy.weapon.fireDelay * 0.75
+			self.elevatorEnemy.weapon.cooldown = self.elevatorEnemy.weapon.fireDelay * 1.25
 			self.elevatorEnemy.shootOnceRadius = 30
 		end
 	end)
@@ -189,16 +208,12 @@ function level:update(dt)
 		
 		tm.clearDialog()
 		self:setGlobalTimer(function(wait)
-			self.angryEnemy1:setFrozen(true)
-			self.angryEnemy2:setFrozen(true)
 			wait(0.25)
-			self:playSound("weapons/pistol")
-			wait(0.1)
-			self:playSound("weapons/pistol")
-			wait(0.1)
-			self.angryEnemy1:kill(math.pi)
-			wait(0.1)
-			self.angryEnemy2:kill(0)
+			self.angryEnemy2:shoot(self.params.camera, self.params.world, true)
+			wait(0.05)
+			if self.angryEnemy1 and self.angryEnemy1:isAlive() then
+				self.angryEnemy1:shoot(self.params.camera, self.params.world, true)
+			end
 		end)
 	end
 	

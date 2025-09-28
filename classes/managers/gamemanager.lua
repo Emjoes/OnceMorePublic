@@ -18,6 +18,7 @@ local hf = require "classes.helpers.helpfunctions"
 local am = require "classes.managers.audiomanager"
 local bm = require "classes.managers.bulletmanager"
 local cm = require "classes.managers.corpsemanager"
+local om = require "classes.managers.objectmanager"
 local pm = require "classes.managers.perkmanager"
 local sm = require "classes.managers.savemanager"
 local slm = require "classes.managers.sniperlinesmanager"
@@ -42,6 +43,8 @@ function GameManager:new(state)
 	self.hudLock = love.graphics.newImage("assets/gfx/imgs/hud/lock.png")
 	self.playerIcon = love.graphics.newImage("assets/gfx/imgs/hud/player_icon.png")
 	self.objectset = SpriteSheet:new("assets/gfx/imgs/entities/objects.png", 64, 64)
+	self.om = om:new()
+	self.om:setObjectSet(self.objectset)
 	
 	self.hudArrowLeft:setFilter("nearest", "nearest")
 	self.hudArrowRight:setFilter("nearest", "nearest")
@@ -66,7 +69,6 @@ function GameManager:reset()
 	self.enemies = {}
 	self.doors = {}
 	self.glasses = {}
-	self.objects = {}
 	
 	self.entities = {}
 	self.linesActive = false
@@ -172,131 +174,174 @@ function GameManager:defaultEnter(old_state, params)
 end
 
 function GameManager:defaultUpdate(dt)
-	local realDT = dt
-	if self.timeDelay then
-		dt = dt * self.timeDelay
-	end
+    local realDT = dt
+    local timeScale = self.timeDelay or 1
 
-	if self.identity ~= "console" then
-		self.params.cursor:update(dt)
-	end
+    self._fixed_dt = self._fixed_dt or (1 / 120)
+    self._max_steps = self._max_steps or 5
+    self._accumulator = self._accumulator or 0
 
-	if not self.isStartWaiting then
-		if self.timer then
-			self.timer:update(dt)
-		end
+    if self.identity ~= "console" then
+        self.params.cursor:update(realDT * timeScale)
+    end
 
-		if self.state ~= "ui" then
-			if self.player and not self.player.weapon and self.player.isAiming then
-				self.player.isAiming = false
-			end
+    if not self.isStartWaiting then
+        if self.timer then
+            self.timer:update(realDT * timeScale)
+        end
+    end
 
-			if self.state == "level" and self.startAlpha then
-				if self.startAlpha == 1 then
-					self.blinkTimer = self.blinkTimer + dt
-				end
+    if not self.isStartWaiting then
+        if self.state ~= "ui" then
+            if self.player and not self.player.weapon and self.player.isAiming then
+                self.player.isAiming = false
+            end
+
+            if self.state == "level" and self.startAlpha then
+                if self.startAlpha == 1 then
+                    self.blinkTimer = self.blinkTimer + realDT * timeScale
+                end
+                self:updateStartAlpha(realDT * timeScale)
+                self:loadStartChoose()
+            end
+        end
+    end
+
+    self._accumulator = self._accumulator + realDT
+
+    local steps = 0
+    while self._accumulator >= self._fixed_dt and steps < self._max_steps do
+        local stepDt = self._fixed_dt
+
+        if not self.isStartWaiting then
+            if self.state ~= "ui" then
+                if self.params and self.params.world and self.params.world.update then
+                    self.params.world:update(stepDt)
+                end
+
+                if wm and wm.update then
+                    wm:update(stepDt * timeScale, self.params.world, self.params.camera)
+                end
+
+                if bm and bm.update then
+                    bm:update(self.params.camera, stepDt * timeScale)
+                end
+
+                if pm and pm.update then
+                    pm:update(stepDt * timeScale)
+                end
+
+                if tm and tm.update then
+                    tm.update(stepDt * timeScale)
+                end
+                if slm and slm.update then
+                    slm.update(stepDt * timeScale, self)
+                end
 				
-				self:updateStartAlpha(dt)
-				
-				self:loadStartChoose()
-			end
-		
-			self.params.world:update(realDT)
-			wm:update(dt, self.params.world, self.params.camera)
-			bm:update(self.params.camera, dt)
-			pm:update(dt)
-			tm.update(dt)
-			slm.update(dt, self)
-		
-			if self.spriteset then
-				self.spriteset:update(dt)
-			end
-			
-			if not self.leaving then
-				self:updateLines(dt)
-				
-				for i = #self.enemies, 1, -1 do
-					local enemy = self.enemies[i]
-					if enemy:isKilled() then
-						hf.removeByIndex(self.enemies, i)
-					else
-						enemy:update(self.player, self.params, self.state, self.startName, dt)
-					end
-				end
-				
-				if self.player then
-					self.player:update(self.params.camera, self.params.world, self.state, self.startName, self.delayPlayer and dt or realDT)
-				end
+				if not self.leaving then
+					self:updateLines(stepDt * timeScale)
 					
-				for _, door in ipairs(self.doors) do
-					door:update(dt, self.player)
-				end
-				
-				if self.state == "level" then
-					if not self.startName then
-						if love.mouse.isDown(1) then
-							if self.player:isAlive() and self.player.weapon and self.player.weapon.isAutomatic then
-								self.player:tryShoot(self.params.camera, self.params.world)
+					if self.enemies then
+						for i = #self.enemies, 1, -1 do
+							local enemy = self.enemies[i]
+							if enemy:isKilled() then
+								hf.removeByIndex(self.enemies, i)
+							else
+								enemy:update(self.player, self.params, self.state, self.startName, stepDt * timeScale)
 							end
 						end
 					end
-					
-					if not self:hasEnemies() and not self.isStartFading and not self.startName then
-						self.exitArrow:update(dt)
-						if self.player and self.player.collider:enter("Exit") and not self.leaving then
-							local vx, vy = self.player.collider:getLinearVelocity()
-							if vx ~= 0 or vy ~= 0 then
-								self.params.lastWeapon = self.player.weapon
-								self.params.lastPerk = self.selectedStartPerk
-								
-								if type(self.onSwitching) == "function" then
-									self:onSwitching(self.player.collider:getEnterCollisionData("Exit"))
-								end
-								
-								return self:switchToNextState()
-							end
-						end
-						
-						if self.completeScene and not self.switchedComplete then
-							self.switchedComplete = true
-							self:playSound("other/complete")
-							self:switchMusic("levels/complete")
-						end
-					end
-					
+
 					if self.player then
-						local mx, my = self.params.camera:toWorldCoords(love.mouse.getPosition())
-						
-						if self.player.isAiming then
-							local sx = self.player.x + (mx - self.player.x) * settings.PLAYER_AIM_SCALE
-							local sy = self.player.y + (my - self.player.y) * settings.PLAYER_AIM_SCALE
-							self.params.camera:follow(sx, sy)
-						else
-							self.params.camera:follow(self.player.x + (self.cameraMoveX or 0), self.player.y + (self.cameraMoveY or 0))
+						self.player:update(self.params.camera, self.params.world, self.state, self.startName, stepDt)
+					end
+
+					if self.doors then
+						for _, door in ipairs(self.doors) do
+							door:update(stepDt, timeScale)
 						end
 					end
-				elseif self.state == "scene" then
-					local screenW, screenH = canvas:getDimensions()
-					
-					if self.cameraFollowPlayer then
-						self:setCameraPosition(self.player.x, self.player.y, true)
-					else
-						self:setCameraPosition(screenW / (2 * settings.ZOOM), screenH / (2 * settings.ZOOM))
+
+					if self.state == "level" then
+						if not self.startName then
+							if love.mouse.isDown(1) then
+								if self.player:isAlive() and self.player.weapon and self.player.weapon.isAutomatic then
+									self.player:tryShoot(self.params.camera, self.params.world)
+								end
+							end
+						end
+
+						if not self:hasEnemies() and not self.isStartFading and not self.startName then
+							self.exitArrow:update(stepDt * timeScale)
+							if self.player and self.player.collider and self.player.collider:enter("Exit") and not self.leaving then
+								local vx, vy = self.player.collider:getLinearVelocity()
+								if vx ~= 0 or vy ~= 0 then
+									self.params.lastWeapon = self.player.weapon
+									self.params.lastPerk = self.selectedStartPerk
+									if type(self.onSwitching) == "function" then
+										self:onSwitching(self.player.collider:getEnterCollisionData("Exit"))
+									end
+									self._requestSwitch = true
+								end
+							end
+
+							if self.completeScene and not self.switchedComplete then
+								self.switchedComplete = true
+								self:playSound("other/complete")
+								self:switchMusic("levels/complete")
+							end
+						end
+
+						if self.player then
+							local mx, my = self.params.camera:toWorldCoords(love.mouse.getPosition())
+							if self.player.isAiming then
+								local sx = self.player.x + (mx - self.player.x) * settings.PLAYER_AIM_SCALE
+								local sy = self.player.y + (my - self.player.y) * settings.PLAYER_AIM_SCALE
+								self.params.camera:follow(sx, sy)
+							else
+								self.params.camera:follow(self.player.x + (self.cameraMoveX or 0), self.player.y + (self.cameraMoveY or 0))
+							end
+						end
+					elseif self.state == "scene" then
+						local screenW, screenH = canvas:getDimensions()
+						if self.cameraFollowPlayer then
+							self:setCameraPosition(self.player.x, self.player.y, true)
+						else
+							self:setCameraPosition(screenW / (2 * settings.ZOOM), screenH / (2 * settings.ZOOM))
+						end
 					end
 				end
-		
-				self:updateSuicideScreen(dt)
-			end
-		elseif self.state == "ui" then
-			self:loadButtons()
-			
-			self:loadLabels()
-			
-			self:loadOptions(dt)
-		end
-	end
+            end
+        end
 
-	self.params.camera:update(realDT)
+        self._accumulator = self._accumulator - stepDt
+        steps = steps + 1
+    end
+
+    if steps >= self._max_steps then
+        self._accumulator = 0
+    end
+
+    if self._requestSwitch then
+        self._requestSwitch = nil
+        return self:switchToNextState()
+    end
+
+    if self.state == "ui" then
+        self:loadButtons()
+        self:loadLabels()
+        self:loadOptions(realDT * timeScale)
+    end
+
+    if self.spriteset and self.spriteset.update then
+        self.spriteset:update(realDT)
+    end
+
+    self:updateSuicideScreen(realDT * timeScale)
+
+    if self.params and self.params.camera and self.params.camera.update then
+        self.params.camera:update(realDT)
+    end
 end
 
 function GameManager:defaultDraw()
@@ -319,6 +364,14 @@ function GameManager:defaultDraw()
 				hf.timeDelayEffect(function()
 					self:drawDown(self.params.camera)
 					
+					self:drawObjects(self.params.camera, "lower")
+				end, rate)
+				
+				if self.timeDelay ~= 1 then
+					hf.drawTimeGrid(self.params.camera, 0.075)
+				end
+					
+				hf.timeDelayEffect(function()
 					cm:draw(self.params.camera)
 				end, rate)
 					
@@ -339,16 +392,22 @@ function GameManager:defaultDraw()
 				end
 					
 				hf.timeDelayEffect(function()
-					self:drawEnemiesLegs(self.params.camera)
+					self:drawEnemiesLegs(self.params.camera, false)
+				end, rate)
 					
+				self:drawEnemiesLegs(self.params.camera, true)
+					
+				hf.timeDelayEffect(function()
 					self:drawGlasses(self.params.camera, true)
 					
-					self:drawObjects(self.params.camera)
+					self:drawObjects(self.params.camera, "middle")
 					
 					bm:draw(self.params.camera)
-						
-					self:drawEnemiesBodies(self.params.camera)
+					
+					self:drawEnemiesBodies(self.params.camera, false)
 				end, rate)
+						
+				self:drawEnemiesBodies(self.params.camera, true)
 					
 				if self.player and self.state == "level" then
 					self.player:drawSniperLine(self.params.camera)
@@ -368,6 +427,8 @@ function GameManager:defaultDraw()
 					self:drawDoors(self.params.camera)
 					
 					self:drawGlasses(self.params.camera, false)
+					
+					self:drawObjects(self.params.camera, "upper")
 						
 					self:drawUp(self.params.camera)
 					
@@ -544,9 +605,24 @@ function GameManager:defaultKeypressed(key, scancode)
 				return Gamestate.push(self.params.gamestates.pause_menu, self.params)
 			elseif scancode == "`" and (not self.startAlpha or self.startAlpha == 1) then
 				return Gamestate.push(self.params.gamestates.console, self.params)
-			elseif key == "q" and settings.DEBUG == 1 and not self.startAlpha then
+			elseif key == "q" and settings.DEBUG == 1 and self.state == "level" and not self.startAlpha then
+				local countFrozen = 0
 				for _, enemy in ipairs(self.enemies) do
-					enemy:kill(0)
+					if enemy.frozen then
+						countFrozen = countFrozen + 1
+					end
+				end
+				
+				if countFrozen == #self.enemies then
+					for _, enemy in ipairs(self.enemies) do
+						enemy:kill(0)
+					end
+				else
+					for _, enemy in ipairs(self.enemies) do
+						if not enemy.frozen then
+							enemy:kill(0)
+						end
+					end
 				end
 			end
 		end
@@ -627,15 +703,7 @@ function GameManager:defaultLeave()
 		end
 	end
 	
-	for _, object in ipairs(self.objects) do
-		if object.colliders then
-			for _, collider in ipairs(object.colliders) do
-				if collider and not collider:isDestroyed() then
-					collider:destroy()
-				end
-			end
-		end
-	end
+	self.om:destroy()
 	
 	if self.invisibleWalls then
 		for _, collider in ipairs(self.invisibleWalls) do
@@ -798,6 +866,8 @@ function GameManager:buildPathMap(wallMap)
             end
         end
     end
+	
+	self.om:setPathMap(self.pathMap)
 end
 
 function GameManager:buildPathComponents()
@@ -1183,12 +1253,12 @@ function GameManager:setDayTime(day, alpha)
 	end
 end
 
-function GameManager:addToLayer(layer, map, class)
+function GameManager:addToLayer(layer, map, class, stairs)
 	if class == "Wall" then
 		self:buildPathMap(map)
 	end
 	
-	table.insert(layer, TileLayer:new(self.params.world, self.tileset, map, class))
+	table.insert(layer, TileLayer:new(self.params.world, self.tileset, map, class, stairs))
 end
 
 function GameManager:createPlayer(r, c)
@@ -1405,6 +1475,16 @@ function GameManager:clearExits()
 end
 
 function GameManager:createDoor(pos, r, c, direction)
+	local function setConnection(r1, c1, r2, c2)
+		if self.pathMap[r1] and self.pathMap[r1][c1] == nil then
+			self.pathMap[r1][c1].byDoor = false
+		end
+		
+		self:setConnectionBetweenTiles(r1, c1, r2, c2, self.pathMap[r1][c1].byDoor)
+		
+		self.pathMap[r1][c1].byDoor = not self.pathMap[r1][c1].byDoor
+	end
+
 	local quad = self.tileset.tiles[pos[1]][pos[2]]
     local imageData = self.tileset.imageData
     local tileWidth = self.tileset.tileWidth
@@ -1416,44 +1496,22 @@ function GameManager:createDoor(pos, r, c, direction)
 	
 	if self.pathMap then
 		if door.orientation == "vertical" then
-			if door.direction == 1 then
-				if c ~= #self.pathMap[1] - 1 then
-					self.pathMap[r][c + 1].down = false
-					self.pathMap[r + 1][c + 1].up = false
-				end
-				if c ~= 1 then
-					self.pathMap[r][c].down = false
-					self.pathMap[r + 1][c].up = false
-				end
-			else
-				if c ~= #self.pathMap[1] - 1 then
-					self.pathMap[r - 1][c + 1].down = false
-					self.pathMap[r][c + 1].up = false
-				end
-				if c ~= 1 then
-					self.pathMap[r - 1][c].down = false
-					self.pathMap[r][c].up = false
-				end
+			if c ~= #self.pathMap[1] - 1 then
+				setConnection(r, c + 1, r + 1, c + 1)
+				setConnection(r - 1, c + 1, r, c + 1)
+			end
+			if c ~= 1 then
+				setConnection(r, c, r + 1, c)
+				setConnection(r - 1, c, r, c)
 			end
 		else
-			if door.direction == 1 then
-				if r ~= #self.pathMap - 1 then
-					self.pathMap[r + 1][c + 2].left = false
-					self.pathMap[r + 1][c + 1].right = false
-				end
-				if r ~= 1 then
-					self.pathMap[r][c + 2].left = false
-					self.pathMap[r][c + 1].right = false
-				end
-			else
-				if r ~= #self.pathMap - 1 then
-					self.pathMap[r + 1][c + 1].left = false
-					self.pathMap[r + 1][c].right = false
-				end
-				if r ~= 1 then
-					self.pathMap[r][c + 1].left = false
-					self.pathMap[r][c].right = false
-				end
+			if r ~= #self.pathMap - 1 then
+				setConnection(r + 1, c + 2, r + 1, c + 1)
+				setConnection(r + 1, c + 1, r + 1, c)
+			end
+			if r ~= 1 then
+				setConnection(r, c + 2, r, c + 1)
+				setConnection(r, c + 1, r, c)
 			end
 		end
 	end
@@ -1516,18 +1574,22 @@ function GameManager:drawUp(camera)
 	camera:detach()
 end
 
-function GameManager:drawEnemiesLegs(camera)
+function GameManager:drawEnemiesLegs(camera, timeExclude)
 	if not self.hideEnemies then
 		for _, enemy in ipairs(self.enemies) do
-			enemy:drawLegs(self.params.camera)
+			if timeExclude == enemy.timeExclude then
+				enemy:drawLegs(self.params.camera)
+			end
 		end
 	end
 end
 
-function GameManager:drawEnemiesBodies(camera)
+function GameManager:drawEnemiesBodies(camera, timeExclude)
 	if not self.hideEnemies then
 		for _, enemy in ipairs(self.enemies) do
-			enemy:drawBody(self.params.camera)
+			if timeExclude == enemy.timeExclude then
+				enemy:drawBody(self.params.camera)
+			end
 		end
 	end
 end
@@ -3033,62 +3095,8 @@ function GameManager:getBoss(tag, hp)
 	return params
 end
 
-function GameManager:createObject(name, quadPos, setPos, colliders, closeCells, quadSize, tileSize)
-    local quad = self.objectset:getQuad(quadPos[1], quadPos[2])
-    local row, col = setPos[1], setPos[2]
-
-    local createdColls = {}
-
-    if colliders and colliders[1] then
-        if type(colliders[1]) ~= "number" then
-            for _, collider in ipairs(colliders) do
-                if #collider == 3 then
-                    table.insert(createdColls, self:createCircleCollider(collider[1], collider[2], collider[3], "Object", tileSize))
-                else
-                    table.insert(createdColls, self:createRectangleCollider(collider[1], collider[2], collider[3], collider[4], "Object", tileSize))
-                end
-            end
-        else
-            if #colliders == 3 then
-                table.insert(createdColls, self:createCircleCollider(colliders[1], colliders[2], colliders[3], "Object", tileSize))
-            else
-                table.insert(createdColls, self:createRectangleCollider(colliders[1], colliders[2], colliders[3], colliders[4], "Object", tileSize))
-            end
-        end
-    end
-
-    local object = Object:new(name, self.objectset.image, quad, row, col, createdColls, tileSize)
-    object.closeCells = closeCells or {}
-    table.insert(self.objects, object)
-
-    if self.pathMap and closeCells then
-        local function blockCell(r, c)
-            local pm = self.pathMap
-            local pr = r
-            local pc = c
-			
-            if not pm[pr] or not pm[pr][pc] then return end
-			
-            pm[pr][pc].up = false
-            pm[pr][pc].down = false
-            pm[pr][pc].left = false
-            pm[pr][pc].right = false
-			
-            if pm[pr - 1] and pm[pr - 1][pc] then pm[pr - 1][pc].down = false end
-            if pm[pr + 1] and pm[pr + 1][pc] then pm[pr + 1][pc].up = false end
-            if pm[pr] and pm[pr][pc - 1] then pm[pr][pc - 1].right = false end
-            if pm[pr] and pm[pr][pc + 1] then pm[pr][pc + 1].left = false end
-        end
-
-        if type(closeCells[1]) == "table" then
-            for _, cell in ipairs(closeCells) do
-                blockCell(cell[1], cell[2])
-            end
-        else
-            blockCell(closeCells[1], closeCells[2])
-        end
-    end
-
+function GameManager:createObject(name, row, col, rotation, opts)
+	local object = self.om:create(name, row, col, rotation, opts)
     return object
 end
 
@@ -3119,12 +3127,10 @@ function GameManager:createCircleCollider(row, col, radius, collision_class, til
 	return collider
 end
 
-function GameManager:drawObjects(camera)
+function GameManager:drawObjects(camera, layer)
 	camera:attach()
 	
-	for _, object in ipairs(self.objects) do
-		object:draw()
-	end
+	self.om:draw(layer)
 	
 	camera:detach()
 end
@@ -3240,50 +3246,83 @@ function GameManager:checkDistance(entity1, entity2, dist)
 end
 
 function GameManager:drawPathmap(camera)
-	if self.pathMap then
-		camera:attach()
-		
-        local tw, th = self.tileWidth or 16, self.tileHeight or 16
-		
-		local prevFont = love.graphics.getFont()
-		love.graphics.setFont(self.params.fonts.pixel12)
-		
-        for r = 1, #self.pathMap do
-            for c = 1, #self.pathMap[1] do
-                local cell = self.pathMap[r][c]
-                local baseX = (c - 1) * tw
-                local baseY = (r - 1) * th
+    if not self.pathMap then return end
 
-				local p = {}
+    camera:attach()
 
-				local x1, y1 = self:limitBounds(baseX + 1, baseY + 1, tw, th)
-				table.insert(p, { x = x1, y = y1 })
-				local x2, y2 = self:limitBounds(baseX + tw - 1, baseY + 1, tw, th)
-				table.insert(p, { x = x2, y = y2 })
-				local x3, y3 = self:limitBounds(baseX + tw - 1, baseY + th - 1, tw, th)
-				table.insert(p, { x = x3, y = y3 })
-				local x4, y4 = self:limitBounds(baseX + 1, baseY + th - 1, tw, th)
-				table.insert(p, { x = x4, y = y4 })
+    local tw, th = self.tileWidth or 16, self.tileHeight or 16
 
-				local minX = math.min(p[1].x, p[2].x, p[3].x, p[4].x)
-				local maxX = math.max(p[1].x, p[2].x, p[3].x, p[4].x)
-				local minY = math.min(p[1].y, p[2].y, p[3].y, p[4].y)
-				local maxY = math.max(p[1].y, p[2].y, p[3].y, p[4].y)
-				
-				if maxX - minX > 2 or maxY - minY > 2 then
-					love.graphics.setColor(0, 0.6, 0.2, 0.25)
-					love.graphics.rectangle("fill", minX, minY, math.max(1, maxX - minX), math.max(1, maxY - minY))
-					love.graphics.setColor(0, 0.6, 0.2, 0.5)
-					love.graphics.rectangle("line", minX, minY, math.max(1, maxX - minX), math.max(1, maxY - minY))
-				end
+    local prevFont = love.graphics.getFont()
+    love.graphics.setFont(self.params.fonts.pixel12)
+
+    local circleColorFill = {1, 1, 0, 0.2}
+    local circleColorStroke = {1, 1, 0, 0.2}
+    local lineColor = {1, 1, 0, 0.2}
+    local lineWidth = 4 / settings.ZOOM
+
+    local prevLineWidth = love.graphics.getLineWidth()
+    love.graphics.setLineWidth(lineWidth)
+
+    for r = 1, #self.pathMap do
+        for c = 1, #self.pathMap[1] do
+            local cell = self.pathMap[r][c]
+            if not cell then goto continue end
+
+            local baseX = (c - 1) * tw
+            local baseY = (r - 1) * th
+
+            local cx, cy = baseX + tw * 0.5, baseY + th * 0.5
+            cx, cy = self:limitBounds(cx, cy, tw, th)
+
+            local radius = math.max(2, math.min(tw, th) * 0.1)
+
+			local line = false
+
+            love.graphics.setColor(lineColor)
+            if cell.up and self.pathMap[r - 1] and self.pathMap[r - 1][c] then
+                local nx, ny = cx, cy - th
+                nx, ny = self:limitBounds(nx, ny, tw, th)
+                love.graphics.line(cx, cy, nx, ny)
+				line = true
             end
+			
+            if cell.down and self.pathMap[r + 1] and self.pathMap[r + 1][c] then
+                local nx, ny = cx, cy + th
+                nx, ny = self:limitBounds(nx, ny, tw, th)
+                love.graphics.line(cx, cy, nx, ny)
+				line = true
+            end
+			
+            if cell.left and self.pathMap[r] and self.pathMap[r][c - 1] then
+                local nx, ny = cx - tw, cy
+                nx, ny = self:limitBounds(nx, ny, tw, th)
+                love.graphics.line(cx, cy, nx, ny)
+				line = true
+            end
+			
+            if cell.right and self.pathMap[r] and self.pathMap[r][c + 1] then
+                local nx, ny = cx + tw, cy
+                nx, ny = self:limitBounds(nx, ny, tw, th)
+                love.graphics.line(cx, cy, nx, ny)
+				line = true
+            end
+			
+			if line then
+				love.graphics.setColor(circleColorFill)
+				love.graphics.circle("fill", cx, cy, radius)
+				love.graphics.setColor(circleColorStroke)
+				love.graphics.circle("line", cx, cy, radius)
+			end
+
+            ::continue::
         end
-		
-		love.graphics.setFont(prevFont)
-		love.graphics.setColor(1, 1, 1)
-	
-		camera:detach()
     end
+
+    love.graphics.setLineWidth(prevLineWidth)
+    love.graphics.setFont(prevFont)
+    love.graphics.setColor(1, 1, 1, 1)
+
+    camera:detach()
 end
 
 function GameManager:limitBounds(cx, cy, tw, th)
@@ -3326,6 +3365,25 @@ function GameManager:toCoords(r, c)
 	elseif r then
 		return (r - 0.5) * cell
 	end
+end
+
+function GameManager:toCell(x, y)
+	local cell = self.tileset and self.tileset.tileWidth or self.spriteset and self.spriteset.tileWidth or 16
+	
+	if x and y then
+		return math.ceil(y / cell), math.ceil(x / cell)
+	elseif x then
+		return math.ceil(x / cell)
+	end
+end
+
+function GameManager:isStairsCell(row, col)
+	for _, layer in ipairs(self.downLayers) do
+		if layer:isStairsCell(row, col) then
+			return true
+		end
+	end
+	return false
 end
 
 return GameManager

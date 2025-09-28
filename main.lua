@@ -23,6 +23,8 @@ sm:load()
 options.load()
 
 function love.load()
+    next_time = love.timer.getTime()
+	
 	if jit then
 		jit.on()
 		if jit.opt then
@@ -166,20 +168,22 @@ function love.load()
 			originalDraw()
 		end)
 		
-		if settings.DEBUG == 1 then
+		if settings.DEBUG == 1 or options.video.showFps == 1 then
 			local prevFont = love.graphics.getFont()
 			love.graphics.setFont(fonts.pixel12)
 			love.graphics.setColor(0.5, 0.5, 0.5, 0.5)
 			
 			love.graphics.print(love.timer.getFPS(), 10, 10)
-		
-			local buildText = "Build " .. settings.VERSION
-			local textWidth = fonts.pixel12:getWidth(buildText)
-			love.graphics.print(buildText, canvas:getWidth() - textWidth - 10, 10)
 			
-			if profiler.active then
-				love.graphics.setColor(1, 0, 0, 0.6)
-				love.graphics.circle("fill", canvas:getWidth() - 20, canvas:getHeight() - 20, 10)
+			if settings.DEBUG == 1 then
+				local buildText = "Build " .. settings.VERSION
+				local textWidth = fonts.pixel12:getWidth(buildText)
+				love.graphics.print(buildText, canvas:getWidth() - textWidth - 10, 10)
+				
+				if profiler.active then
+					love.graphics.setColor(1, 0, 0, 0.6)
+					love.graphics.circle("fill", canvas:getWidth() - 20, canvas:getHeight() - 20, 10)
+				end
 			end
 			
 			love.graphics.setFont(prevFont)
@@ -191,6 +195,13 @@ function love.load()
 		love.graphics.setBlendMode("alpha", "premultiplied")
 		love.graphics.draw(canvas, offsetX, offsetY, 0, scale)
 		love.graphics.setBlendMode("alpha")
+ 
+	    local cur_time = love.timer.getTime()
+	    if next_time <= cur_time then
+		   next_time = cur_time
+		   return
+	    end
+	    love.timer.sleep(next_time - cur_time)
     end
 	
 	local function toGameCoords(mx, my)
@@ -267,6 +278,8 @@ function love.load()
 end
 
 function love.update(dt)
+	next_time = next_time + 1 / options.video.fps
+
 	Timer.update(dt)
 	
 	profiler:update(dt)

@@ -158,7 +158,7 @@ function level:script()
 	
 	self:excludeFrozenEnemies(true)
 
-	self:setExitArrow(17.5, 45)
+	self:setExitArrow(17.5, 48)
 	self:setExitCollider(16.5, 41.5, 3, 1.5)
 end
 
@@ -178,26 +178,27 @@ function level:update(dt)
 		end
 		
 		if #self.enemies == #self.addEnemies and #self.addEnemies == addAlive and not self:hasBullets("Enemy")
-				and self.addEnemies[1] and self.addEnemies[1]:isAlive()
-				and self.addEnemies[1].x - self.player.x <= 72 
+				and self.addEnemies[1] and self.addEnemies[1]:isAlive() then
+			
+			local checkDistance = self.addEnemies[1].x - self.player.x <= 72 
 				and self.player.x - self.addEnemies[1].x <= 24
 				and self.addEnemies[1].y - self.player.y <= 176 
-				and self.player.y - self.addEnemies[1].y <= 24 then
+				and self.player.y - self.addEnemies[1].y <= 24
 			
 			if self:getProgress() == 1 then
-				self:goProgress()
-				
 				if options.game.skipSeen == 2 then
+					self:goProgress()
 					self:setGlobalTimer(function(wait) self:loadShortScene1(wait) end)
-				else
+				elseif checkDistance then
+					self:goProgress()
 					self:setGlobalTimer(function(wait) self:loadScene1(wait) end)
 				end
 			elseif self:getProgress() == 4 then
-				self:goProgress()
-				
 				if options.game.skipSeen ~= 0 then
+					self:goProgress()
 					self:setGlobalTimer(function(wait) self:loadShortScene1(wait) end)
-				else
+				elseif checkDistance then
+					self:goProgress()
 					self:setGlobalTimer(function(wait) self:loadScene1(wait) end)
 				end
 			end
@@ -335,6 +336,9 @@ function level:loadScene1(wait)
 	
 	self:goProgress()
 	
+	self.exitPositions = {}
+	self:setExitArrow(17.5, 45)
+	
 	self:unforceDoor(2)
 	
 	enemy:remove()
@@ -347,6 +351,9 @@ end
 
 function level:loadShortScene1(wait)
 	self:goProgress()
+	
+	self.exitPositions = {}
+	self:setExitArrow(17.5, 45)
 	
 	self.addEnemies[1]:remove()
 	self.enemies = {}
@@ -362,6 +369,9 @@ function level:skipScene1(wait)
 	self:detachLines(0)
 	
 	self.player:setPosition(13, 48)
+	
+	self.exitPositions = {}
+	self:setExitArrow(17.5, 45)
 	
 	self.addEnemies[1]:remove()
 	self.enemies = {}

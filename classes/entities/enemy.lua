@@ -82,6 +82,8 @@ function Enemy:new(world, number, r, c, behavior, isNpc, cycle, rotation, tileWi
     self.distanceTraveled = 0
     self.frameDistance = 4
 	
+	self.timeExclude = false
+	
     return self
 end
 
@@ -113,27 +115,6 @@ function Enemy:pathfind(start, goal)
         local c = i - (r - 1) * cols
         return r, c
     end
-
-    local function clamp(x, a, b)
-		if x < a then return a end
-		if x > b then return b end
-		return x
-	end
-
-	local function findNearestCell(row, col)
-		local rows = #map
-		local cols = #map[1]
-	
-		local cr = clamp(row, 1, rows)
-		local cc = clamp(col, 1, cols)
-
-		local ir = math.floor(cr + 0.5)
-		local ic = math.floor(cc + 0.5)
-
-		if ir < 1 then ir = 1 elseif ir > rows then ir = rows end
-		if ic < 1 then ic = 1 elseif ic > cols then ic = cols end
-		return {ir, ic}
-	end
 
     local function isInsideMap(r, c)
         return r >= 1 and r <= rows and c >= 1 and c <= cols and map[r] and map[r][c]
@@ -207,7 +188,7 @@ function Enemy:pathfind(start, goal)
     local startInside = isInsideMap(sRow, sCol)
     local realStart = {sRow, sCol}
     if not startInside then
-        local near = findNearestCell(sRow, sCol)
+        local near = self:findNearestCell(sRow, sCol)
         if not near then return nil end
         realStart = near
     end
@@ -215,7 +196,7 @@ function Enemy:pathfind(start, goal)
     local goalInside = isInsideMap(gRow, gCol)
     local realGoal = {gRow, gCol}
     if not goalInside then
-        local near = findNearestCell(gRow, gCol)
+        local near = self:findNearestCell(gRow, gCol)
         if not near then return nil end
         realGoal = near
     end
@@ -341,6 +322,29 @@ function Enemy:pathfind(start, goal)
 	return path
 end
 
+-- Finds nearest cell if it is out of map
+function Enemy:findNearestCell(row, col)
+    local function clamp(x, a, b)
+		if x < a then return a end
+		if x > b then return b end
+		return x
+	end
+
+	local rows = #self.gm.pathMap
+	local cols = #self.gm.pathMap[1]
+
+	local cr = clamp(row, 1, rows)
+	local cc = clamp(col, 1, cols)
+
+	local ir = math.floor(cr + 0.5)
+	local ic = math.floor(cc + 0.5)
+
+	if ir < 1 then ir = 1 elseif ir > rows then ir = rows end
+	if ic < 1 then ic = 1 elseif ic > cols then ic = cols end
+	
+	return {ir, ic}
+end
+
 -- Checks enemy hearing of bullet and set trigger if found
 function Enemy:checkHearingBullet(player)
 	local x, y = self.collider:getPosition()
@@ -405,19 +409,17 @@ end
 -- Sets enemy trigger on player
 function Enemy:setTriggerToPlayer(player)
 	local cx, cy = self:limitBounds(player.x, player.y)
-	local dx, dy = cx - self.x, cy - self.y
-	local rotation = math.atan2(dy, dx) + math.pi / 2
 	local pos = {x = cx, y = cy}
 	
 	if self:existsPath(pos) then
-		if not self:hasObstacle(self.x, self.y, cx, cy) then
+		if self.path and (self.pathDesc ~= "trigger" or not self:hasObstacle(self.x, self.y, cx, cy)) then
 			self.path = nil
 			self.pathStep = nil
 		end
-	
+		
 		self.triggerPos = pos
 		self.triggerType = "Player"
-		self.targetPos = nil
+		self.triggerFastPos = nil
 		
 		return true
 	end
@@ -427,8 +429,11 @@ end
 
 -- Checks if path to position exists
 function Enemy:existsPath(position)
-    local sc, sr = math.ceil(self.x / self.tileWidth), math.ceil(self.y / self.tileHeight)
-    local tc, tr = math.ceil(position.x / self.tileWidth), math.ceil(position.y / self.tileHeight)
+	local s = self:findNearestCell(math.ceil(self.y / self.tileHeight), math.ceil(self.x / self.tileWidth))
+	local t = self:findNearestCell(math.ceil(position.y / self.tileHeight), math.ceil(position.x / self.tileWidth))
+	
+    local sr, sc = s[1], s[2]
+    local tr, tc = t[1], t[2]
 	
 	if not self.gm.pathMap 
 			or not self.gm.pathMap[sr] or not self.gm.pathMap[sr][sc]
@@ -503,7 +508,7 @@ function Enemy:update(player, params, state, start, dt)
 				if not self.wasTriggered then
 					self.wasTriggered = true
 				end
-			
+
 				if lastTrigger == nil then
 					self.goToTriggerDelay = self.seeSomething and 0 or settings.ENEMY_REACTION_TIME
 				end
@@ -525,7 +530,9 @@ function Enemy:update(player, params, state, start, dt)
 				end
 			end
 			
-			return self:goToTarget(dt)
+			if not self.triggerReachedTime then
+				return self:goToTarget(dt)
+			end
 		end
 	end
 end
@@ -560,25 +567,26 @@ end
 
 -- Does trigger movement
 function Enemy:goToTrigger(dt)
-    if not self.path and self.triggerPos then
+    if not self.path or self.pathDesc ~= "trigger" then
         local tx, ty = self.triggerPos.x, self.triggerPos.y
 		
         if self:hasObstacle(self.x, self.y, tx, ty) then
             self.finalTarget = { x = tx, y = ty }
             self.path = self:computePathTo(self.finalTarget)
             self.pathStep = 2
+			self.pathDesc = "trigger"
         else
-            self.targetPos = { x = tx, y = ty }
+            self.triggerFastPos = { x = tx, y = ty }
         end
     end
 
-    if self.targetPos then
-        local tx, ty = self.targetPos.x, self.targetPos.y
+    if self.triggerFastPos then
+        local tx, ty = self.triggerFastPos.x, self.triggerFastPos.y
         local dx, dy = tx - self.x, ty - self.y
         local dist = math.sqrt(dx * dx + dy * dy)
 
         if dist > 1 then
-            local speed = self.weapon and self.weapon.walkPercent and self.runSpeed * self.weapon.walkPercent / 100 or self.runSpeed
+            local speed = self:getSpeed("run")
             local vx = dx / dist * speed * self.gm.timeDelay
             local vy = dy / dist * speed * self.gm.timeDelay
 
@@ -618,7 +626,7 @@ function Enemy:goToTrigger(dt)
 			self.collider:setPosition(tx, ty)
             self.pathStep = self.pathStep + 1
         else
-            local speed = self.weapon and self.weapon.walkPercent and self.runSpeed * self.weapon.walkPercent / 100 or self.runSpeed
+            local speed = self:getSpeed("run")
             local vx = dx / dist * speed * self.gm.timeDelay
             local vy = dy / dist * speed * self.gm.timeDelay
 
@@ -631,7 +639,7 @@ function Enemy:goToTrigger(dt)
         end
 
     elseif self.finalTarget then
-        self.targetPos = self.finalTarget
+        self.triggerFastPos = self.finalTarget
         self.finalTarget = nil
         self.path = nil
         self.pathStep = nil
@@ -672,10 +680,11 @@ function Enemy:makeWalk(current, dt)
     local targetX = (targetCol - 0.5) * self.tileWidth
     local targetY = (targetRow - 0.5) * self.tileHeight
 
-    if not self.path then
+    if not self.path or self.pathDesc ~= "target" then
         if self:hasObstacle(self.x, self.y, targetX, targetY) then
             self.path = self:computePathTo({ x = targetX, y = targetY })
             self.pathStep = 2
+			self.pathDesc = "target"
         else
             self.path = nil
         end
@@ -693,7 +702,7 @@ function Enemy:makeWalk(current, dt)
             self.step = self.step + 1
             self.path = nil
         else
-            local speed = current[4] or self.weapon and self.weapon.walkPercent and self.walkSpeed * self.weapon.walkPercent / 100 or self.walkSpeed
+            local speed = current[4] or self:getSpeed("walk")
             local vx = dx / dist * speed * self.gm.timeDelay
             local vy = dy / dist * speed * self.gm.timeDelay
             self.collider:setLinearVelocity(vx, vy)
@@ -718,7 +727,7 @@ function Enemy:makeWalk(current, dt)
 			self.collider:setPosition(tx, ty)
             self.pathStep = self.pathStep + 1
         else
-            local speed = current[4] or self.weapon and self.weapon.walkPercent and self.walkSpeed * self.weapon.walkPercent / 100 or self.walkSpeed
+            local speed = current[4] or self:getSpeed("walk")
             local vx = dx / dist * speed * self.gm.timeDelay
             local vy = dy / dist * speed * self.gm.timeDelay
 			
@@ -858,28 +867,48 @@ end
 
 -- Draws pathfinding for debug
 function Enemy:drawPathfind(camera)
-	if self.path then
-		camera:attach()
-	
-		local lw = love.graphics.getLineWidth()
-		love.graphics.setLineWidth(2 / camera.scale)
-		love.graphics.setColor(0, 1, 0, 0.4)
-			
-		for i = 1, #self.path - 1 do
-			local from = self.path[i]
-			local to = self.path[i + 1]
-			
-			local fromX, fromY = (from[2] - 0.5) * self.tileWidth, (from[1] - 0.5) * self.tileHeight
-			local toX, toY = (to[2] - 0.5) * self.tileWidth, (to[1] - 0.5) * self.tileHeight
-			
-			love.graphics.line(fromX, fromY, toX, toY)
-		end
-		
-		love.graphics.setLineWidth(lw)
-		love.graphics.setColor(1, 1, 1)
-	
-		camera:detach()
-	end
+    if not self.path or #self.path == 0 then return end
+
+    camera:attach()
+
+    local prevLineWidth = love.graphics.getLineWidth()
+    local prevColor = {love.graphics.getColor()}
+
+    love.graphics.setLineWidth(8 / settings.ZOOM)
+    local lineColor = {0, 1, 0, 0.6}
+    local fillColor = {0, 1, 0, 0.6}
+    local strokeColor = {0, 1, 0, 0.6}
+
+    love.graphics.setColor(lineColor)
+    for i = 1, #self.path - 1 do
+        local from = self.path[i]
+        local to = self.path[i + 1]
+
+        local fromX = (from[2] - 0.5) * self.tileWidth
+        local fromY = (from[1] - 0.5) * self.tileHeight
+        local toX = (to[2] - 0.5) * self.tileWidth
+        local toY = (to[1] - 0.5) * self.tileHeight
+
+        love.graphics.line(fromX, fromY, toX, toY)
+    end
+
+    local radius = math.max(2, math.min(self.tileWidth or 16, self.tileHeight or 16) * 0.18)
+    for i = 1, #self.path do
+        local p = self.path[i]
+        local cx = (p[2] - 0.5) * self.tileWidth
+        local cy = (p[1] - 0.5) * self.tileHeight
+
+        love.graphics.setColor(fillColor)
+        love.graphics.circle("fill", cx, cy, radius)
+
+        love.graphics.setColor(strokeColor)
+        love.graphics.circle("line", cx, cy, radius)
+    end
+
+    love.graphics.setLineWidth(prevLineWidth)
+    love.graphics.setColor(prevColor)
+
+    camera:detach()
 end
 
 -- Draws enemy vision cone
@@ -1162,6 +1191,7 @@ function Enemy:manualTrigger(r, c, triggerType, reaction)
 	if self:hasObstacle(self.x, self.y, tx, ty) then
 		self.path = self:computePathTo(self.triggerPos)
 		self.pathStep = 2
+		self.pathDesc = "trigger"
 	else
 		self.targetPos = { x = tx, y = ty }
 	end
@@ -1415,6 +1445,21 @@ function Enemy:setUpdateBodyType(update)
 	self.updateBody = update
 	
 	return self
+end
+
+function Enemy:getSpeed(speed)
+	local s
+	if speed == "walk" then
+		s = self.weapon and self.weapon.walkPercent and self.walkSpeed * self.weapon.walkPercent / 100 or self.walkSpeed
+	elseif speed == "run" then
+		s = self.weapon and self.weapon.walkPercent and self.runSpeed * self.weapon.walkPercent / 100 or self.runSpeed
+	end
+	
+	if self.gm:isStairsCell(self.gm:toCell(self.x, self.y)) then
+		s = s * (100 - settings.STAIRS_SPEED_PERCENT) / 100
+	end
+	
+	return s
 end
 
 return Enemy

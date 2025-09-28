@@ -11,6 +11,7 @@ function level:load()
 	self:setNextState("scene_01_01")
 	self:setMusicContinue(false)
 	self:setIdentity("level_01_02")
+	self.wasTutorial = nil
 end
 
 function level:script()
@@ -29,7 +30,7 @@ function level:script()
 		{"walk", 2.5, 9.5},
 		{"turn", 180},
 		{"stay", -1},
-	}):setRadius(125)
+	}):setNewWeapon("pistol"):setRadius(125).timeExclude = true
 	
 	self:createEnemy(1, 3, 3, {
 		{"walk", 3, 6},
@@ -58,26 +59,26 @@ function level:script()
 		{"turn", 90},
 		{"stay", 1},
 		{"turn", 270},
-		{"stay", 1},
+		{"stay", 0.5},
 		{"walk", 9.5, 12.5},
 		{"turn", 270},
 		{"stay", 1},
 		{"turn", 90},
-		{"stay", 1},
-	}):setNewWeapon("pistol")
+		{"stay", 0.5},
+	})
 	
 	self:createEnemy(1, 13.5, 16.5, {
 		{"walk", 13.5, 12.5},
 		{"turn", 270},
 		{"stay", 1},
 		{"turn", 90},
-		{"stay", 1},
+		{"stay", 0.5},
 		{"walk", 13.5, 16.5},
 		{"turn", 90},
 		{"stay", 1},
 		{"turn", 270},
-		{"stay", 1},
-	}):setNewWeapon("pistol")
+		{"stay", 0.5},
+	})
 	
 	self.addEnemies = {}
 	
@@ -112,23 +113,50 @@ function level:enter(old_state, params)
 end
 
 function level:update(dt)
-	self:defaultUpdate(dt)
+	self.timeDelay = 1
+	self.cantMovePlayer = false
+	self.cantDropWeapon = false
+	self.cantShootPlayer = false
 	
-	if self.state == "scene" then
-		self.player:checkWeapon(dt, "level", self.params.world, self.params.camera)
-	end
-	
-	if sm:get("level") == 1 then
-		if self.player and self.player:isKilled() then
+	if sm:get("level") == 1 and not self.wasTutorial then
+		if not self.player or self.player:isKilled() then
 			if self:getHint() then
 				self:setHint()
 			end
-			return
+		else
+			if not self:getHint() and self:getHintProgress() == 1 then
+				self.player.isAiming = false
+			end
+			
+			if self:getHintProgress() <= 2 then
+				self.cantShootPlayer = true
+			end
+			
+			if self:getHintProgress() <= 3 then
+				self.timeDelay = 0
+				self.cantDropWeapon = true
+				self.cantMovePlayer = true
+			end
 		end
-		
-		if not self.startName and not self:getHint() and self:getHintProgress() == 1 then
-			self:setHint("hint_aim")
+	end
+	
+	self:defaultUpdate(dt)
+	
+	if sm:get("level") == 1 and not self.wasTutorial then
+		if not self.player or self.player:isKilled() then
+			if self:getHint() then
+				self:setHint()
+			end
+		else
+			if not self:getHint() and self:getHintProgress() == 1 then
+				self:setHint("hint_aim")
+				self:goHintProgress()
+			end
 		end
+	end
+	
+	if self.state == "scene" then
+		self.player:checkWeapon(dt, "level", self.params.world, self.params.camera)
 	end
 	
 	if self.player and self.player:isAlive() then
@@ -166,6 +194,14 @@ function level:draw()
 end
 
 function level:mousepressed(x, y, button)
+	if sm:get("level") == 1 and not self.wasTutorial then
+		if self:getHint() == "hint_shoot" and self:getHintProgress() == 3 and button == 1 then
+			self.wasTutorial = true
+			self:setHint()
+			self:goHintProgress()
+		end
+	end
+
 	self:defaultMousepressed(x, y, button)
 end
 
@@ -174,9 +210,9 @@ function level:mousereleased(x, y, button)
 end
 
 function level:keypressed(key, scancode)
-	if sm:get("level") == 1 then
-		if self:getHint() == "hint_aim" and self:getHintProgress() == 1 and key == options.controls.aim then
-			self:setHint()
+	if sm:get("level") == 1 and not self.wasTutorial then
+		if self:getHint() == "hint_aim" and self:getHintProgress() == 2 and key == options.controls.aim then
+			self:setHint("hint_shoot")
 			self:goHintProgress()
 		end
 	end
@@ -460,7 +496,7 @@ function level:createLayout()
         {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN},
     }
 	
-    self:addToLayer(self.downLayers, floorMap)
+    self:addToLayer(self.downLayers, floorMap, nil, {F02, F03})
     self:addToLayer(self.upLayers, wallMap, "Wall")
     self:addToLayer(self.upLayers, glassMap)
     self:addToLayer(self.upLayers, doorMap)
@@ -498,6 +534,9 @@ function level:createLayout()
 	self:createGlass(G09, G10, 12, 20)
 	
 	self:setInvisibleWalls(-3, -3, 21, 26)
+	
+	self:createObject("sink", 7.9375, 16.25)
+	self:createObject("toilet", 8.25, 12.25, 270)
 end
 
 return level

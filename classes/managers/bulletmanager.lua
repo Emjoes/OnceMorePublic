@@ -1,16 +1,22 @@
 local hf = require "classes.helpers.helpfunctions"
-
 local settings = require "config.settings"
 
 local BulletManager = {
     bullets = {},
-	bulletImage = love.graphics.newImage("assets/gfx/imgs/entities/bullet.png")
+    bulletImage = love.graphics.newImage("assets/gfx/imgs/entities/bullet.png")
 }
 BulletManager.__index = BulletManager
 
+local function isDestroyedSafe(c)
+    if not c then return true end
+    if type(c.isDestroyed) == "function" then
+        return c:isDestroyed()
+    end
+    return false
+end
+
 function BulletManager:update(camera, dt)
     local bullets = self.bullets
-    local bulletRadius = settings.BULLET_RADIUS
     local maxDistSqCull = 1000 * 1000
     local worldFuncName = "rayCast"
 
@@ -21,23 +27,23 @@ function BulletManager:update(camera, dt)
         local entry = bullets[i]
         local collider = entry.collider
 
-        if not collider or collider.isDestroyed and collider:isDestroyed() then
+        if not collider or isDestroyedSafe(collider) then
             hf.removeByIndex(bullets, i)
         else
             local cx, cy = collider:getPosition()
             local vx, vy = collider:getLinearVelocity()
-            local speedSq = vx*vx + vy*vy
+            local speedSq = vx * vx + vy * vy
             local px, py = entry.prevX or cx, entry.prevY or cy
 
             local dx = cx - px
             local dy = cy - py
-            local moved2 = dx*dx + dy*dy
+            local moved2 = dx * dx + dy * dy
 
             local shouldDestroy = false
 
             local dcx = cx - camX
             local dcy = cy - camY
-            if dcx*dcx + dcy*dcy > maxDistSqCull then
+            if dcx * dcx + dcy * dcy > maxDistSqCull then
                 shouldDestroy = true
             end
 
@@ -127,6 +133,7 @@ function BulletManager:update(camera, dt)
                                 ndx = dx ~= 0 and dx / mvLen or 0
                                 ndy = dy ~= 0 and dy / mvLen or 0
                             end
+                            other.body:applyLinearImpulse(ndx * impulse, ndx * 0)
                             other.body:applyLinearImpulse(ndx * impulse, ndy * impulse)
                         end
                         shouldDestroy = true
@@ -155,91 +162,96 @@ function BulletManager:draw(camera)
 
     local screenW, screenH = canvas:getDimensions()
     local camX, camY = camera.x - screenW / zoom / 2, camera.y - screenH / zoom / 2
-	local buffer = 16
+    local buffer = 16
 
-	for i = #self.bullets, 1, -1 do
-		local entry = self.bullets[i]
-		local collider = entry.collider
-		if not collider:isDestroyed() then
-			local x, y = collider:getPosition()
+    for i = #self.bullets, 1, -1 do
+        local entry = self.bullets[i]
+        local collider = entry.collider
+        if not isDestroyedSafe(collider) then
+            local x, y = collider:getPosition()
 
-			if x > camX - buffer and x < camX + screenW / zoom + buffer and
-			   y > camY - buffer and y < camY + screenH / zoom + buffer then
-			   
-				local vx, vy = collider:getLinearVelocity()
-				local angle = math.atan2(vy, vx) + math.pi / 2
-				love.graphics.draw(
-					self.bulletImage, x, y, angle, 0.3, 0.6,
-					self.bulletImage:getWidth() / 2, self.bulletImage:getHeight() / 2
-				)
-			end
-		end
-	end
+            if x > camX - buffer and x < camX + screenW / zoom + buffer and
+               y > camY - buffer and y < camY + screenH / zoom + buffer then
+
+                local angle = collider:getAngle()
+                love.graphics.draw(
+                    self.bulletImage, x, y, angle,
+                    0.3, 0.6,
+                    self.bulletImage:getWidth() / 2, self.bulletImage:getHeight() / 2
+                )
+            end
+        end
+    end
 
     camera:detach()
 end
 
-function BulletManager:shoot(world, fromX, fromY, angle, owner, weapon, shootAngle, shootBullets)
+function BulletManager:shoot(world, fromX, fromY, angle, owner, weapon, shootAngle, shootBullets, friendlyFire)
     local function createBullet(bulletAngle, speed)
         local dx = math.cos(bulletAngle - math.pi / 2)
         local dy = math.sin(bulletAngle - math.pi / 2)
 
-        local collider = world:newCircleCollider(fromX, fromY, 1)
-        collider:setCollisionClass(owner ~= "" and "Bullet_" .. owner or "Bullet")
+        local bw = settings.BULLET_SIZE[1]
+        local bh = settings.BULLET_SIZE[2]
+		
+		collider = world:newRectangleCollider(fromX, fromY, bw, bh)
+		collider:setPosition(fromX, fromY)
+        collider:setCollisionClass(friendlyFire and "Bullet" or "Bullet_" .. owner.name)
         collider:setLinearVelocity(dx * speed, dy * speed)
         collider:setType("dynamic")
         collider:setGravityScale(0)
         collider:setSensor(true)
-		
-		collider.weapon = weapon
+        collider:setFixedRotation(true)
+        collider:setAngle(bulletAngle)
 
-        table.insert(self.bullets, { collider = collider, prevX = fromX, prevY = fromY })
+        collider.weapon = weapon
+
+        table.insert(self.bullets, { collider = collider, prevX = owner.x, prevY = owner.y, w = bw, h = bh })
     end
-	
+
     if shootAngle and shootBullets then
         local halfSector = shootAngle / 2
         for i = 1, (shootBullets == 1 and 1 or shootBullets - 1) do
             local randomOffset = love.math.random() * shootAngle - halfSector
-			local randomSpeedK = 0.6 + love.math.random() * 0.4
+            local randomSpeedK = 0.6 + love.math.random() * 0.4
 
             createBullet(angle + math.rad(randomOffset), settings.BULLET_SPEED * randomSpeedK)
         end
-	end
-	
-	if shootBullets ~= 1 then
-		createBullet(angle, settings.BULLET_SPEED)
-	end
+    end
+
+    if shootBullets ~= 1 then
+        createBullet(angle, settings.BULLET_SPEED)
+    end
 end
 
 function BulletManager:hasBullets(bulletType)
-	if not bulletType then
-		return #self.bullets ~= 0
-	end
+    if not bulletType then
+        return #self.bullets ~= 0
+    end
 
     local className = "Bullet_" .. bulletType
-	
+
     for i = 1, #self.bullets do
         local entry = self.bullets[i]
         local collider = entry.collider
-		
-        if not collider:isDestroyed() and collider.collision_class == className then
+
+        if not isDestroyedSafe(collider) and collider.collision_class == className then
             return true
         end
     end
-	
+
     return false
 end
 
-
 function BulletManager:destroy()
-	for i = #self.bullets, 1, -1 do
+    for i = #self.bullets, 1, -1 do
         local entry = self.bullets[i]
         local collider = entry.collider
-        if not collider:isDestroyed() then
-			collider:destroy()
+        if collider and not isDestroyedSafe(collider) then
+            collider:destroy()
         end
-		hf.removeByIndex(self.bullets, i)
-	end
+        hf.removeByIndex(self.bullets, i)
+    end
 end
 
 return BulletManager

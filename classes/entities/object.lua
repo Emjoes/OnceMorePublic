@@ -1,29 +1,43 @@
 local Object = {}
 Object.__index = Object
 
-function Object:new(name, image, quad, row, col, colliders, tileSize)
+function Object:new(name, image, quad, row, col, rotation, colliders, tileSize)
     local self = setmetatable({}, Object)
 
     self.name = name
     self.image = image
-    self.quad = quad
     self.row = row
     self.col = col
+	self.rotation = math.rad(rotation)
     self.colliders = colliders or {}
     self.tileSize = tileSize or 16
+	
+	local qrow = quad[1]
+	local qcol = quad[2]
+	local spanX = quad[3] or 1
+	local spanY = quad[4] or 1
+	local quadSize = 64
+
+	local imgW, imgH = self.image:getDimensions()
+	local x = (qcol - 1) * quadSize
+	local y = (qrow - 1) * quadSize
+	local w = quadSize * spanX
+	local h = quadSize * spanY
+
+	self.quad = love.graphics.newQuad(x, y, w, h, imgW, imgH)
 
     self.x = (col - 0.5) * self.tileSize
     self.y = (row - 0.5) * self.tileSize
 
-	local _, _, w, h = self.quad:getViewport()
-	self.ox = w / 2
-	self.oy = h / 2
+    local _, _, w, h = self.quad:getViewport()
+    self.ox = w / 2
+    self.oy = h / 2
 
     return self
 end
 
 function Object:draw()
-	love.graphics.draw(self.image, self.quad, self.x, self.y, 0, 1, 1, self.ox, self.oy)
+    love.graphics.draw(self.image, self.quad, self.x, self.y, self.rotation, 1, 1, self.ox, self.oy)
 end
 
 return Object
