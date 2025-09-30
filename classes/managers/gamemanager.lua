@@ -230,10 +230,7 @@ function GameManager:defaultUpdate(dt)
                 if pm and pm.update then
                     pm:update(stepDt * timeScale)
                 end
-
-                if tm and tm.update then
-                    tm.update(stepDt * timeScale)
-                end
+				
                 if slm and slm.update then
                     slm.update(stepDt * timeScale, self)
                 end
@@ -317,6 +314,10 @@ function GameManager:defaultUpdate(dt)
         self._accumulator = self._accumulator - stepDt
         steps = steps + 1
     end
+	
+	if not self.isStartWaiting and tm and tm.update then
+		tm.update(realDT * timeScale)
+	end
 
     if steps >= self._max_steps then
         self._accumulator = 0
@@ -416,10 +417,14 @@ function GameManager:defaultDraw()
 				if self.player then
 					self.player:drawBody(self.params.camera)
 				end
+				
+				if self.state == "level" then
+					slm.draw(self.params.camera, true)
+				end
 					
 				hf.timeDelayEffect(function()
 					if self.state == "level" then
-						slm.draw(self.params.camera)
+						slm.draw(self.params.camera, false)
 					end
 					
 					self:drawBlackFogsLower(self.params.camera)
@@ -663,7 +668,8 @@ function GameManager:defaultKeyreleased(key)
 			and self.player
 			and self.player:isAlive()
 			and self.player.weapon
-			and self.player.weapon.maxAmmo ~= -1 then
+			and self.player.weapon.maxAmmo ~= -1
+			and not self.cantAimPlayer then
 		
 		self.player.isAiming = not self.player.isAiming
 	end
@@ -2831,15 +2837,7 @@ end
 
 function GameManager:updateSuicideScreen(dt)
 	if self.suicideBackAlpha then
-		if not self.suicideBackAlphaStep then
-			self.suicideBackAlphaStep = 10
-		end
-	
-		self.suicideBackAlpha = (self.suicideBackAlpha or 0) + dt * self.suicideBackAlphaStep
-		
-		if self.suicideBackAlpha > 1 then
-			self.suicideBackAlpha = 1
-		end
+		self.suicideBackAlpha = 1
 	end
 
 	if self.suicideAlpha then
@@ -2959,7 +2957,7 @@ function GameManager:isActivePerk()
 	return pm:isActive()
 end
 
-function GameManager:addSniperLine(orientation, a1, a2, b, dir, time)
+function GameManager:addSniperLine(orientation, a1, a2, b, dir, time, timeExclude)
 	local tileW = self.tileset and self.tileset.tileWidth or self.spriteset and self.spriteset.tileWidth or 16
 	local tileH = self.tileset and self.tileset.tileHeight or self.spriteset and self.spriteset.tileHeight or 16
 	
@@ -2982,7 +2980,7 @@ function GameManager:addSniperLine(orientation, a1, a2, b, dir, time)
         local x2 = (col2 - 0.5) * tileW
         local y  = (row  - 0.5) * tileH
 
-        return slm.add(x1, x2, y, "horizontal", dirn, timen)
+        return slm.add(x1, x2, y, "horizontal", dirn, timen, timeExclude)
 
     else
         local row1 = a1n
@@ -2993,19 +2991,31 @@ function GameManager:addSniperLine(orientation, a1, a2, b, dir, time)
         local y2 = (row2 - 0.5) * tileH
         local x  = (col  - 0.5) * tileW
 
-        return slm.add(y1, y2, x, "vertical", dirn, timen)
+        return slm.add(y1, y2, x, "vertical", dirn, timen, timeExclude)
     end
 end
 
 function GameManager:openDoors(a, b, instantly)
-	for k = a, b do
-		self:openDoor(k, instantly)
+	if a > 0 then
+		for k = a, b do
+			self:openDoor(k, instantly)
+		end
+	else
+		for k = #self.doors + a + 1, #self.doors + b + 1 do
+			self:openDoor(k, instantly)
+		end
 	end
 end
 
 function GameManager:closeDoors(a, b, instantly)
-	for k = a, b do
-		self:closeDoor(k, instantly)
+	if a > 0 then
+		for k = a, b do
+			self:closeDoor(k, instantly)
+		end
+	else
+		for k = #self.doors + a + 1, #self.doors + b + 1 do
+			self:closeDoor(k, instantly)
+		end
 	end
 end
 
@@ -3095,8 +3105,12 @@ function GameManager:getBoss(tag, hp)
 	return params
 end
 
-function GameManager:createObject(name, row, col, rotation, opts)
+function GameManager:createObject(name, row, col, rotation, closeOffsets)
+	local opts = {}
+	opts.closeOffsets = closeOffsets
+	
 	local object = self.om:create(name, row, col, rotation, opts)
+	
     return object
 end
 
@@ -3279,28 +3293,28 @@ function GameManager:drawPathmap(camera)
 			local line = false
 
             love.graphics.setColor(lineColor)
-            if cell.up and self.pathMap[r - 1] and self.pathMap[r - 1][c] then
+            if cell.up and self.pathMap[r - 1] and self.pathMap[r - 1][c] and self.pathMap[r - 1][c].down then
                 local nx, ny = cx, cy - th
                 nx, ny = self:limitBounds(nx, ny, tw, th)
                 love.graphics.line(cx, cy, nx, ny)
 				line = true
             end
 			
-            if cell.down and self.pathMap[r + 1] and self.pathMap[r + 1][c] then
+            if cell.down and self.pathMap[r + 1] and self.pathMap[r + 1][c] and self.pathMap[r + 1][c].up then
                 local nx, ny = cx, cy + th
                 nx, ny = self:limitBounds(nx, ny, tw, th)
                 love.graphics.line(cx, cy, nx, ny)
 				line = true
             end
 			
-            if cell.left and self.pathMap[r] and self.pathMap[r][c - 1] then
+            if cell.left and self.pathMap[r] and self.pathMap[r][c - 1] and self.pathMap[r][c - 1].right then
                 local nx, ny = cx - tw, cy
                 nx, ny = self:limitBounds(nx, ny, tw, th)
                 love.graphics.line(cx, cy, nx, ny)
 				line = true
             end
 			
-            if cell.right and self.pathMap[r] and self.pathMap[r][c + 1] then
+            if cell.right and self.pathMap[r] and self.pathMap[r][c + 1] and self.pathMap[r][c + 1].left then
                 local nx, ny = cx + tw, cy
                 nx, ny = self:limitBounds(nx, ny, tw, th)
                 love.graphics.line(cx, cy, nx, ny)

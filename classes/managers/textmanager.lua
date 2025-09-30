@@ -1,7 +1,6 @@
 local utf8 = require "utf8"
 
 local json = require "libraries.dkjson"
-local suit = require "libraries.suit"
 
 local hf = require "classes.helpers.helpfunctions"
 

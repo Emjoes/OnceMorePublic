@@ -32,7 +32,7 @@ function level:script()
 		{"walk", 26.5, 3.5},
 		{"turn", 180},
 		{"stay", 2},
-	}):setNewWeapon("shotgun"))
+	}):setNewWeapon("shotgun"):setRadius(100))
 	
 	table.insert(self.doorEnemies2, self:createEnemy(1, 3.5, 18.5, {
 		{"walk", 3.5, 18.5},

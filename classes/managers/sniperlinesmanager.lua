@@ -58,7 +58,7 @@ function SniperLinesManager.init(world, blockersFunc)
     timer = Timer.new()
 end
 
-function SniperLinesManager.add(x1, x2, fixed, orientation, dir, time, shootCooldown)
+function SniperLinesManager.add(x1, x2, fixed, orientation, dir, time, timeExclude, shootCooldown)
     local a, b = x1, x2
 
     local beamDir = (dir == -1) and -1 or 1
@@ -78,32 +78,36 @@ function SniperLinesManager.add(x1, x2, fixed, orientation, dir, time, shootCool
         shootCooldown = shootCooldown or 0.5,
 	    tween = nil,
 	    stopped = false,
+		timeExclude = timeExclude,
 	}
 
-	local function startTween()
-		if not line.active or line.stopped then return end
-		
-		local target = (line.sweepDir == 1) and line.b or line.a
-        local tweenTime = line.baseTime
-		
-        if tweenTime < 0.05 then tweenTime = 0.05 end
+	if x1 ~= x2 then
+		local function startTween()
+			if not line.active or line.stopped then return end
+			
+			local target = (line.sweepDir == 1) and line.b or line.a
+			local tweenTime = line.baseTime
+			
+			if tweenTime < 0.05 then tweenTime = 0.05 end
 
-		local t = timer:tween(tweenTime, line, { pos = target }, "in-out-quad", function()
-			if not line.active or line.stopped then
+			local t = timer:tween(tweenTime, line, { pos = target }, "in-out-quad", function()
+				if not line.active or line.stopped then
+					line.tween = nil
+					return
+				end
+				
+				line.sweepDir = -line.sweepDir
 				line.tween = nil
-				return
-			end
+				
+				startTween()
+			end)
 			
-			line.sweepDir = -line.sweepDir
-			line.tween = nil
-			
-			startTween()
-		end)
-		
-		line.tween = t
-	end
+			line.tween = t
+		end
 
-    startTween()
+		startTween()
+	end
+		
     table.insert(lines, line)
 	
     return #lines
@@ -218,7 +222,7 @@ function SniperLinesManager.update(dt, gm)
     end
 end
 
-function SniperLinesManager.draw(camera)
+function SniperLinesManager.draw(camera, timeExclude)
     camera:attach()
 
     love.graphics.push()
@@ -227,7 +231,15 @@ function SniperLinesManager.draw(camera)
 
     for i = 1, #lines do
         local line = lines[i]
+		
         if not line or not line.active then goto cont end
+		
+		local timeEx = false
+		if line.timeExclude then
+			timeEx = true
+		end
+		
+		if timeEx ~= timeExclude then goto cont end
 
         local sx, sy
         if line.orientation == "horizontal" then

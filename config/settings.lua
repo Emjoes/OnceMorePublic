@@ -1,6 +1,6 @@
 return {
 	NAME = "Once More",                       -- game name
-	VERSION = "0.0.3.6",                      -- game version
+	VERSION = "0.0.3.7",                      -- game version
 	
 	DEBUG = 0,                                -- 0 - standard game
 	                                          -- 1 - features for debug can be turned on
@@ -52,7 +52,7 @@ return {
 	ENEMY_HEAR_PLAYER_RADIUS = 60,
 	ENEMY_HEAR_BULLET_RADIUS = 100,
 	ENEMY_SHOOT_RADIUS = 125,
-	ENEMY_VISION_RADIUS = 175,
+	ENEMY_VISION_RADIUS = 160,
 	ENEMY_VISION_ANGLE = 90,
 	ENEMY_TRIGGER_TIME = 3,
 	ENEMY_REACTION_TIME = 0.75,
@@ -60,7 +60,7 @@ return {
 	
 	CORPSE_VELOCITY = 100,
 	
-	STAIRS_SPEED_PERCENT = 35,
+	STAIRS_SPEED_PERCENT = 30,
 	
 	AUTODOOR_RADIUS = 17.5,
 

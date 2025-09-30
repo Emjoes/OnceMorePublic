@@ -347,16 +347,18 @@ end
 
 -- Checks enemy hearing of bullet and set trigger if found
 function Enemy:checkHearingBullet(player)
-	local x, y = self.collider:getPosition()
-	local collisions = self.collider.world:queryCircleArea(x, y, self.hearBulletRadius, { "Bullet_Player" })
+	if not self:isTriggered() then
+		local x, y = self.collider:getPosition()
+		local collisions = self.collider.world:queryCircleArea(x, y, self.hearBulletRadius, { "Bullet_Player" })
 
-	for _, col in ipairs(collisions) do
-		local class = col.collision_class
-		local vx, vy = col:getLinearVelocity()
-		local tx, ty = col:getPosition()
-		
-		if col.weapon and not col.weapon.silent and not self:hasObstacle(x, y, tx, ty) then
-			return self:setTriggerToPlayer(player)
+		for _, col in ipairs(collisions) do
+			local class = col.collision_class
+			local vx, vy = col:getLinearVelocity()
+			local tx, ty = col:getPosition()
+			
+			if col.weapon and not col.weapon.silent and not self:hasObstacle(x, y, tx, ty) then
+				return self:setTriggerToPlayer(player)
+			end
 		end
 	end
 end
@@ -399,7 +401,7 @@ function Enemy:checkVisionPlayer(player)
 		local diffAngle = math.abs((angleTo - viewAngle + math.pi) % (2 * math.pi) - math.pi)
 
 		if diffAngle <= halfFov and dist <= self.visionRadius ^ 2 and not self:hasObstacle(x, y, px, py, true) then
-			self.canShootPlayer = dist <= self.shootRadius ^ 2 and self.weapon and not self.weapon:checkWall(self.collider.world, rotation)
+			self.canShootPlayer = dist <= self.shootRadius ^ 2 and self.weapon and not self.weapon:checkWall(self.collider.world, angleTo)
 			self.seeSomething = true
 			return self:setTriggerToPlayer(player)
 		end
@@ -1162,8 +1164,13 @@ function Enemy:hasObstacle(sx, sy, fx, fy, forSeeing)
 		local collider = fixture:getUserData()
 		local class = collider.collision_class
 		
-		if class == "Wall" or class == "Door" or not forSeeing and class == "Glass" or not forSeeing and class == "Object" then
+		if class == "Wall" or class == "Door" then
 			obstacle = true
+			return 0
+		end
+		
+		if not forSeeing and class == "Glass" then
+			obstacle = true 
 			return 0
 		end
 		
@@ -1447,6 +1454,7 @@ function Enemy:setUpdateBodyType(update)
 	return self
 end
 
+-- Gets current enemy speed
 function Enemy:getSpeed(speed)
 	local s
 	if speed == "walk" then
@@ -1460,6 +1468,14 @@ function Enemy:getSpeed(speed)
 	end
 	
 	return s
+end
+
+-- Checks if enemy is in triggered mood
+function Enemy:isTriggered()
+	if self.triggerPos or self.triggerReachedTime ~= nil then
+		return true
+	end
+	return false
 end
 
 return Enemy

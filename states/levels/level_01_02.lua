@@ -536,7 +536,7 @@ function level:createLayout()
 	self:setInvisibleWalls(-3, -3, 21, 26)
 	
 	self:createObject("sink", 7.9375, 16.25)
-	self:createObject("toilet", 8.25, 12.25, 270)
+	self:createObject("toilet", 8.25, 12.25, 270, {{0, -0.5}, {0, 0.5}})
 end
 
 return level
