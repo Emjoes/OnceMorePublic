@@ -2,6 +2,7 @@ local Timer = require "libraries.hump.timer"
 
 local GameManager = require "classes.managers.gamemanager"
 local sm = require "classes.managers.savemanager"
+local slm = require "classes.managers.sniperlinesmanager"
 local wm = require "classes.managers.weaponmanager"
 
 local settings = require "config.settings"
@@ -80,10 +81,6 @@ function level:script()
 	
 	self:closeDoors(3, 8)
 	self:closeDoors(-2, -1)
-	
-	if sm:get("level") == 3 then
-		self:addSniperLine("v", 31.5, 31.5, -25, 1, 0, true)
-	end
 
 	self:setExitArrow(25.25, 21.25)
 	self:setExitCollider(23, 18, 2, 2)
@@ -109,7 +106,9 @@ function level:update(dt)
 	self.timeDelay = 1
 	self.cantMovePlayer = false
 	self.cantAimPlayer = false
-	self.player:setFixedRotation(nil)
+	if self.player and self.player:isAlive() then
+		self.player:setFixedRotation(nil)
+	end
 	
 	if sm:get("level") == 3 and not self.wasTutorial then
 		if self:getHintProgress() == 1 then
@@ -122,10 +121,13 @@ function level:update(dt)
 			
 			if self.player and self.player:isAlive() then
 				self.player.isAiming = false
+				self.player:setFixedRotation(0)
 			end
-			
-			self.player:setFixedRotation(0)
 		end
+	end
+	
+	if sm:get("level") == 3 and not self.startName and not slm.hasLines() then
+		self:addSniperLine("v", 31.5, 31.5, -25, 1, 0, true)
 	end
 	
 	self:defaultUpdate(dt)

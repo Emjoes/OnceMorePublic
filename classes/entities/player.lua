@@ -378,6 +378,8 @@ function Player:drawHud(gm)
 				love.graphics.setColor(1, 1, 1, 1)
 			end
 		end
+		
+		gm:drawScore()
 	end
 end
 

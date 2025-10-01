@@ -53,7 +53,7 @@ local description = {
 			"yes",
 			"no",
 		} } },
-        { "fps", { type = "Select", list = { 
+        { "fps", { type = "Select", list = {
 			30,
 			60,
 			144,

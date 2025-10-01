@@ -192,6 +192,8 @@ function level:loadScene1(wait)
 	self.boss:setPosition(1000, 1000)
 	self:setState("level")
 	self:detachLines(0.5)
+	
+	self:loadSceneEnd(wait)
 		
 	self:goProgress()
 end
@@ -258,6 +260,8 @@ function level:loadScene2(wait)
 	self.player.isAiming = false
 	self:setState("level")
 	self:detachLines(0.5)
+	
+	self:loadSceneEnd(wait)
 end
 
 function level:skipScene2(wait)

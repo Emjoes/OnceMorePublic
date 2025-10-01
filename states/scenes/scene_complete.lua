@@ -6,6 +6,7 @@ local options = require "config.options"
 local scene = GameManager:new("scene")
 
 function scene:load()
+	self:setIdentity("scene_complete")
 	self:setMusicContinue(false)
 end
 

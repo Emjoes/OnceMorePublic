@@ -307,6 +307,8 @@ function level:loadScene1(wait)
 	self:detachLines(0.5)
 	self:openDoor(11)
 	self:openDoor(12)
+	
+	self:loadSceneEnd(wait)
 end
 
 function level:loadShortScene1(wait)
@@ -326,6 +328,8 @@ function level:loadShortScene1(wait)
 	
 	self:openDoor(11)
 	self:openDoor(12)
+	
+	self:loadShortSceneEnd(wait)
 	
 	self:goProgress()
 end

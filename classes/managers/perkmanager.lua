@@ -5,6 +5,7 @@ local PerkManager = {
 	
 	perkIcons = {
 		dash = { 1, 1 },
+		reload = { 1, 2 },
 	},
 
 	cooldown = 0

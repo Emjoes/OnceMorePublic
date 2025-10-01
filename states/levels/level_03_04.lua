@@ -101,6 +101,7 @@ function level:script()
 		{"stay", -1, "unarmed"},
 	}):setFrozen(true)
 	self.buttonEnemy.rotation = math.pi / 2
+	self.buttonEnemy.unscored = true
 	
 	self:closeDoors(1, 6, true)
 	
@@ -274,6 +275,8 @@ function level:loadScene1(wait)
 	self.player.isAiming = false
 	self:setState("level")
 	self:detachLines(0.5)
+	
+	self:loadSceneEnd(wait)
 end
 
 function level:loadShortScene1(wait)
@@ -285,6 +288,8 @@ function level:loadShortScene1(wait)
 	self.buttonEnemy:setNewWeapon("pistol"):setFrozen(false).onKill = function()
 		self.buttonPanel.quad = self.objectset:getQuad(1, 2)
 	end
+
+	self:loadShortSceneEnd(wait, true)
 	
 	self:goProgress()
 end

@@ -80,6 +80,7 @@
         "stage_completed":     "Этап пройден",
         "level_completed":     "Уровень пройден",
         "restart":             "Нажмите %s для перезапуска",
+        "skip":                "Нажмите %s для пропуска",
 		
 		"hint_move":           "<up>, <left>, <down>, <right> - двигаться",
 		"hint_pick":           "<b2> - взять",
@@ -404,6 +405,7 @@
         "stage_completed":     "Stage completed",
         "level_completed":     "Level completed",
         "restart":             "Press %s to restart",
+        "skip":                "Press %s to skip",
 		
 		"hint_move":           "<up>, <left>, <down>, <right> - move",
 		"hint_pick":           "<b2> - pick",

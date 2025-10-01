@@ -5,6 +5,7 @@ local hf = require "classes.helpers.helpfunctions"
 
 local am = require "classes.managers.audiomanager"
 local cm = require "classes.managers.corpsemanager"
+local scm = require "classes.managers.scoremanager"
 local wm = require "classes.managers.weaponmanager"
 
 local settings = require "config.settings"
@@ -347,7 +348,7 @@ end
 
 -- Checks enemy hearing of bullet and set trigger if found
 function Enemy:checkHearingBullet(player)
-	if not self:isTriggered() then
+	if not self.triggerPos or self.triggerReachedTime ~= nil then
 		local x, y = self.collider:getPosition()
 		local collisions = self.collider.world:queryCircleArea(x, y, self.hearBulletRadius, { "Bullet_Player" })
 
@@ -493,7 +494,7 @@ function Enemy:update(player, params, state, start, dt)
 		if state == "level" and not self.frozen and not start then
 			local lastTrigger = self.triggerPos
 			
-			if not self.noChecking then
+			if not self.noChecking and 1 ~= 1 then
 				local triggered = false
 				if not triggered then triggered = self:checkVisionPlayer(player) end
 				if not triggered then triggered = self:checkHearingPlayer(player) end
@@ -1085,10 +1086,10 @@ function Enemy:shoot(camera, world, frendlyFire)
 end
 
 -- Kills enemy
-function Enemy:kill(rotation)
+function Enemy:kill(rotation, weapon)
 	if self:isAlive() then
 		if self.hp and self.hp > 0 then
-			self.hp = self.hp - 1
+			self.hp = math.max(self.hp - (weapon and weapon.damage or 1), 0)
 		end
 		
 		if not self.hp or self.hp == 0 then
@@ -1144,6 +1145,7 @@ function Enemy:killPlayer(camera)
 		
 		if settings.GOD_MODE == 1 or settings.GOD_MODE == 3 or self.cantKill then
 			local dx, dy = self.x - player.x, self.y - player.y
+			scm:add("kill", self)
 			return self:kill(math.atan2(dy, dx))
 		elseif player:isAlive() then
 			local dx, dy = player.x - self.x, player.y - self.y
@@ -1468,14 +1470,6 @@ function Enemy:getSpeed(speed)
 	end
 	
 	return s
-end
-
--- Checks if enemy is in triggered mood
-function Enemy:isTriggered()
-	if self.triggerPos or self.triggerReachedTime ~= nil then
-		return true
-	end
-	return false
 end
 
 return Enemy

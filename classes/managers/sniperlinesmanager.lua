@@ -15,39 +15,44 @@ SniperLinesManager.lineWidth = 1
 local function castRayWorldNearestWithInfo(sx, sy, ex, ey)
     if not physicsWorld then return nil end
 
-    local nearestFraction = 1.1
+    local nearestFraction = nil
     local hitX, hitY = nil, nil
     local hitCollider = nil
 
+    local playerFraction = nil
+    local playerHitX, playerHitY = nil, nil
+    local playerCollider = nil
+
     local function callback(fixture, x, y, nx, ny, fraction)
-        local ok = false
         local userdata = fixture:getUserData()
         if userdata and userdata.collision_class then
-            if userdata.collision_class == "Door" or userdata.collision_class == "Wall" then
-                ok = true
-            elseif userdata.collision_class == "Player" then
-                if userdata.owner and not userdata.owner.isDashing then
-                    ok = true
+            local cls = userdata.collision_class
+            if cls == "Door" or cls == "Wall" then
+                if nearestFraction == nil or fraction < nearestFraction then
+                    nearestFraction = fraction
+                    hitX = x
+                    hitY = y
+                    hitCollider = userdata
                 end
+                return fraction
+            elseif cls == "Player" then
+                if userdata.owner and not userdata.owner.isDashing then
+                    if playerFraction == nil or fraction < playerFraction then
+                        playerFraction = fraction
+                        playerHitX = x
+                        playerHitY = y
+                        playerCollider = userdata
+                    end
+                end
+                return 1
             end
-        end
-
-        if ok and fraction < nearestFraction then
-            nearestFraction = fraction
-            hitX = x
-            hitY = y
-            hitCollider = userdata
-            return fraction
         end
         return 1
     end
 
     physicsWorld:rayCast(sx, sy, ex, ey, callback)
 
-    if hitX then
-        return hitX, hitY, nearestFraction, hitCollider
-    end
-    return nil
+    return hitX, hitY, nearestFraction, hitCollider, playerHitX, playerHitY, playerFraction, playerCollider
 end
 
 function SniperLinesManager.init(world, blockersFunc)
@@ -76,40 +81,40 @@ function SniperLinesManager.add(x1, x2, fixed, orientation, dir, time, timeExclu
         hitX = nil,
         hitY = nil,
         shootCooldown = shootCooldown or 0.5,
-	    tween = nil,
-	    stopped = false,
-		timeExclude = timeExclude,
-	}
+        tween = nil,
+        stopped = false,
+        timeExclude = timeExclude,
+    }
 
-	if x1 ~= x2 then
-		local function startTween()
-			if not line.active or line.stopped then return end
-			
-			local target = (line.sweepDir == 1) and line.b or line.a
-			local tweenTime = line.baseTime
-			
-			if tweenTime < 0.05 then tweenTime = 0.05 end
+    if x1 ~= x2 then
+        local function startTween()
+            if not line.active or line.stopped then return end
 
-			local t = timer:tween(tweenTime, line, { pos = target }, "in-out-quad", function()
-				if not line.active or line.stopped then
-					line.tween = nil
-					return
-				end
-				
-				line.sweepDir = -line.sweepDir
-				line.tween = nil
-				
-				startTween()
-			end)
-			
-			line.tween = t
-		end
+            local target = (line.sweepDir == 1) and line.b or line.a
+            local tweenTime = line.baseTime
 
-		startTween()
-	end
-		
+            if tweenTime < 0.05 then tweenTime = 0.05 end
+
+            local t = timer:tween(tweenTime, line, { pos = target }, "in-out-quad", function()
+                if not line.active or line.stopped then
+                    line.tween = nil
+                    return
+                end
+
+                line.sweepDir = -line.sweepDir
+                line.tween = nil
+
+                startTween()
+            end)
+
+            line.tween = t
+        end
+
+        startTween()
+    end
+
     table.insert(lines, line)
-	
+
     return #lines
 end
 
@@ -148,14 +153,13 @@ function SniperLinesManager.update(dt, gm)
         local hitFraction = nil
         local hitCollider = nil
 
-		local exWorld = sx + dx * line.maxRange
-		local eyWorld = sy + dy * line.maxRange
-		local hx, hy, fraction, collider = castRayWorldNearestWithInfo(sx, sy, exWorld, eyWorld)
-		if hx and hy then
-			hitX, hitY, hitFraction, hitCollider = hx, hy, fraction, collider
-		end
+        local exWorld = sx + dx * line.maxRange
+        local eyWorld = sy + dy * line.maxRange
 
-        if not hitX then
+        local hx, hy, fraction, collider, phx, phy, pf, pc = castRayWorldNearestWithInfo(sx, sy, exWorld, eyWorld)
+        if hx and hy then
+            hitX, hitY, hitFraction, hitCollider = hx, hy, fraction, collider
+        else
             hitX = sx + dx * line.maxRange
             hitY = sy + dy * line.maxRange
             hitFraction = nil
@@ -165,58 +169,63 @@ function SniperLinesManager.update(dt, gm)
         line.hitX = hitX
         line.hitY = hitY
 
-		if settings.GOD_MODE ~= 1 and settings.GOD_MODE ~= 3 and not gm.leaving 
-				and hitCollider and hitCollider.collision_class == "Player"
-				and hitCollider.owner and not hitCollider.owner.isDashing and hitCollider.owner:isAlive() then
-		   
-			local player = hitCollider.owner
+        if settings.GOD_MODE ~= 1 and settings.GOD_MODE ~= 3 and not gm.leaving and pc
+                and pc.collision_class == "Player"
+                and pc.owner and not pc.owner.isDashing and pc.owner:isAlive() then
 
-			local tolerance = 2
+            local playerBeforeObstacle = false
+            if pf and (hitFraction == nil or pf < hitFraction) then
+                playerBeforeObstacle = true
+            end
 
-			local closeEnough = false
-			if line.orientation == "horizontal" then
-				if player.x and type(player.x) == "number" then
-					if math.abs(sx - player.x) <= tolerance then
-						closeEnough = true
-					end
-				end
-			else
-				if player.y and type(player.y) == "number" then
-					if math.abs(sy - player.y) <= tolerance then
-						closeEnough = true
-					end
-				end
-			end
-			
-			if closeEnough then
-                local glassBroken = false
-
-				physicsWorld:rayCast(sx, sy, line.hitX, line.hitY, function(fixture, x, y, nx, ny, fraction)
-					local ud = fixture:getUserData()
-					
-					if ud and ud.collision_class == "Glass" and not ud.owner.broken then
-						ud.owner:broke(true)
-						glassBroken = true
-					end
-					
-					return 1
-				end)
-
-                if glassBroken then
-                    gm:playSound("entities/glass")
+            if playerBeforeObstacle then
+                local player = pc.owner
+                local tolerance = 2
+                local closeEnough = false
+                if line.orientation == "horizontal" then
+                    if player.x and type(player.x) == "number" then
+                        if math.abs(sx - player.x) <= tolerance then
+                            closeEnough = true
+                        end
+                    end
+                else
+                    if player.y and type(player.y) == "number" then
+                        if math.abs(sy - player.y) <= tolerance then
+                            closeEnough = true
+                        end
+                    end
                 end
-				
-				player:kill(math.atan2(dy, dx))
 
-				gm:shakeCamera()
-				gm:playSound("weapons/rifle_sniper")
+                if closeEnough then
+                    local glassBroken = false
 
-				if line.tween then
-					timer:cancel(line.tween)
-					line.tween = nil
-				end
-			end
-		end
+                    physicsWorld:rayCast(sx, sy, phx, phy, function(fixture, x, y, nx, ny, fraction)
+                        local ud = fixture:getUserData()
+
+                        if ud and ud.collision_class == "Glass" and not ud.owner.broken then
+                            ud.owner:broke(true)
+                            glassBroken = true
+                        end
+
+                        return 1
+                    end)
+
+                    if glassBroken then
+                        gm:playSound("entities/glass")
+                    end
+
+                    player:kill(math.atan2(dy, dx))
+
+                    gm:shakeCamera()
+                    gm:playSound("weapons/rifle_sniper")
+
+                    if line.tween then
+                        timer:cancel(line.tween)
+                        line.tween = nil
+                    end
+                end
+            end
+        end
 
         ::cont::
     end
@@ -231,15 +240,15 @@ function SniperLinesManager.draw(camera, timeExclude)
 
     for i = 1, #lines do
         local line = lines[i]
-		
+
         if not line or not line.active then goto cont end
-		
-		local timeEx = false
-		if line.timeExclude then
-			timeEx = true
-		end
-		
-		if timeEx ~= timeExclude then goto cont end
+
+        local timeEx = false
+        if line.timeExclude then
+            timeEx = true
+        end
+
+        if timeEx ~= timeExclude then goto cont end
 
         local sx, sy
         if line.orientation == "horizontal" then
@@ -272,7 +281,7 @@ function SniperLinesManager.draw(camera, timeExclude)
 end
 
 function SniperLinesManager.hasLines()
-	return #lines ~= 0
+    return #lines ~= 0
 end
 
 return SniperLinesManager

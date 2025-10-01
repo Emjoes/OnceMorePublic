@@ -21,6 +21,7 @@ local cm = require "classes.managers.corpsemanager"
 local om = require "classes.managers.objectmanager"
 local pm = require "classes.managers.perkmanager"
 local sm = require "classes.managers.savemanager"
+local scm = require "classes.managers.scoremanager"
 local slm = require "classes.managers.sniperlinesmanager"
 local tm = require "classes.managers.textmanager"
 local wm = require "classes.managers.weaponmanager"
@@ -119,6 +120,9 @@ function GameManager:reset()
 end
 
 function GameManager:defaultEnter(old_state, params)
+	scm.gm = self
+	scm:loadFixed()
+
 	self.leaving = false
 	
 	self.old_state = old_state
@@ -236,6 +240,10 @@ function GameManager:defaultUpdate(dt)
                 end
 				
 				if not self.leaving then
+					if scm and scm.update then
+						scm:update(stepDt * timeScale)
+					end
+					
 					self:updateLines(stepDt * timeScale)
 					
 					if self.enemies then
@@ -315,7 +323,7 @@ function GameManager:defaultUpdate(dt)
         steps = steps + 1
     end
 	
-	if not self.isStartWaiting and tm and tm.update then
+	if tm and tm.update then
 		tm.update(realDT * timeScale)
 	end
 
@@ -333,6 +341,10 @@ function GameManager:defaultUpdate(dt)
         self:loadLabels()
         self:loadOptions(realDT * timeScale)
     end
+	
+	if self.state == "scene" and self.linesActive then
+		self:loadSkipLabel()
+	end
 
     if self.spriteset and self.spriteset.update then
         self.spriteset:update(realDT)
@@ -585,6 +597,8 @@ function GameManager:defaultMousereleased(x, y, button)
 			end
 			
 			self:playSound("other/level_start")
+			
+			self.params.lastPerk = self.selectedStartPerk
 		else
 			self:playSound("other/level_cant_start")
 		end
@@ -1658,37 +1672,46 @@ function GameManager:switchToNextState(skipped)
 		self.musicStopOnLeave = current.musicStopOnLeave
 	end
 	
+	local switchFunc = function(wait)
+		if wait then
+			wait(self.fadeOnLeaveWait)
+		end
+		
+		if self.identity == "scene_complete" then
+			scm:reload()
+		else
+			scm:fix()
+		end
+		
+		am:stopAllSounds()
+		
+		if self.completeScene then
+			sm:set("level", math.min(sm:get("level") + 1, settings.LEVEL_COUNT + 1))
+			self.params.nextState = self.nextState
+			
+			if self.identity then
+				local high = self.identity:match("^(.-)_%d+$") .. "_highscore"
+				if sm:get(high, 0) < scm.total then
+					sm:set(high, scm.total)
+				end
+			end
+			
+			return Gamestate.switch(self.params.gamestates.scene_complete, self.params)
+		end
+		
+		return Gamestate.switch(self.nextState, self.params)
+	end
+	
 	if self.fadeOnLeave then
 		self.params.fade = true
 		self.params.fadeTime = self.fadeOnLeaveTime
 		self.params.fadeWait = self.fadeOnLeaveWait
 		
 		self.params.camera:fade(self.fadeOnLeaveTime, {0, 0, 0, 1}, function()
-			if self.completeScene then
-				sm:set("level", math.min(sm:get("level") + 1, settings.LEVEL_COUNT + 1))
-				self.params.nextState = self.nextState
-				self:setGlobalTimer(function(wait)
-					wait(self.fadeOnLeaveWait)
-					am:stopAllSounds()
-					return Gamestate.switch(self.params.gamestates.scene_complete, self.params)
-				end)
-			else
-				self:setGlobalTimer(function(wait)
-					wait(self.fadeOnLeaveWait)
-					am:stopAllSounds()
-					return Gamestate.switch(self.nextState, self.params)
-				end)
-			end
+			self:setGlobalTimer(switchFunc)
 		end)
 	else
-		am:stopAllSounds()
-		if self.completeScene then
-			sm:set("level", math.min(sm:get("level") + 1, settings.LEVEL_COUNT + 1))
-			self.params.nextState = self.nextState
-			return Gamestate.switch(self.params.gamestates.scene_complete, self.params)
-		else
-			return Gamestate.switch(self.nextState, self.params)
-		end
+		switchFunc()
 	end
 end
 
@@ -2016,8 +2039,20 @@ function GameManager:hasBullets(bulletType)
 	return bm:hasBullets(bulletType)
 end
 
+function GameManager:loadSceneEnd(wait)
+	scm:reloadMults()
+end
+
+function GameManager:loadShortSceneEnd(wait, noMults)
+	if not noMults then
+		scm:reloadMults()
+	end
+end
+
 function GameManager:skipSceneStart(wait)
 	self.skippingScene = true
+	
+	scm:reloadMults()
 	
 	self:fadeCamera("in", 0.2, wait, true)
 	wait(0.1)
@@ -2063,6 +2098,8 @@ function GameManager:reload()
 	
 	self.partCleared = nil
 	self.wasLevelComplete = nil
+	
+	scm:reload()
 	
 	if self.params then
 		self.params.rememberedGlasses = nil
@@ -2693,11 +2730,12 @@ end
 
 function GameManager:drawBlackFogsLower(camera)
 	camera:attach()
-
+	
+	local correction = 1
 	for _, fog in ipairs(self.blackFogs) do
 		if not fog.upper then
 			love.graphics.setColor(0, 0, 0, fog.alpha)
-			love.graphics.rectangle("fill", fog.x, fog.y, fog.w, fog.h)
+			love.graphics.rectangle("fill", fog.x + correction, fog.y + correction, fog.w - correction * 2, fog.h - correction * 2)
 		end
 	end
 	love.graphics.setColor(1, 1, 1, 1)
@@ -3398,6 +3436,64 @@ function GameManager:isStairsCell(row, col)
 		end
 	end
 	return false
+end
+
+function GameManager:drawScore()
+	local text = string.format("%06d", scm.total or 0)
+	local font = love.graphics.getFont()
+	local textW = font:getWidth(text)
+	local textH = font:getHeight()
+	
+	hf.drawOutlineText(
+		text,
+		self.screenW - settings.WEAPON_ICON_PADDING[1] - textW, 
+		settings.WEAPON_ICON_PADDING[2],
+		3
+	)
+	
+	local msg, time = scm:getMessage()
+	if msg then
+		local visible = true
+		local showTime = 1.5
+		if time and time <= showTime then
+			local k = showTime - math.max(0, time)
+			local freq = 4
+			visible = math.sin(k * math.pi * 2 * freq) > 0
+		end
+
+		if visible then
+			love.graphics.setColor(0.8, 0.4, 0)
+			hf.drawOutlineText(
+				msg,
+				self.screenW - settings.WEAPON_ICON_PADDING[1] - font:getWidth(msg), 
+				textH + settings.WEAPON_ICON_PADDING[2] + 10,
+				3
+			)
+			love.graphics.setColor(1, 1, 1)
+		end
+	end
+end
+
+function GameManager:loadSkipLabel()
+    local text = tm.upper(string.format(tostring(self:getGlobal("skip")), options.controls.skip))
+    local font = self.params.fonts.pixel12
+
+    self.dress:Label(
+        text,
+        {
+            align = "center",
+            font = font,
+            color = {
+				normal = {
+					fg = {1, 1, 1, 0.25}
+				}
+			},
+        },
+        0,
+        0,
+        self.screenW,
+        96
+    )
 end
 
 return GameManager

@@ -2,6 +2,7 @@ local hf = require "classes.helpers.helpfunctions"
 
 local am = require "classes.managers.audiomanager"
 local bm = require "classes.managers.bulletmanager"
+local scm = require "classes.managers.scoremanager"
 
 local settings = require "config.settings"
 local options = require "config.options"
@@ -85,6 +86,7 @@ function Weapon:update(dt, world, camera)
 			if hitCol then
 				if hitCol.collision_class == "EnemyShoulder" then
 					am:play("assets/sfx/sounds/weapons/knife.wav")
+					scm:add("kill", hitCol.owner)
 					hitCol.owner:kill(math.atan2(self.throwVY, self.throwVX))
 				elseif hitCol.collision_class == "Glass" and hitCol.owner and not hitCol.owner.broken then
 					am:play("assets/sfx/sounds/entities/glass.wav")
@@ -303,32 +305,69 @@ function Weapon:shoot(camera, world, frendlyFire)
 		local dx, dy = ex - sx, ey - sy
 		local rotation = math.atan2(dy, dx)
 		local glassFound = false
-
+		
+		local seenOwners = {}
 		local hits = {}
 
 		world:rayCast(sx, sy, ex, ey, function(fixture, x, y, nx, ny, fraction)
-			ud = fixture:getUserData()
+			local ud = fixture:getUserData()
+			if not ud then return -1 end
 
-			if ud.collision_class == "Glass" then
-				table.insert(hits, {type = "glass", owner = ud.owner, x = x, y = y, fixture = fixture})
-			elseif ud.collision_class == "EnemyShoulder" then
-				table.insert(hits, {type = "enemy", owner = ud.owner, x = x, y = y, fixture = fixture})
-			end
-
-			return 1
-		end)
-
-		for _, h in ipairs(hits) do
-			if h.type == "glass" then
-				if not h.owner.broken then
-					h.owner:broke(true)
-					if not glassFound then
-						glassFound = h.owner
-					end
+			local cls = ud.collision_class
+			if cls == "Glass" then
+				local owner = ud.owner
+				if owner and not owner.broken then
+					owner:broke(true)
+					glassFound = owner
 				end
-			elseif h.type == "enemy" then
-				h.owner:kill(rotation)
+				
+				return 1
 			end
+
+			if cls == "EnemyShoulder" then
+				local owner = ud.owner or ud
+				if owner and not seenOwners[owner] then
+					seenOwners[owner] = true
+					table.insert(hits, {owner = owner, x = x, y = y, cls = cls})
+				end
+				
+				return 1
+			end
+
+			return -1
+		end)
+		
+		world:rayCast(self.owner.x, self.owner.y, sx, sy, function(fixture, x, y, nx, ny, fraction)
+			local ud = fixture:getUserData()
+			if not ud then return -1 end
+
+			local cls = ud.collision_class
+			if cls == "Glass" then
+				local owner = ud.owner
+				if owner and not owner.broken then
+					owner:broke(true)
+					glassFound = owner
+				end
+				
+				return 1
+			end
+
+			if cls == "EnemyShoulder" then
+				local owner = ud.owner or ud
+				if owner and not seenOwners[owner] then
+					seenOwners[owner] = true
+					table.insert(hits, {owner = owner, x = x, y = y, cls = cls})
+				end
+				
+				return 1
+			end
+
+			return -1
+		end)
+		
+		for _, h in ipairs(hits) do
+			scm:add("kill", h.owner, self)
+			h.owner:kill(rotation, self)
 		end
 
 		if glassFound then

@@ -1,4 +1,7 @@
 local hf = require "classes.helpers.helpfunctions"
+
+local scm = require "classes.managers.scoremanager"
+
 local settings = require "config.settings"
 
 local BulletManager = {
@@ -106,6 +109,9 @@ function BulletManager:update(camera, dt)
 
                     if cls == "EnemyShoulder" then
                         if other.owner and not other.owner.frozen then
+							if collider.collision_class == "Bullet_Player" then
+								scm:add("kill", other.owner)
+							end
                             other.owner:kill(math.atan2(vy, vx))
                         end
                         shouldDestroy = true

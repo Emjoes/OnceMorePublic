@@ -376,6 +376,8 @@ function level:loadScene1(wait)
 	self:setMouse(4, 9)
 	self:detachLines(0.5)
 	
+	self:loadSceneEnd(wait)
+	
 	self:goProgress()
 end
 

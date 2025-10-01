@@ -12,7 +12,7 @@ local WeaponManager = {
         shotgun = { 0.8, false, 4, 20, 8 },
         pistol_silent = { 0.4, false, 8 },
         pistol_alex = { 0.4, false, 8 },
-        rifle_sniper = { 2.5, false, 2, nil, nil, 75 },
+        rifle_sniper = { 2, false, 6, nil, nil, 80, 5 },
         minigun = { 0.025, true, 9999, 10, 1, 30 },
     },
 
@@ -24,7 +24,7 @@ local WeaponManager = {
 			shotgun = { -1.5, -15 },
             pistol_silent = { -2, -27 },
             pistol_alex = { -2, -22 },
-			rifle_sniper = { -1.5, -19 },
+			rifle_sniper = { -1.5, -21 },
 			minigun = { -1.5, -18 },
         },
         enemy_01 = {
@@ -103,6 +103,10 @@ function WeaponManager:createWeapon(name, owner)
 	
 	if preset[6] then
 		weapon.walkPercent = preset[6]
+	end
+	
+	if preset[7] then
+		weapon.damage = preset[7]
 	end
 	
 	weapon.silent = name:lower():find("silent") ~= nil

@@ -347,6 +347,8 @@ function level:loadScene1(wait)
 	self.player.isAiming = false
 	self:setState("level")
 	self:detachLines(0.5)
+	
+	self:loadSceneEnd(wait)
 end
 
 function level:loadShortScene1(wait)
@@ -358,6 +360,8 @@ function level:loadShortScene1(wait)
 	self.addEnemies[1]:remove()
 	self.enemies = {}
 	self:unforceDoor(2)
+	
+	self:loadShortSceneEnd(wait, true)
 	
 	self:goProgress()
 end

@@ -99,8 +99,8 @@ function level:update(dt)
 		if self.boss:isAlive() and self.boss.hp > 0 and self.boss.hp <= 15 and not slm.hasLines() then
 			self:addSniperLine("h", 20, 29, -25, 1, 4)
 			self:addSniperLine("h", 32, 41, -25, 1, 4)
-		elseif self.boss.bossName and self.boss.hp == 0 and self:getProgress() == 2 then
-			self:goProgress()
+		elseif self.boss.bossName and self.boss.hp == 0 and self:getProgress() < 4 then
+			self:setProgress(4)
 		
 			self:setGlobalTimer(function(wait) self:loadScene2(wait) end)
 		elseif not self.boss.bossName and self.state == "level" and self.boss:isAlive() then
@@ -131,7 +131,7 @@ function level:keypressed(key, scancode)
 	end
 
 	if not self.isStartFading and self.state == "scene"
-			and key == options.controls.skip and self:getProgress() >= 4 and not self.skippingScene then
+			and key == options.controls.skip and self:getProgress() >= 5 and not self.skippingScene then
 
 		self:goProgress()
 		
@@ -279,6 +279,8 @@ function level:loadScene1(wait)
 		end
 	end
 	
+	self:loadSceneEnd(wait)
+	
 	self:goProgress()
 end
 
@@ -337,6 +339,8 @@ function level:loadScene2(wait)
 	self:setState("scene")
 	
 	slm.destroy()
+	
+	self:lockCamera((self.player.x + self.boss.x) / 2, (self.player.y + self.boss.y) / 2, 0, true)
 	
 	self:showBossKillScreen(wait)
 	
@@ -400,7 +404,7 @@ function level:loadScene2(wait)
 	self:setState("level")
 	self:detachLines(0.5)
 	
-	self:goProgress()
+	self:loadSceneEnd(wait)
 end
 
 function level:skipScene2(wait)
