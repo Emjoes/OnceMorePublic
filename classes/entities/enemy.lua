@@ -494,7 +494,7 @@ function Enemy:update(player, params, state, start, dt)
 		if state == "level" and not self.frozen and not start then
 			local lastTrigger = self.triggerPos
 			
-			if not self.noChecking and 1 ~= 1 then
+			if not self.noChecking then
 				local triggered = false
 				if not triggered then triggered = self:checkVisionPlayer(player) end
 				if not triggered then triggered = self:checkHearingPlayer(player) end

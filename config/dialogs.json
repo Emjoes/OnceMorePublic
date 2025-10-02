@@ -70,7 +70,6 @@
 		"controls_perk":       "Использовать навык",
 		"controls_skip":       "Пропуск кат-сцен",		
 		
-        "big_level_completed": "Уровень\nпройден",
         "big_end":             "Конец",
 		
         "click_here":          "Нажмите здесь, чтобы начать",
@@ -88,6 +87,11 @@
 		"hint_shoot":          "<b1> - стрелять",
 		"hint_aim":            "<aim> - прицелиться",
 		"hint_perk":           "<perk> - использовать навык",
+		
+		"stat_kill":           "Убийства",
+		"stat_multikill":      "Серии",
+		"stat_boss":           "Босс",
+		"stat_total":          "Итого",
 		
 		"boss_derrick":        "Деррик Майлз",
 		
@@ -395,7 +399,6 @@
 		"controls_perk":       "Use perk",
 		"controls_skip":       "Skip cutscenes"
 		
-        "big_level_completed": "Level\nCompleted",
         "big_end":             "The End",
 		
         "click_here":          "Click here to start",
@@ -413,6 +416,11 @@
 		"hint_shoot":          "<b1> - shoot",
 		"hint_aim":            "<aim> - take aim",
 		"hint_perk":           "<perk> - use perk",
+		
+		"stat_kill":           "Kills",
+		"stat_multikill":      "Combo",
+		"stat_boss":           "Boss",
+		"stat_total":          "Total",
 		
 		"boss_derrick":        "Derrick Miles",
 		

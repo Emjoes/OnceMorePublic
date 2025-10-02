@@ -52,11 +52,11 @@ function love.load()
 		options_menu = require "states.uis.options_menu",
 		levels_menu = require "states.uis.levels_menu",
 		pause_menu = require "states.uis.pause_menu",
+		level_completed = require "states.uis.level_completed",
 		
 		confirm_menu = require "states.uis.confirm_menu",
 		
 		scene_restart = require "states.scenes.scene_restart",
-		scene_complete = require "states.scenes.scene_complete",
 		scene_end = require "states.scenes.scene_end",
 		
 		level_01_01 = require "states.levels.level_01_01",

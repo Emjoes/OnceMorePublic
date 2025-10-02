@@ -13,6 +13,10 @@ end
 
 function ui:script()
     self:setDayTime(false)
+	if self.params.dayTime then
+		self:setDayTime(self.params.dayTime)
+		self.params.dayTime = nil
+	end
 	self:setFillColor({0, 0, 0, 0})
 	self:fadeCamera({0, 0, 0, 0.9}, 0)
 

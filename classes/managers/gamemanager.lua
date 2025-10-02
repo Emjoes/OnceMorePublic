@@ -244,8 +244,6 @@ function GameManager:defaultUpdate(dt)
 						scm:update(stepDt * timeScale)
 					end
 					
-					self:updateLines(stepDt * timeScale)
-					
 					if self.enemies then
 						for i = #self.enemies, 1, -1 do
 							local enemy = self.enemies[i]
@@ -317,6 +315,10 @@ function GameManager:defaultUpdate(dt)
 					end
 				end
             end
+			
+			if self.state ~= "ui" or self.identity == "level_completed" then
+				self:updateLines(stepDt * timeScale)
+			end
         end
 
         self._accumulator = self._accumulator - stepDt
@@ -339,7 +341,8 @@ function GameManager:defaultUpdate(dt)
     if self.state == "ui" then
         self:loadButtons()
         self:loadLabels()
-        self:loadOptions(realDT * timeScale)
+        self:loadOptions()
+		self:loadStats()
     end
 	
 	if self.state == "scene" and self.linesActive then
@@ -489,10 +492,11 @@ function GameManager:defaultDraw()
 			end
 
 			self:drawOverlayColor()
+			if self.state ~= "ui" or self.identity == "level_completed" then
+				self:drawLines()
+			end
 			
 			if self.state ~= "ui" then
-				self:drawLines()
-				
 				if not self.suicideScreen then
 					tm.draw(self.params.fonts.pixel16)
 				end
@@ -1677,7 +1681,7 @@ function GameManager:switchToNextState(skipped)
 			wait(self.fadeOnLeaveWait)
 		end
 		
-		if self.identity == "scene_complete" then
+		if self.identity == "level_completed" then
 			scm:reload()
 		else
 			scm:fix()
@@ -1688,6 +1692,7 @@ function GameManager:switchToNextState(skipped)
 		if self.completeScene then
 			sm:set("level", math.min(sm:get("level") + 1, settings.LEVEL_COUNT + 1))
 			self.params.nextState = self.nextState
+			self.params.lastDayTime = self.isDay
 			
 			if self.identity then
 				local high = self.identity:match("^(.-)_%d+$") .. "_highscore"
@@ -1696,7 +1701,7 @@ function GameManager:switchToNextState(skipped)
 				end
 			end
 			
-			return Gamestate.switch(self.params.gamestates.scene_complete, self.params)
+			return Gamestate.switch(self.params.gamestates.level_completed, self.params)
 		end
 		
 		return Gamestate.switch(self.nextState, self.params)
@@ -2108,6 +2113,8 @@ function GameManager:reload()
 end
 
 function GameManager:reloadAllStates()
+	self.params.lastDayTime = nil
+
 	for _, state in pairs(self.params.gamestates) do
 		state:reload()
 		if state.state ~= "ui" then
@@ -2283,168 +2290,170 @@ function GameManager:setOptions(category)
 	self.optionsValues = {}
 end
 
-function GameManager:loadOptions(dt)
+function GameManager:loadOptions()
 	if self.optionsCategory then
-		local cx, cy = canvas:getWidth() / 2, canvas:getHeight() / 2
-		local mv, mh = 110, 80
-		local wh, wp = 60, 20
+		self:loadTableOptions(options.getDescription(self.optionsCategory))
+	end
+end
+
+function GameManager:loadTableOptions(opts)
+	local cx, cy = canvas:getWidth() / 2, canvas:getHeight() / 2
+	local mv, mh = 110, 80
+	local wh, wp = 60, 20
+	
+	local sw, sh, smh = 500, 40, 125
+	
+	local cw, ch = 40, 40
+	
+	local lh, lmv = 4, 5
+	
+	local sbw, sbh, sbmh = 40, 40, 20
 		
-		local sw, sh, smh = 500, 40, 125
+	for i, option in ipairs(opts) do
+		local widget = option[2]
+		local name, type = option[1], widget.type
 		
-		local cw, ch = 40, 40
-		
-		local lh, lmv = 4, 5
-		
-		local sbw, sbh, sbmh = 40, 40, 20
-		
-		local opts = options.getDescription(self.optionsCategory)
-		
-		for i, option in ipairs(opts) do
-			local widget = option[2]
-			local name, type = option[1], widget.type
+		if type == "Slider" then
+			if not self.optionsValues[i] then
+				table.insert(self.optionsValues, {
+					value = options[self.optionsCategory][name] * (widget.mult or 1), 
+					min = widget.min * (widget.mult or 1), 
+					max = widget.max * (widget.mult or 1), 
+					step = (widget.step or 1) * (widget.mult or 1)
+				})
+			end
 			
-			if type == "Slider" then
-				if not self.optionsValues[i] then
-					table.insert(self.optionsValues, {
-						value = options[self.optionsCategory][name] * (widget.mult or 1), 
-						min = widget.min * (widget.mult or 1), 
-						max = widget.max * (widget.mult or 1), 
-						step = (widget.step or 1) * (widget.mult or 1)
-					})
+			local slider = self.dress:Slider(self.optionsValues[i], 
+				cx * 2 - mh - smh - sw, mv + (i - 1) * (wh + wp + lh) + (wh - sh) / 2, 
+				sw, sh
+			)
+			
+			if slider.changed then
+				self.optionsValues[i].value = math.floor(self.optionsValues[i].value + 0.5)
+				options[self.optionsCategory][name] = self.optionsValues[i].value / (widget.mult or 1)
+				
+				if self.optionsCategory == "audio" then
+					am:updateVolumes()
 				end
+			end
+			
+			if slider.hit and self.optionsCategory == "audio" and name == "sound" then
+				self:playSound("weapons/pistol")
+			end
+			
+			self.dress:Label(tostring(self.optionsValues[i].value), 
+				{align = "right"}, 
+				mh, mv + (i - 1) * (wh + wp + lh), 
+				(cx - mh) * 2, wh
+			)
+		
+		elseif type == "Checkbox" then
+			if not self.optionsValues[i] then
+				table.insert(self.optionsValues, {
+					checked = options[self.optionsCategory][name] == 1
+				})
+			end
+			
+			local checkbox = self.dress:Checkbox(self.optionsValues[i], 
+				cx * 2 - mh - cw, mv + (i - 1) * (wh + wp + lh) + (wh - ch) / 2, 
+				cw, ch
+			)
+			
+			if checkbox.hit then
+				options[self.optionsCategory][name] = self.optionsValues[i].checked and 1 or 0
+			end
+		
+		elseif type == "Select" then
+			if not self.optionsValues[i] then
+				local default
 				
-				local slider = self.dress:Slider(self.optionsValues[i], 
-					cx * 2 - mh - smh - sw, mv + (i - 1) * (wh + wp + lh) + (wh - sh) / 2, 
-					sw, sh
-				)
-				
-				if slider.changed then
-					self.optionsValues[i].value = math.floor(self.optionsValues[i].value + 0.5)
-					options[self.optionsCategory][name] = self.optionsValues[i].value / (widget.mult or 1)
-					
-					if self.optionsCategory == "audio" then
-						am:updateVolumes()
+				for i, el in ipairs(widget.list) do
+					if el == options[self.optionsCategory][name] then
+						default = i
 					end
 				end
 				
-				if slider.hit and self.optionsCategory == "audio" and name == "sound" then
-					self:playSound("weapons/pistol")
-				end
-				
-				self.dress:Label(tostring(self.optionsValues[i].value), 
-					{align = "right"}, 
-					mh, mv + (i - 1) * (wh + wp + lh), 
-					(cx - mh) * 2, wh
-				)
+				table.insert(self.optionsValues, {
+					list = widget.list,
+					drawList = widget.drawList,
+					selected = default,
+				})
+			end
 			
-			elseif type == "Checkbox" then
-				if not self.optionsValues[i] then
-					table.insert(self.optionsValues, {
-						checked = options[self.optionsCategory][name] == 1
-					})
+			local width = 0
+			local font = love.graphics.getFont()
+			for i, el in ipairs(widget.drawList or widget.list) do
+				local fw = font:getWidth(tostring(self:getGlobal(el)))
+				if fw > width then
+					width = fw
 				end
-				
-				local checkbox = self.dress:Checkbox(self.optionsValues[i], 
-					cx * 2 - mh - cw, mv + (i - 1) * (wh + wp + lh) + (wh - ch) / 2, 
-					cw, ch
-				)
-				
-				if checkbox.hit then
-					options[self.optionsCategory][name] = self.optionsValues[i].checked and 1 or 0
-				end
+			end
+			width = width + sbmh * 2
 			
-			elseif type == "Select" then
-				if not self.optionsValues[i] then
-					local default
-					
-					for i, el in ipairs(widget.list) do
-						if el == options[self.optionsCategory][name] then
-							default = i
-						end
-					end
-					
-					table.insert(self.optionsValues, {
-						list = widget.list,
-						drawList = widget.drawList,
-						selected = default,
-					})
-				end
-				
-				local width = 0
-				local font = love.graphics.getFont()
-				for i, el in ipairs(widget.drawList or widget.list) do
-					local fw = font:getWidth(tostring(self:getGlobal(el)))
-					if fw > width then
-						width = fw
-					end
-				end
-				width = width + sbmh * 2
-				
-				local buttonL = self.dress:Button(self.hudArrowLeft, {id = i * 2}, 
-					cx * 2 - mh - sbw * 2 - sbmh * 2 - width, mv + (i - 1) * (wh + wp + lh) + (wh - sbh) / 2, 
-					sbw, sbh
-				)
-				
-				local text
-				if self.optionsValues[i].drawList then
-					text = tm.upperfirst(tostring(self:getGlobal(self.optionsValues[i].drawList[self.optionsValues[i].selected])))
-				else
-					text = tm.upperfirst(tostring(self:getGlobal(self.optionsValues[i].list[self.optionsValues[i].selected])))
-				end
-				local label = self.dress:Label(text,
-					cx * 2 - mh - sbw - sbmh - width, mv + (i - 1) * (wh + wp + lh), 
-					width, wh
-				)
-				
-				local buttonR = self.dress:Button(self.hudArrowRight, {id = i * 2 + 1},
-					cx * 2 - mh - sbw, mv + (i - 1) * (wh + wp + lh) + (wh - sbh) / 2, 
-					sbw, sbh
-				)
-				
-				if buttonL.hit then
-					self.optionsValues[i].selected = (self.optionsValues[i].selected - 2) % #self.optionsValues[i].list + 1
-					options[self.optionsCategory][name] = self.optionsValues[i].list[self.optionsValues[i].selected]
-				elseif buttonR.hit then
-					self.optionsValues[i].selected = self.optionsValues[i].selected % #self.optionsValues[i].list + 1
-					options[self.optionsCategory][name] = self.optionsValues[i].list[self.optionsValues[i].selected]
-				end
+			local buttonL = self.dress:Button(self.hudArrowLeft, {id = i * 2}, 
+				cx * 2 - mh - sbw * 2 - sbmh * 2 - width, mv + (i - 1) * (wh + wp + lh) + (wh - sbh) / 2, 
+				sbw, sbh
+			)
 			
-			elseif type == "Control" then
-				if not self.optionsValues[i] then
-					table.insert(self.optionsValues, {})
-				end
-				
-				self.dress:Label(tm.upper(options[self.optionsCategory][name]), 
-					{align = "right"}, 
-					mh, mv + (i - 1) * (wh + wp + lh), 
-					(cx - mh) * 2, wh
-				)
-			
+			local text
+			if self.optionsValues[i].drawList then
+				text = tm.upperfirst(tostring(self:getGlobal(self.optionsValues[i].drawList[self.optionsValues[i].selected])))
 			else
-				if not self.optionsValues[i] then
-					table.insert(self.optionsValues, {})
-				end
-				
-				self.dress:Label("WIP", 
-					{align = "right"}, 
-					mh, mv + (i - 1) * (wh + wp + lh), 
-					(cx - mh) * 2, wh
-				)
+				text = tm.upperfirst(tostring(self:getGlobal(self.optionsValues[i].list[self.optionsValues[i].selected])))
 			end
-				
-			if i ~= #opts then
-				self.dress:Label("",  
-					mh, mv + lmv + i * (wh + wp + lh) - lh * 3 / 2, 
-					(cx - mh) * 2, lh
-				)
+			local label = self.dress:Label(text,
+				cx * 2 - mh - sbw - sbmh - width, mv + (i - 1) * (wh + wp + lh), 
+				width, wh
+			)
+			
+			local buttonR = self.dress:Button(self.hudArrowRight, {id = i * 2 + 1},
+				cx * 2 - mh - sbw, mv + (i - 1) * (wh + wp + lh) + (wh - sbh) / 2, 
+				sbw, sbh
+			)
+			
+			if buttonL.hit then
+				self.optionsValues[i].selected = (self.optionsValues[i].selected - 2) % #self.optionsValues[i].list + 1
+				options[self.optionsCategory][name] = self.optionsValues[i].list[self.optionsValues[i].selected]
+			elseif buttonR.hit then
+				self.optionsValues[i].selected = self.optionsValues[i].selected % #self.optionsValues[i].list + 1
+				options[self.optionsCategory][name] = self.optionsValues[i].list[self.optionsValues[i].selected]
+			end
+		
+		elseif type == "Control" or type == "Label" then
+			if not self.optionsValues[i] then
+				table.insert(self.optionsValues, {})
 			end
 			
-			self.dress:Label(self:getGlobal(self.optionsCategory .. "_" .. name), 
-				{align = "left"}, 
+			self.dress:Label(tm.upper(options[self.optionsCategory][name]), 
+				{align = "right"}, 
+				mh, mv + (i - 1) * (wh + wp + lh), 
+				(cx - mh) * 2, wh
+			)
+		
+		else
+			if not self.optionsValues[i] then
+				table.insert(self.optionsValues, {})
+			end
+			
+			self.dress:Label("WIP", 
+				{align = "right"}, 
 				mh, mv + (i - 1) * (wh + wp + lh), 
 				(cx - mh) * 2, wh
 			)
 		end
+			
+		if i ~= #opts then
+			self.dress:Label("",  
+				mh, mv + lmv + i * (wh + wp + lh) - lh * 3 / 2, 
+				(cx - mh) * 2, lh
+			)
+		end
+		
+		self.dress:Label(self:getGlobal(self.optionsCategory .. "_" .. name), 
+			{align = "left"}, 
+			mh, mv + (i - 1) * (wh + wp + lh), 
+			(cx - mh) * 2, wh
+		)
 	end
 end
 
@@ -2457,7 +2466,13 @@ function GameManager:drawUi()
 	end
 
     local base
-    if self.startAlpha then
+	if self.identity == "level_completed" or self.identity == "confirm_menu" then
+        if not self.isDay then
+            base = theme.startColorNight
+        else
+            base = theme.startColorDay
+        end
+    elseif self.startAlpha then
         if self.isDay then
             base = theme.startColorNight
         else
@@ -3252,7 +3267,9 @@ function GameManager:loadLabels()
 	
 	for _, label in ipairs(self.labels) do
 		if label.gm == self then
-			love.graphics.setFont(self.params.fonts[label.font])
+			if label.font then
+				love.graphics.setFont(self.params.fonts[label.font])
+			end
 			self.dress:Label(unpack(label.params))
 		end
 	end
@@ -3475,25 +3492,62 @@ function GameManager:drawScore()
 end
 
 function GameManager:loadSkipLabel()
-    local text = tm.upper(string.format(tostring(self:getGlobal("skip")), options.controls.skip))
-    local font = self.params.fonts.pixel12
+	if self.identity ~= "level_completed" then
+		local text = tm.upper(string.format(tostring(self:getGlobal("skip")), options.controls.skip))
+		local font = self.params.fonts.pixel12
 
-    self.dress:Label(
-        text,
-        {
-            align = "center",
-            font = font,
-            color = {
-				normal = {
-					fg = {1, 1, 1, 0.25}
-				}
+		self.dress:Label(
+			text,
+			{
+				align = "center",
+				font = font,
+				color = {
+					normal = {
+						fg = {1, 1, 1, 0.25}
+					}
+				},
 			},
-        },
-        0,
-        0,
-        self.screenW,
-        96
-    )
+			0, 0, self.screenW, 96
+		)
+	end
+end
+
+function GameManager:loadStats()
+	if self.identity == "level_completed" then
+		local stats = scm:getStats()
+		if not stats or #stats == 0 then return end
+
+		local cx, cy = canvas:getWidth() / 2, canvas:getHeight() / 2
+		local mv, mh = 125, 300
+		local wh, wp = 60, 20
+		local lh = 4
+
+		local startY = mv
+
+		for i, st in ipairs(stats) do
+			local key = st[1]
+			local val = st[2] or 0
+			local y = startY + (i - 1) * (wh + wp + lh)
+
+			self.dress:Label(
+				self:getGlobal(key),
+				{ align = "left" },
+				mh,
+				y,
+				(cx - mh) * 2,
+				wh
+			)
+
+			self.dress:Label(
+				tostring(val),
+				{ align = "right" },
+				mh,
+				y,
+				(cx - mh) * 2,
+				wh
+			)
+		end
+	end
 end
 
 return GameManager
