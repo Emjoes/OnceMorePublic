@@ -90,9 +90,10 @@ end
 
 -- Finds path between enemy position and goal points
 function Enemy:computePathTo(goal)
-    local sx, sy = math.ceil(self.x / self.tileWidth), math.ceil(self.y / self.tileHeight)
-    local tx, ty = math.ceil(goal.x / self.tileWidth), math.ceil(goal.y / self.tileHeight)
-    return self:pathfind({ sy, sx }, { ty, tx })
+    local sr, sc = math.ceil(self.y / self.tileHeight), math.ceil(self.x / self.tileWidth)
+    local tr, tc = self:checkForObjects(math.ceil(goal.y / self.tileHeight), math.ceil(goal.x / self.tileWidth))
+	
+    return self:pathfind({ sr, sc }, { tr, tc })
 end
 
 -- Finds path between start and goal points
@@ -378,7 +379,7 @@ function Enemy:checkHearingPlayer(player)
 		local dx, dy = px - x, py - y
 		local dist = dx ^ 2 + dy ^ 2
 			
-		if dist <= self.hearPlayerRadius ^ 2 and (vx ~= 0 or vy ~= 0) and not self:hasObstacle(x, y, player.x, player.y) then
+		if dist <= self.hearPlayerRadius ^ 2 and (vx ~= 0 or vy ~= 0) and not self:hasObstacle(x, y, player.x, player.y, nil, true) then
 			return self:setTriggerToPlayer(player)
 		end
 	end
@@ -402,7 +403,7 @@ function Enemy:checkVisionPlayer(player)
 		local diffAngle = math.abs((angleTo - viewAngle + math.pi) % (2 * math.pi) - math.pi)
 
 		if diffAngle <= halfFov and dist <= self.visionRadius ^ 2 and not self:hasObstacle(x, y, px, py, true) then
-			self.canShootPlayer = dist <= self.shootRadius ^ 2 and self.weapon and not self.weapon:checkWall(self.collider.world, angleTo)
+			self.canShootPlayer = dist <= self.shootRadius ^ 2 and self.weapon and not self.weapon:checkWall(self.collider.world, angleTo + math.pi / 2)
 			self.seeSomething = true
 			return self:setTriggerToPlayer(player)
 		end
@@ -432,16 +433,15 @@ end
 
 -- Checks if path to position exists
 function Enemy:existsPath(position)
+	local map = self.gm.pathMap
+
 	local s = self:findNearestCell(math.ceil(self.y / self.tileHeight), math.ceil(self.x / self.tileWidth))
 	local t = self:findNearestCell(math.ceil(position.y / self.tileHeight), math.ceil(position.x / self.tileWidth))
 	
     local sr, sc = s[1], s[2]
-    local tr, tc = t[1], t[2]
+    local tr, tc = self:checkForObjects(t[1], t[2])
 	
-	if not self.gm.pathMap 
-			or not self.gm.pathMap[sr] or not self.gm.pathMap[sr][sc]
-			or not self.gm.pathMap[tr] or not self.gm.pathMap[tr][tc] then
-		
+	if not tr or not map or not map[sr] or not map[sr][sc] or not map[tr] or not map[tr][tc] then
 		return false
 	end
 	
@@ -1155,7 +1155,7 @@ function Enemy:killPlayer(camera)
 end
 
 -- Checks if there is an obstacle between two points
-function Enemy:hasObstacle(sx, sy, fx, fy, forSeeing)
+function Enemy:hasObstacle(sx, sy, fx, fy, forSeeing, withoutObjects)
 	if sx == fx and sy == fy then
 		return false
 	end
@@ -1172,6 +1172,11 @@ function Enemy:hasObstacle(sx, sy, fx, fy, forSeeing)
 		end
 		
 		if not forSeeing and class == "Glass" then
+			obstacle = true 
+			return 0
+		end
+		
+		if not forSeeing and not withoutObjects and class == "Object" then
 			obstacle = true 
 			return 0
 		end
@@ -1470,6 +1475,26 @@ function Enemy:getSpeed(speed)
 	end
 	
 	return s
+end
+
+function Enemy:checkForObjects(tr, tc)
+	local map = self.gm.pathMap
+
+	if not (map[tr][tc].up or map[tr][tc].down or map[tr][tc].left or map[tr][tc].right) then
+		if map[tr + 1] and map[tr + 1][tc] and map[tr + 1][tc].up then
+			return tr + 1, tc
+		elseif map[tr - 1] and map[tr - 1][tc] and map[tr - 1][tc].down then
+			return tr - 1, tc
+		elseif map[tr] and map[tr][tc + 1] and map[tr][tc + 1].left then
+			return tr, tc + 1
+		elseif map[tr] and map[tr][tc - 1] and map[tr][tc - 1].right then
+			return tr, tc - 1
+		else
+			return nil
+		end
+	end
+	
+	return tr, tc
 end
 
 return Enemy

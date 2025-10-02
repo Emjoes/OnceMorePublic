@@ -2466,11 +2466,17 @@ function GameManager:drawUi()
 	end
 
     local base
-	if self.identity == "level_completed" or self.identity == "confirm_menu" then
+	if self.identity == "level_completed" then
         if not self.isDay then
             base = theme.startColorNight
         else
             base = theme.startColorDay
+        end
+	elseif self.identity == "confirm_menu" then
+        if not self.isDay then
+            base = theme.startColorNightLight
+        else
+            base = theme.startColorDayLight
         end
     elseif self.startAlpha then
         if self.isDay then

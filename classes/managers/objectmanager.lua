@@ -74,10 +74,6 @@ function ObjectManager:blockCell(r, c)
     pm[r][c].down = false
     pm[r][c].left = false
     pm[r][c].right = false
-    if pm[r-1] and pm[r-1][c] then pm[r-1][c].down = false end
-    if pm[r+1] and pm[r+1][c] then pm[r+1][c].up = false end
-    if pm[r] and pm[r][c-1] then pm[r][c-1].right = false end
-    if pm[r] and pm[r][c+1] then pm[r][c+1].left = false end
 end
 
 function ObjectManager:unblockCell(r, c)
@@ -88,10 +84,6 @@ function ObjectManager:unblockCell(r, c)
     pm[r][c].down = true
     pm[r][c].left = true
     pm[r][c].right = true
-    if pm[r-1] and pm[r-1][c] then pm[r-1][c].down = true end
-    if pm[r+1] and pm[r+1][c] then pm[r+1][c].up = true end
-    if pm[r] and pm[r][c-1] then pm[r][c-1].right = true end
-    if pm[r] and pm[r][c+1] then pm[r][c+1].left = true end
 end
 
 local function resolveOffsetsToCells(baseRow, baseCol, offsets)
