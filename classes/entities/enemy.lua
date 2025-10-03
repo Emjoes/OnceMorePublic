@@ -4,6 +4,7 @@ local SimpleAnimation = require "classes.helpers.simpleanimation"
 local hf = require "classes.helpers.helpfunctions"
 
 local am = require "classes.managers.audiomanager"
+local bm = require "classes.managers.bulletmanager"
 local cm = require "classes.managers.corpsemanager"
 local scm = require "classes.managers.scoremanager"
 local wm = require "classes.managers.weaponmanager"
@@ -348,22 +349,37 @@ function Enemy:findNearestCell(row, col)
 end
 
 -- Checks enemy hearing of bullet and set trigger if found
+-- enemy:checkHearingBullet(player)
 function Enemy:checkHearingBullet(player)
-	if not self.triggerPos or self.triggerReachedTime ~= nil then
-		local x, y = self.collider:getPosition()
-		local collisions = self.collider.world:queryCircleArea(x, y, self.hearBulletRadius, { "Bullet_Player" })
+    if not self.triggerPos or self.triggerReachedTime ~= nil then
+        local ex, ey = self.collider:getPosition()
+        local r = self.hearBulletRadius
+        local r2 = r * r
 
-		for _, col in ipairs(collisions) do
-			local class = col.collision_class
-			local vx, vy = col:getLinearVelocity()
-			local tx, ty = col:getPosition()
+        for i = 1, #bm.bullets do
+            local entry = bm.bullets[i]
+            local col = entry.collider
 			
-			if col.weapon and not col.weapon.silent and not self:hasObstacle(x, y, tx, ty) then
-				return self:setTriggerToPlayer(player)
-			end
-		end
-	end
+            if col.collision_class ~= "Bullet_Player" then goto cont end
+            if col.weapon and col.weapon.silent then goto cont end
+
+            local bx, by = col:getPosition()
+            local vx, vy = col:getLinearVelocity()
+
+            local dx, dy = bx - ex, by - ey
+            local dist2 = dx * dx + dy * dy
+			
+            if dist2 > r2 then goto cont end
+
+            if not self:hasObstacle(ex, ey, bx, by) then
+                return self:setTriggerToPlayer(player)
+            end
+
+            ::cont::
+        end
+    end
 end
+
 
 -- Checks enemy hearing of player and set trigger if found
 function Enemy:checkHearingPlayer(player)
@@ -1477,6 +1493,7 @@ function Enemy:getSpeed(speed)
 	return s
 end
 
+-- Finds nearest cell if trigger is close to object
 function Enemy:checkForObjects(tr, tc)
 	local map = self.gm.pathMap
 	
