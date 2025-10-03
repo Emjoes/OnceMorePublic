@@ -1134,7 +1134,7 @@ end
 function Enemy:killPlayer(camera)
 	if not self.frozen then
 		if options.video.shake == 1 then
-			camera:shake(6, 0.25, options.video.fps)
+			camera:shake(6, 0.25, options.video.fps == 0 and 60 or options.video.fps)
 		end
 		
 		am:play("assets/sfx/sounds/weapons/unarmed.wav")
@@ -1479,7 +1479,11 @@ end
 
 function Enemy:checkForObjects(tr, tc)
 	local map = self.gm.pathMap
-
+	
+	if not map[tr] or not map[tr][tc] then
+		return tr, tc
+	end
+	
 	if not (map[tr][tc].up or map[tr][tc].down or map[tr][tc].left or map[tr][tc].right) then
 		if map[tr + 1] and map[tr + 1][tc] and map[tr + 1][tc].up then
 			return tr + 1, tc

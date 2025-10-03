@@ -15,7 +15,7 @@ local defaultSettings = {
     },
     video = {
         shake       = 1,         -- Enable or disable screen shake effect
-        fps         = 240,       -- Target frames per second
+        fps         = 0,         -- Target frames per second
 		showFps     = 0,         -- Shows FPS counter in corner
     },
     audio = {
@@ -58,6 +58,13 @@ local description = {
 			60,
 			144,
 			240,
+			0
+		}, drawList = {
+			30,
+			60,
+			144,
+			240,
+			"no",
 		} } },
         { "showFps", { type = "Select", list = { 
 			1,

@@ -22,7 +22,7 @@ function ui:script()
 	local buttons = {
 		{ "continue", function()
 			self:loadNextState()
-			self:setFadeOnLeave(true, 0.2, 1)
+			self:setFadeOnLeave(true, 0.2, 0.1)
 			self:setMusicContinue(false)
 			self:switchToNextState()
 		end },

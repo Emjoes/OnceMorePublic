@@ -288,9 +288,9 @@ function Weapon:shoot(camera, world, frendlyFire)
 
 	if options.video.shake == 1 and (self.owner.name == "Player" or self.name == "minigun") then
 		if self.isAutomatic or self.fireDelay < 0.5 then
-			camera:shake(3, 0.15, options.video.fps)
+			camera:shake(3, 0.15, options.video.fps == 0 and 60 or options.video.fps)
 		else
-			camera:shake(6, 0.25, options.video.fps)
+			camera:shake(6, 0.25, options.video.fps == 0 and 60 or options.video.fps)
 		end
 	end
 

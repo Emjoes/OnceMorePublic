@@ -184,6 +184,8 @@ function TileLayer:new(world, tileSheet, mapData, colClass, stairs)
 
 		for _, r in ipairs(rects) do
 			local collider = self.world:newRectangleCollider(r.x, r.y, r.w, r.h)
+			collider.width = r.w
+			collider.height = r.h
 			collider:setType("static")
 			collider:setFriction(0)
 			if colClass then collider:setCollisionClass(colClass) end

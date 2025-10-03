@@ -87,7 +87,7 @@ function level:script()
 		{"walk", 6, 6},
 		{"walk", 6, 3},
 		{"walk", 3, 3},
-	}):setFrozen(true):setHide(true))
+	}):setFrozen(true):setHide(true):setChecking(false))
 	
 	table.insert(self.addEnemies, self:createEnemy(1, -8.5, 10.5, {
 		{"walk", 6, 19},
@@ -95,14 +95,14 @@ function level:script()
 		{"walk", 3, 19},
 		{"walk", 3, 13},
 		{"walk", 6, 13},
-	}):setFrozen(true):setHide(true))
+	}):setFrozen(true):setHide(true):setChecking(false))
 	
 	table.insert(self.addEnemies, self:createEnemy(1, -7, 9.5, {
 		{"walk", 14, 6},
 		{"walk", 14, 3},
 		{"walk", 9, 3},
 		{"walk", 9, 6},
-	}):setFrozen(true):setHide(true))
+	}):setFrozen(true):setHide(true):setChecking(false))
 	
 	self:setExitArrow(-1, 9.5)
 	self:setExitCollider(-2.5, 7, 2, 1)
@@ -185,6 +185,12 @@ function level:update(dt)
 					self:setGlobalTimer(function(wait) self:loadScene1(wait) end)
 				end
 			end
+		end
+	end
+		
+	for _, enemy in ipairs(self.addEnemies) do
+		if enemy:isAlive() and not enemy.frozen and enemy.noChecking and self:toCoords(enemy.y) >= 0 then
+			enemy:setChecking(true)
 		end
 	end
 end

@@ -222,6 +222,10 @@ function GameManager:defaultUpdate(dt)
                 if self.params and self.params.world and self.params.world.update then
                     self.params.world:update(stepDt)
                 end
+				
+                if cm and cm.update then
+                    cm:update(stepDt * timeScale)
+                end
 
                 if wm and wm.update then
                     wm:update(stepDt * timeScale, self.params.world, self.params.camera)
@@ -3002,7 +3006,7 @@ end
 
 function GameManager:shakeCamera(shake, duration)
 	if options.video.shake == 1 then
-		self.params.camera:shake(shake or 6, duration or 0.25, options.video.fps)
+		self.params.camera:shake(shake or 6, duration or 0.25, options.video.fps == 0 and 60 or options.video.fps)
 	end
 end
 

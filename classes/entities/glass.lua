@@ -38,8 +38,12 @@ function Glass:new(world, ts, quadIntact, quadBroken, row, col, tileSize)
 	
 	if self.orientation == "vertical" then
 		self.collider = world:newRectangleCollider(self.x - self.tileSize / 8, self.y, self.width + self.tileSize / 4, self.height)
+		self.collider.width = self.width + self.tileSize / 4
+		self.collider.height = self.height
 	else
 		self.collider = world:newRectangleCollider(self.x, self.y - self.tileSize / 8, self.width, self.height + self.tileSize / 4)
+		self.collider.width = self.width
+		self.collider.height = self.height + self.tileSize / 4
 	end
     self.collider:setCollisionClass("Glass")
     self.collider:setType("static")

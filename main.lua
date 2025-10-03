@@ -116,7 +116,7 @@ function love.load()
 	world:addCollisionClass("Corpse", {
 		ignores = {
 			"Exit", "Bullet_Player", "Bullet_Enemy", "InvWall",
-			"Anchor", "Player", "Enemy", "Corpse"
+			"Anchor", "Player", "Enemy", "Corpse", "Door"
 		}
 	})
 
@@ -196,12 +196,14 @@ function love.load()
 		love.graphics.draw(canvas, offsetX, offsetY, 0, scale)
 		love.graphics.setBlendMode("alpha")
  
-	    local cur_time = love.timer.getTime()
-	    if next_time <= cur_time then
-		   next_time = cur_time
-		   return
-	    end
-	    love.timer.sleep(next_time - cur_time)
+		if options.video.fps ~= 0 then
+			local cur_time = love.timer.getTime()
+			if next_time <= cur_time then
+			   next_time = cur_time
+			   return
+			end
+			love.timer.sleep(next_time - cur_time)
+		end
     end
 	
 	local function toGameCoords(mx, my)
@@ -278,7 +280,9 @@ function love.load()
 end
 
 function love.update(dt)
-	next_time = next_time + 1 / options.video.fps
+	if options.video.fps ~= 0 then
+		next_time = next_time + 1 / options.video.fps
+	end
 
 	Timer.update(dt)
 	
