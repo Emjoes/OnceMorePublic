@@ -595,8 +595,8 @@ function TextManager.draw(font)
             local w = font:getWidth(line)
             local h = font:getHeight()
 
-            local screenX = (worldX - camX) * cam.scale + love.graphics.getWidth() / 2
-            local screenY = (y - camY) * cam.scale + love.graphics.getHeight() / 2
+            local screenX = (worldX - camX) * cam.scale + canvas:getWidth() / 2
+            local screenY = (y - camY) * cam.scale + canvas:getHeight() / 2
 
             hf.drawOutlineText(
                 line, screenX, screenY,

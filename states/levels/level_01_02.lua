@@ -159,7 +159,7 @@ function level:update(dt)
 		self.player:checkWeapon(dt, "level", self.params.world, self.params.camera)
 	end
 	
-	if self.player and self.player:isAlive() then
+	if self.player and self.player:isAlive() and self.addEnemies then
 		local addAlive = 0
 		for _, enemy in ipairs(self.addEnemies) do
 			if enemy:isAlive() and enemy.frozen == true then
@@ -187,10 +187,12 @@ function level:update(dt)
 			end
 		end
 	end
-		
-	for _, enemy in ipairs(self.addEnemies) do
-		if enemy:isAlive() and not enemy.frozen and enemy.noChecking and self:toCoords(enemy.y) >= 0 then
-			enemy:setChecking(true)
+	
+	if self.addEnemies then
+		for _, enemy in ipairs(self.addEnemies) do
+			if enemy:isAlive() and not enemy.frozen and enemy.noChecking and self:toCoords(enemy.y) >= 0 then
+				enemy:setChecking(true)
+			end
 		end
 	end
 end

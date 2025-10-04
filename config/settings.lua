@@ -1,6 +1,6 @@
 return {
 	NAME = "Once More",                       -- game name
-	VERSION = "0.0.3.12",                     -- game version
+	VERSION = "0.0.3.13",                     -- game version
 	
 	DEBUG = 0,                                -- 0 - standard game
 	                                          -- 1 - features for debug can be turned on
@@ -30,10 +30,10 @@ return {
 	SHOW_GRID = 0,                            -- 0 - standard game
 	                                          -- 1 - shows game grid
 	
+	ZOOM = 4,
+	
 	FILL_COLOR_DAY   = { 0.47, 0.18, 0.20 },
 	FILL_COLOR_NIGHT = { 0.20, 0.11, 0.30 },
-
-    ZOOM = 4,
 
     PLAYER_HITBOX_RADIUS = 5,
     PLAYER_WALK_SPEED = 120,

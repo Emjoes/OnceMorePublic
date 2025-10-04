@@ -325,11 +325,15 @@ function GameManager:defaultUpdate(dt)
 			end
         end
 
+		if self.params and self.params.camera and self.params.camera.update then
+			self.params.camera:update(stepDt)
+		end
+
         self._accumulator = self._accumulator - stepDt
         steps = steps + 1
     end
 	
-	if tm and tm.update then
+	if tm and tm.update and self.identity ~= "pause_menu" then
 		tm.update(realDT * timeScale)
 	end
 
@@ -358,10 +362,6 @@ function GameManager:defaultUpdate(dt)
     end
 
     self:updateSuicideScreen(realDT * timeScale)
-
-    if self.params and self.params.camera and self.params.camera.update then
-        self.params.camera:update(realDT)
-    end
 end
 
 function GameManager:defaultDraw()
@@ -2380,6 +2380,7 @@ function GameManager:loadTableOptions(opts)
 				table.insert(self.optionsValues, {
 					list = widget.list,
 					drawList = widget.drawList,
+					onChange = widget.onChange,
 					selected = default,
 				})
 			end
@@ -2415,12 +2416,22 @@ function GameManager:loadTableOptions(opts)
 				sbw, sbh
 			)
 			
+			local hit = false
 			if buttonL.hit then
 				self.optionsValues[i].selected = (self.optionsValues[i].selected - 2) % #self.optionsValues[i].list + 1
 				options[self.optionsCategory][name] = self.optionsValues[i].list[self.optionsValues[i].selected]
+				hit = true
 			elseif buttonR.hit then
 				self.optionsValues[i].selected = self.optionsValues[i].selected % #self.optionsValues[i].list + 1
 				options[self.optionsCategory][name] = self.optionsValues[i].list[self.optionsValues[i].selected]
+				hit = true
+			end
+			
+			if hit and self.optionsValues[i].onChange then
+				local opt = self.optionsValues[i].onChange(options[self.optionsCategory][name], hf)
+				if opt == "window" then
+					self.optionsValues[i + 1].selected = 1
+				end
 			end
 		
 		elseif type == "Control" or type == "Label" then
@@ -2438,12 +2449,6 @@ function GameManager:loadTableOptions(opts)
 			if not self.optionsValues[i] then
 				table.insert(self.optionsValues, {})
 			end
-			
-			self.dress:Label("WIP", 
-				{align = "right"}, 
-				mh, mv + (i - 1) * (wh + wp + lh), 
-				(cx - mh) * 2, wh
-			)
 		end
 			
 		if i ~= #opts then

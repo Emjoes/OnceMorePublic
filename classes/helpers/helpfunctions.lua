@@ -1,3 +1,5 @@
+local options = require "config.options"
+
 local HelpFunctions = {}
 
 HelpFunctions.outlineShader = love.graphics.newShader[[
@@ -46,6 +48,12 @@ HelpFunctions.desaturateShader = love.graphics.newShader[[
 
 HelpFunctions._outlineCache = HelpFunctions._outlineCache or setmetatable({}, { __mode = "k" })
 HelpFunctions._quadBoundsCache = HelpFunctions._quadBoundsCache or setmetatable({}, { __mode = "k" })
+
+function HelpFunctions.clearOutlineCache()
+    for k, v in pairs(HelpFunctions._outlineCache) do
+        HelpFunctions._outlineCache[k] = nil
+    end
+end
 
 function HelpFunctions.deepcopy(orig)
     if type(orig) ~= "table" then return orig end

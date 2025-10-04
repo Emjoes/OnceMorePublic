@@ -38,6 +38,9 @@
 		"yes":                 "Да",
 		"no":                  "Нет",
 		
+		"windowed":            "Оконный",
+		"desktop":             "Без рамки",
+		
 		"game":                "Игра",
 		"video":               "Графика",
 		"audio":               "Аудио",
@@ -53,6 +56,8 @@
 		"skip_first":          "После 1-го раза",
 		"skip_always":         "Пропуск всегда", 
 		
+		"video_window":        "Разрешение экрана",
+		"video_mode":          "Режим экрана",
 		"video_shake":         "Тряска камеры",
 		"video_fps":           "Ограничить FPS",
 		"video_showFps":       "Отображать FPS",
@@ -367,6 +372,9 @@
 		"yes":                 "Yes",
 		"no":                  "No",
 		
+		"windowed":            "Windowed",
+		"desktop":             "Borderless",
+		
 		"game":                "Game",
 		"video":               "Video",
 		"audio":               "Audio",
@@ -382,6 +390,8 @@
 		"skip_first":          "After 1st view",
 		"skip_always":         "Always skip", 
 		
+		"video_window":        "Display resolution",
+		"video_mode":          "Display mode",
 		"video_shake":         "Camera shake",
 		"video_fps":           "Limit framerate",
 		"video_showFps":       "Show framerate",

@@ -12,6 +12,7 @@ local hf = require "classes.helpers.helpfunctions"
 local sm = require "classes.managers.savemanager"
 local slm = require "classes.managers.sniperlinesmanager"
 
+local display = require "config.display"
 local settings = require "config.settings"
 local options = require "config.options"
 local theme = require "config.theme"
@@ -24,6 +25,18 @@ options.load()
 
 function love.load()
     next_time = love.timer.getTime()
+	
+	local w, h = tostring(options.video.window):match("^(%d+)%s*[xX]%s*(%d+)$")
+	if w and h then
+		w = tonumber(w)
+		h = tonumber(h)
+	end
+	
+	if options.video.mode == 1 then
+		display.applyMode("desktop", { width = w, height = h, resizable = false })
+	elseif options.video.mode == 0 then
+		display.applyMode("windowed", { width = w, height = h, resizable = true })
+	end
 	
 	if jit then
 		jit.on()

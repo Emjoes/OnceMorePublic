@@ -108,6 +108,9 @@ function Camera:attach(index)
         return
     end
 	
+	local canvasW, canvasH = canvas and canvas.getDimensions and canvas:getDimensions() or love.graphics.getWidth(), canvas and canvas.getDimensions and canvas:getDimensions() or love.graphics.getHeight()
+    local screenW, screenH = love.graphics.getWidth(), love.graphics.getHeight()
+	
     love.graphics.push()
     love.graphics.translate(self.w / 2, self.h / 2)
     love.graphics.scale(self.scale)

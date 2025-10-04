@@ -1,36 +1,37 @@
 local json = require "libraries.dkjson"
 
+local display = require "config.display"
+
 local options = {}
 
 local defaultSettings = {
     controls = {
-        up          = "w",       -- Move up
-        down        = "s",       -- Move down
-        left        = "a",       -- Move left
-        right       = "d",       -- Move right
-        restart     = "r",       -- Restart level
-		aim         = "lshift",  -- Weapon aim
-		perk        = "space",   -- Use perk
-        skip        = "tab",     -- Skip scene
+        up          = "w",           -- Move up
+        down        = "s",           -- Move down
+        left        = "a",           -- Move left
+        right       = "d",           -- Move right
+        restart     = "r",           -- Restart level
+		aim         = "lshift",      -- Weapon aim
+		perk        = "space",       -- Use perk
+        skip        = "tab",         -- Skip scene
     },
     video = {
-        shake       = 1,         -- Enable or disable screen shake effect
-        fps         = 0,         -- Target frames per second
-		showFps     = 0,         -- Shows FPS counter in corner
+		window      = "1920 x 1080", -- Window size
+		mode        = 1,             -- Window mode
+        shake       = 1,             -- Enable or disable screen shake effect
+        fps         = 0,             -- Target frames per second
+		showFps     = 0,             -- Shows FPS counter in corner
     },
     audio = {
-        master      = 0.5,       -- Master volume (0.0 - 1.0)
-        music       = 0.5,       -- Music volume (0.0 - 1.0)
-        sound       = 0.5,       -- Sound effects volume (0.0 - 1.0)
+        master      = 0.5,           -- Master volume (0.0 - 1.0)
+        music       = 0.5,           -- Music volume (0.0 - 1.0)
+        sound       = 0.5,           -- Sound effects volume (0.0 - 1.0)
     },
     game = {
-		language    = "english", -- Translate language
-        skipSeen    = 1,         -- Cutscene in levels skip mode: 
-                                 -- 0 = never skip scenes
-                                 -- 1 = skip scenes after first view
-                                 -- 2 = always skip scenes
-		aimOnSwitch = 0,         -- Aim on switching stages if has weapon
-		aimOnPick   = 0,         -- Aim on picking weapon
+		language    = "english",     -- Translate language
+        skipSeen    = 1,             -- Cutscene in levels skip mode
+		aimOnSwitch = 0,             -- Aim on switching stages if has weapon
+		aimOnPick   = 0,             -- Aim on picking weapon
     }
 }
 
@@ -46,6 +47,48 @@ local description = {
         { "skip", { type = "Control" } },
     },
     video = {
+        { "window", { type = "Select", list = {
+			"1280 x 720",
+			"1366 x 768",
+			"1600 x 900",
+			"1920 x 1080",
+			"2560 x 1440",
+		},
+		onChange = function(option, hf)
+			local w, h = tostring(option):match("^(%d+)%s*[xX]%s*(%d+)$")
+			if w and h then
+				w = tonumber(w)
+				h = tonumber(h)
+				options.video.mode = 0
+				display.applyMode("windowed", { width = w, height = h, resizable = true })
+				hf.clearOutlineCache()
+			end
+			
+			return "window"
+		end } },
+        { "mode", { type = "Select", list = { 
+			0,
+			1,
+		}, drawList = {
+			"windowed",
+			"desktop",
+		}, onChange = function(option, hf)
+			local w, h = tostring(options.video.window):match("^(%d+)%s*[xX]%s*(%d+)$")
+			if w and h then
+				w = tonumber(w)
+				h = tonumber(h)
+			end
+		
+			if option == 0 then
+				display.applyMode("windowed", { width = w, height = h, resizable = true })
+			elseif option == 1 then
+				display.applyMode("desktop", { width = w, height = h, resizable = false })
+			end
+			
+			hf.clearOutlineCache()
+			
+			return "mode"
+		end	} },
         { "shake", { type = "Select", list = { 
 			1,
 			0,
