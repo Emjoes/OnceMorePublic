@@ -1,3 +1,4 @@
 assets/gfx/aseprite/*
 *.bat
+*.lnk
 logs/*

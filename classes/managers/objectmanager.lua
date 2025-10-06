@@ -1,3 +1,5 @@
+local settings = require "config.settings"
+
 local ObjectManager = {}
 ObjectManager.__index = ObjectManager
 
@@ -116,7 +118,7 @@ function ObjectManager:createObjectFromPreset(name, row, col, rotation, opts)
     local tileSize = opts.tileSize or preset.tileSize or 16
 
     local createdColls = {}
-    if preset.colliders then
+    if self:withObjects(name) and preset.colliders then
         for _, c in ipairs(preset.colliders) do
             if c.type == "rect" then
                 local realR = row + (c.y or 0) - (c.h / 2)
@@ -165,7 +167,7 @@ function ObjectManager:createObjectFromPreset(name, row, col, rotation, opts)
 	obj.layer = preset.layer
 
     obj._blockedCells = {}
-    if self.pathMap and #cellsToBlock > 0 then
+    if self:withObjects(name) and self.pathMap and #cellsToBlock > 0 then
         for _, rc in ipairs(cellsToBlock) do
             local rr, cc = rc[1], rc[2]
             self:blockCell(rr, cc)
@@ -174,6 +176,7 @@ function ObjectManager:createObjectFromPreset(name, row, col, rotation, opts)
     end
 
     table.insert(self.objects, obj)
+	
     return obj
 end
 
@@ -251,11 +254,11 @@ function ObjectManager:destroy()
 end
 
 function ObjectManager:draw(layer)
-    for _, o in ipairs(self.objects) do
-		if o.layer == layer then
+	for _, o in ipairs(self.objects) do
+		if self:withObjects(o.name) and o.layer == layer then
 			o:draw()
 		end
-    end
+	end
 end
 
 function ObjectManager:createRectCollider(realRow, realCol, w, h, tag, tileSize)
@@ -278,6 +281,14 @@ function ObjectManager:createCircleCollider(realRow, realCol, r, tag, tileSize)
     col:setType("static")
     col:setCollisionClass(tag)
     return col
+end
+
+function ObjectManager:withObjects(name)
+	if name == "buttonPanel" then
+		return true
+	end
+
+	return settings.WITHOUT_OBJECTS == 0
 end
 
 return ObjectManager

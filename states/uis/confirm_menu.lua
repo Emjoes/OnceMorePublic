@@ -35,9 +35,9 @@ function ui:script()
     local noX  = cx + (btnPadding/2)
     local btnY = boxY + boxH - 95
 	
-	self:createButton({ self:getGlobal("yes"), yesX, btnY, btnW, btnH }, self.params.confirmYesFunc)
+	self:createButton({ self:getGlobal("confirm_yes"), yesX, btnY, btnW, btnH }, self.params.confirmYesFunc)
 	
-	self:createButton({ self:getGlobal("no"), noX, btnY, btnW, btnH }, self.params.confirmNoFunc, nil, nil, true)
+	self:createButton({ self:getGlobal("confirm_no"), noX, btnY, btnW, btnH }, self.params.confirmNoFunc, nil, nil, true)
 	
 	self:addBox(cx - boxW / 2, cy - boxH / 2, boxW, boxH)
 end

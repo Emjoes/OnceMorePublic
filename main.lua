@@ -49,7 +49,7 @@ function love.load()
 	
 	if settings.DEBUG == 0 then
 		settings.GOD_MODE = 0
-		settings.START_STATE = "main_menu"
+		settings.START_STATE = "logo"
 		settings.MOVE_CAMERA = 0
 		settings.SHOW_HITBOX = 0
 		settings.SHOW_AREAS = 0
@@ -59,6 +59,8 @@ function love.load()
 	end
 
 	gamestates = {
+		logo = require "states.uis.logo",
+	
 		console = require "states.uis.console",
 		
 		main_menu = require "states.uis.main_menu",

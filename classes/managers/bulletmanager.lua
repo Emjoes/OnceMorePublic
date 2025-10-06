@@ -29,135 +29,132 @@ function BulletManager:update(camera, dt)
     for i = #bullets, 1, -1 do
         local entry = bullets[i]
         local collider = entry.collider
+		
+		local cx, cy = collider:getPosition()
+		local vx, vy = collider:getLinearVelocity()
+		local speedSq = vx * vx + vy * vy
+		local px, py = entry.prevX or cx, entry.prevY or cy
 
-        if not collider or isDestroyedSafe(collider) then
-            hf.removeByIndex(bullets, i)
-        else
-            local cx, cy = collider:getPosition()
-            local vx, vy = collider:getLinearVelocity()
-            local speedSq = vx * vx + vy * vy
-            local px, py = entry.prevX or cx, entry.prevY or cy
+		local dx = cx - px
+		local dy = cy - py
+		local moved2 = dx * dx + dy * dy
 
-            local dx = cx - px
-            local dy = cy - py
-            local moved2 = dx * dx + dy * dy
+		local shouldDestroy = false
 
-            local shouldDestroy = false
+		local dcx = cx - camX
+		local dcy = cy - camY
+		if dcx * dcx + dcy * dcy > maxDistSqCull then
+			shouldDestroy = true
+		end
 
-            local dcx = cx - camX
-            local dcy = cy - camY
-            if dcx * dcx + dcy * dcy > maxDistSqCull then
-                shouldDestroy = true
-            end
+		if moved2 > 0 and not shouldDestroy then
+			local mvLen = math.sqrt(moved2)
+			local dirX, dirY
+			if mvLen > 1e-4 then
+				dirX = dx / mvLen
+				dirY = dy / mvLen
+			else
+				local ssp = speedSq > 0 and math.sqrt(speedSq) or 0
+				if ssp > 1e-4 then
+					dirX = vx / ssp
+					dirY = vy / ssp
+				else
+					dirX, dirY = 0, 0
+				end
+			end
 
-            if moved2 > 0 and not shouldDestroy then
-                local mvLen = math.sqrt(moved2)
-                local dirX, dirY
-                if mvLen > 1e-4 then
-                    dirX = dx / mvLen
-                    dirY = dy / mvLen
-                else
-                    local ssp = speedSq > 0 and math.sqrt(speedSq) or 0
-                    if ssp > 1e-4 then
-                        dirX = vx / ssp
-                        dirY = vy / ssp
-                    else
-                        dirX, dirY = 0, 0
-                    end
-                end
+			local ox, oy = px, py
+			local tx, ty = cx, cy
 
-                local ox, oy = px, py
-                local tx, ty = cx, cy
+			local world = collider.world
+			local bestFraction = 1.1
+			local bestOther = nil
+			local bestCls = nil
+			local bestX, bestY
 
-                local world = collider.world
-                local bestFraction = 1
-                local bestOther = nil
-                local bestCls = nil
-                local bestX, bestY
+			if world and type(world[worldFuncName]) == "function" then
+				world:rayCast(ox, oy, tx, ty, function(fixture, x, y, xn, yn, fraction)
+					local other = fixture:getUserData()
+					if not other or other == collider or (other.isDestroyed and other:isDestroyed()) then
+						return -1
+					end
 
-                if world and type(world[worldFuncName]) == "function" then
-                    world:rayCast(ox, oy, tx, ty, function(fixture, x, y, xn, yn, fraction)
-                        local other = fixture:getUserData()
-                        if not other or other == collider or (other.isDestroyed and other:isDestroyed()) then
-                            return -1
-                        end
+					local cls = other.collision_class
+					local relevant = false
+					if cls == "EnemyShoulder" and (collider.collision_class == "Bullet_Player" or collider.collision_class == "Bullet") then relevant = true end
+					if cls == "Player" and (collider.collision_class == "Bullet_Enemy" or collider.collision_class == "Bullet") then relevant = true end
+					if cls == "Glass" or cls == "Door" or cls == "Wall" then relevant = true end
 
-                        local cls = other.collision_class
-                        local relevant = false
-                        if cls == "EnemyShoulder" and (collider.collision_class == "Bullet_Player" or collider.collision_class == "Bullet") then relevant = true end
-                        if cls == "Player" and (collider.collision_class == "Bullet_Enemy" or collider.collision_class == "Bullet") then relevant = true end
-                        if cls == "Glass" or cls == "Door" or cls == "Wall" then relevant = true end
+					if not relevant then
+						return 1
+					end
 
-                        if not relevant then
-                            return 1
-                        end
+					if fraction < bestFraction then
+						bestFraction = fraction
+						bestOther = other
+						bestCls = cls
+						bestX, bestY = x, y
+						return fraction
+					end
 
-                        if fraction < bestFraction then
-                            bestFraction = fraction
-                            bestOther = other
-                            bestCls = cls
-                            bestX, bestY = x, y
-                        end
+					return 1
+				end)
+			end
+			
+			if bestOther then
+				local cls = bestCls
+				local other = bestOther
 
-                        return 1
-                    end)
-                end
+				if cls == "EnemyShoulder" then
+					if other.owner and not other.owner.frozen then
+						if collider.collision_class == "Bullet_Player" then
+							scm:add("kill", other.owner)
+						end
+						other.owner:kill(math.atan2(vy, vx))
+					end
+					shouldDestroy = true
 
-                if bestOther then
-                    local cls = bestCls
-                    local other = bestOther
+				elseif cls == "Player" then
+					if (settings.GOD_MODE == 0 or settings.GOD_MODE == 2) then
+						if other.owner and not other.owner.isDashing then
+							other.owner:kill(math.atan2(vy, vx))
+							shouldDestroy = true
+						end
+					else
+						shouldDestroy = true
+					end
 
-                    if cls == "EnemyShoulder" then
-                        if other.owner and not other.owner.frozen then
-							if collider.collision_class == "Bullet_Player" then
-								scm:add("kill", other.owner)
-							end
-                            other.owner:kill(math.atan2(vy, vx))
-                        end
-                        shouldDestroy = true
+				elseif cls == "Glass" and other.owner and not other.owner.broken then
+					other.owner:broke()
+				elseif cls == "Door" then
+					if other.body then
+						local impulse = settings.BULLET_IMPULSE
+						local ndx, ndy = 0, 0
+						local speed = math.sqrt(speedSq)
+						if speed > 1e-4 then
+							ndx, ndy = vx / speed, vy / speed
+						else
+							ndx = dx ~= 0 and dx / mvLen or 0
+							ndy = dy ~= 0 and dy / mvLen or 0
+						end
+						other.body:applyLinearImpulse(ndx * impulse, ndx * 0)
+						other.body:applyLinearImpulse(ndx * impulse, ndy * impulse)
+					end
+					shouldDestroy = true
 
-                    elseif cls == "Player" then
-                        if (settings.GOD_MODE == 0 or settings.GOD_MODE == 2) then
-                            if other.owner and not other.owner.isDashing then
-                                other.owner:kill(math.atan2(vy, vx))
-                                shouldDestroy = true
-                            end
-                        else
-                            shouldDestroy = true
-                        end
+				elseif cls == "Wall" then
+					shouldDestroy = true
+				end
+			end
+		end
 
-                    elseif cls == "Glass" and other.owner and not other.owner.broken then
-                        other.owner:broke()
-                    elseif cls == "Door" then
-                        if other.body then
-                            local impulse = settings.BULLET_IMPULSE
-                            local ndx, ndy = 0, 0
-                            local speed = math.sqrt(speedSq)
-                            if speed > 1e-4 then
-                                ndx, ndy = vx / speed, vy / speed
-                            else
-                                ndx = dx ~= 0 and dx / mvLen or 0
-                                ndy = dy ~= 0 and dy / mvLen or 0
-                            end
-                            other.body:applyLinearImpulse(ndx * impulse, ndx * 0)
-                            other.body:applyLinearImpulse(ndx * impulse, ndy * impulse)
-                        end
-                        shouldDestroy = true
-
-                    elseif cls == "Wall" then
-                        shouldDestroy = true
-                    end
-                end
-            end
-
-            if shouldDestroy then
-                collider:destroy()
-                hf.removeByIndex(bullets, i)
-            else
-                entry.prevX = cx
-                entry.prevY = cy
-            end
-        end
+		if shouldDestroy then
+			collider:destroy()
+			hf.removeByIndex(bullets, i)
+		else
+			entry.prevX = cx
+			entry.prevY = cy
+		end
     end
 end
 
@@ -211,7 +208,6 @@ function BulletManager:shoot(world, fromX, fromY, angle, owner, weapon, shootAng
         collider:setAngle(bulletAngle)
 
         collider.weapon = weapon
-
         table.insert(self.bullets, { collider = collider, prevX = owner.x, prevY = owner.y, w = bw, h = bh })
     end
 
