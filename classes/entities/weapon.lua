@@ -457,7 +457,7 @@ function Weapon:drawDropped(camera, camX, camY, screenW, screenH, zoom, buffer)
 			self.dropX, self.dropY, 
 			{
 				name = self.name,
-				width = self.fixedStrokeWidth or 2,
+				width = self.fixedStrokeWidth or self.ammo ~= 0 and 2 or 0,
 				color = { self.wm.dropColor[1], self.wm.dropColor[2], self.wm.dropColor[3], self.fixedAlpha or 1 },
 				rotation = self.fixedRotation and math.rad(self.fixedRotation) or self.isThrown and math.rad(self.throwAng) or math.rad(rotation),
 				sx = scale,

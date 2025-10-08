@@ -1,11 +1,11 @@
 return {
 	NAME = "Once More",                       -- game name
-	VERSION = "0.0.4.0",                      -- game version
+	VERSION = "0.0.4.1",                      -- game version
 	
 	DEBUG = 0,                                -- 0 - standard game
 	                                          -- 1 - features for debug can be turned on
 	
-	START_STATE = "main_menu",                -- state on game start
+	START_STATE = "main_menu",              -- state on game start
 	
 	GOD_MODE = 1,                             -- 0 - standard game
 	                                          -- 1 - player can't be killed
@@ -70,9 +70,10 @@ return {
 	BULLET_SIZE = {1.5, 7.5},
 	BULLET_IMPULSE = 50,
 
-    WEAPON_ICON_PADDING = { 42, 32 },
+    WEAPON_ICON_PADDING = { 8, 8 },
 	WEAPON_THROW_SPEED = 250,
 	WEAPON_DRAW_SCALE = 3,
+	WEAPON_HUD_SCALE = 1,
 
     SCENE_LINES_HEIGHT = 96,
     SCENE_LINES_DURATION = 1,

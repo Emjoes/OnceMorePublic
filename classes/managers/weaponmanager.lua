@@ -4,6 +4,7 @@ local TileSheet = require "classes.helpers.tilesheet"
 
 local WeaponManager = {
     weaponSheet = TileSheet:new("assets/gfx/imgs/hud/weapon_icons.png", 64, 64),
+    weaponAmmoSheet = TileSheet:new("assets/gfx/imgs/hud/weapon_ammo.png", 64, 64),
 
     weaponPresets = {
         pistol = { 0.4, false, 8 },
@@ -76,8 +77,25 @@ local WeaponManager = {
 		minigun = { 1, 2 },
 	},
 	
+	weaponOneHand = {
+		pistol = true,
+		rifle = false,
+		knife = true,
+		shotgun = false,
+		pistol_silent = true,
+		pistol_alex = true,
+		rifle_sniper = false,
+		minigun = false,
+	},
+	
+	weaponAmmo = {
+		pistol = {1, 1},
+		rifle = {1, 2},
+		shotgun = { 1, 3 },
+	},
+	
 	droppedWeapons = {},
-	dropColor = { 0.8, 0.4, 0 },
+	dropColor = pl:getColor(5, 5),
 	dropRadius = 4,
 }
 WeaponManager.__index = WeaponManager

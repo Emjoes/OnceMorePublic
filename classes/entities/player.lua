@@ -173,7 +173,7 @@ function Player:drawTrails(camera)
 		end
 	end
 	
-	love.graphics.setColor(1, 1, 1, 1)
+	love.graphics.setColor(1, 1, 1)
 	
 	camera:detach()
 end
@@ -205,9 +205,10 @@ function Player:drawSniperLine(camera)
 		camera:attach()
 		
 		love.graphics.setLineWidth(1)
-		love.graphics.setColor(1, 1, 0, 0.6)
+		
+		pl:setColor(4, 5)
 		love.graphics.line(self.weapon.startX, self.weapon.startY, self.weapon.hitX, self.weapon.hitY)
-		love.graphics.setColor(1, 1, 1, 1)
+		love.graphics.setColor(1, 1, 1)
 		
 		camera:detach()
 	end
@@ -300,108 +301,6 @@ function Player:shoot(camera, world)
 	if self.weapon then
 		self.weapon:shoot(camera, world)
 	end
-end
-
-function Player:drawHud(gm)
-	if self:isAlive() then
-		if self.weapon then
-			local row = (wm.weaponIcons[self.weapon.name] or wm.weaponIcons.pistol)[1]
-			local col = (wm.weaponIcons[self.weapon.name] or wm.weaponIcons.pistol)[2]
-			
-			if wm.weaponSheet.tiles[row] == nil or wm.weaponSheet.tiles[row][col] == nil then
-				row = 1
-				col = 1
-			end
-
-			local screenW, screenH = canvas:getDimensions()
-
-			local text = string.format("%d/%d", self.weapon.ammo, self.weapon.maxAmmo)
-			local font = love.graphics.getFont()
-			local textW = font:getWidth(text)
-			local textH = font:getHeight()
-			
-			local bounds = hf.getQuadBounds(wm.weaponSheet.imageData, wm.weaponSheet.tiles[row][col])
-			local qx, qy, qw, qh = wm.weaponSheet.tiles[row][col]:getViewport()
-			
-			local scale = settings.WEAPON_DRAW_SCALE
-			
-			love.graphics.draw(
-				wm.weaponSheet.image, 
-				wm.weaponSheet.tiles[row][col], 
-				settings.WEAPON_ICON_PADDING[1] - bounds.x * scale + qw / 2 * scale,
-				screenH - settings.WEAPON_ICON_PADDING[2] * 2 - textH - (qh + bounds.height) * scale / 2 + qh / 2 * scale,
-				math.rad((wm.weaponIcons[self.weapon.name] or wm.weaponIcons.pistol)[3] or 0),
-				scale, scale,
-				qw / 2, qh / 2
-			)
-			
-			if self.weapon.maxAmmo ~= -1 then
-				hf.drawOutlineText(
-					text,
-					settings.WEAPON_ICON_PADDING[1], 
-					screenH - settings.WEAPON_ICON_PADDING[2] - textH,
-					3
-				)
-			end
-		end
-		
-		if gm.selectedStartPerk then
-			local perkName = settings.LEVEL_PERKS[gm.selectedStartPerk][1]
-			local row = pm.perkIcons[perkName][1]
-			local col = pm.perkIcons[perkName][2]
-			
-			if pm.perkSheet.tiles[row] == nil or pm.perkSheet.tiles[row][col] == nil then
-				row = 1
-				col = 1
-			end
-			
-			local bounds = hf.getQuadBounds(pm.perkSheet.imageData, pm.perkSheet.tiles[row][col])
-			local qx, qy, qw, qh = wm.weaponSheet.tiles[row][col]:getViewport()
-			
-			local scale = settings.WEAPON_DRAW_SCALE
-			
-			if not gm:isActivePerk() then
-				love.graphics.setColor(1, 1, 1, 0.3)
-			end
-			
-			love.graphics.draw(
-				pm.perkSheet.image, 
-				pm.perkSheet.tiles[row][col], 
-				settings.WEAPON_ICON_PADDING[1] - bounds.x * scale + qw / 2 * scale,
-				settings.WEAPON_ICON_PADDING[2] - bounds.y * scale + qh / 2 * scale,
-				0,
-				scale, scale,
-				qw / 2, qh / 2
-			)
-			
-			if not gm:isActivePerk() then
-				love.graphics.setColor(1, 1, 1, 1)
-			end
-		end
-		
-		gm:drawScore()
-	end
-end
-
-function Player:drawCornerText(text, fonts)
-	local prevFont = love.graphics.getFont()
-	love.graphics.setFont(fonts.pixel32)
-	
-	local font = love.graphics.getFont()
-	local textW = font:getWidth(text)
-	local textH = font:getHeight()
-
-	local screenW, screenH = canvas:getDimensions()
-	local padding = 16
-
-	hf.drawOutlineText(
-		text,
-		screenW - textW - settings.WEAPON_ICON_PADDING[1],
-		screenH - textH - settings.WEAPON_ICON_PADDING[2],
-		3
-	)
-	
-	love.graphics.setFont(prevFont)
 end
 
 function Player:mousepressed(x, y, button, gm)

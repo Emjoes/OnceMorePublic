@@ -319,7 +319,7 @@ function console:draw()
 
     love.graphics.setColor(1, 1, 1, 0.6)
     love.graphics.print("set / get / list / debug / help", x + PADDING, y + wh - 6 - 14)
-    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.setColor(1, 1, 1)
 	
 	love.graphics.setFont(prevFont)
 end

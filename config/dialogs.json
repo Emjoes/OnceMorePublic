@@ -32,6 +32,7 @@
 		"new_game_confirm":    "Вы точно хотите\nначать новую игру?",
 		"restart_confirm":     "Вы точно хотите начать\nвесь уровень заново?",
 		"main_menu_confirm":   "Вы точно хотите выйти\nв главное меню?",
+		"restore_confirm":     "Вы точно хотите вернуть\nнастройки по умолчанию?",
 		
 		"paused":              "Пауза",
 		
@@ -47,6 +48,7 @@
 		"video":               "Графика",
 		"audio":               "Аудио",
 		"controls":            "Управление",
+		"restore":             "По умолчанию",
 		"back":                "Назад",
 		
 		"game_language":       "Язык",
@@ -88,12 +90,12 @@
         "restart":             "Нажмите %s для перезапуска",
         "skip":                "Нажмите %s для пропуска",
 		
-		"hint_move":           "<up>, <left>, <down>, <right> - двигаться",
-		"hint_pick":           "<b2> - взять",
-		"hint_throw":          "<b1> - кинуть",
-		"hint_shoot":          "<b1> - стрелять",
-		"hint_aim":            "<aim> - прицелиться",
-		"hint_perk":           "<perk> - использовать навык",
+		"hint_move":           "Нажмите <up><left><down><right>, чтобы двигаться",
+		"hint_pick":           "Нажмите <b2>, чтобы взять оружие",
+		"hint_throw":          "Нажмите <b1>, чтобы кинуть нож",
+		"hint_shoot":          "Нажмите <b1>, чтобы стрелять",
+		"hint_aim":            "Нажмите <aim>, чтобы прицелиться",
+		"hint_perk":           "Нажмите <perk>, чтобы использовать навык",
 		
 		"stat_kill":           "Убийства",
 		"stat_multikill":      "Серии",
@@ -109,9 +111,7 @@
 		"synopsis_level_01":   "Я стояла на кухне, как вдруг дверь распахнулась, и вбежал мужчина.
 								Прежде чем я успеваю понять, что происходит, он стреляет.
 								Но в следующий момент я снова здесь — будто ничего не случилось.
-								Те же стены, тот же запах кофе, тот же свет на полу.
-								Рука тянется к пистолету, сердце колотится как бешеное,
-								и одна мысль не даёт покоя — как такое возможно?",
+								Как это возможно? Рука тянется к ножу, сердце колотится.",
 		"synopsis_level_02":   "В кармане у одного из бандитов я нашла визитку — строительная компания
 								с громким названием «Mile & Stone». На обороте — адрес, написанный от руки.
 								Я отправилась туда, и не зря — среди пустырей на окраине города
@@ -366,6 +366,7 @@
 		"new_game_confirm":    "Are you sure you want\nto start a new game?",
 		"restart_confirm":     "Are you sure you want\nto restart the level?",
 		"main_menu_confirm":   "Are you sure you want\nto quit to main menu?",
+		"restore_confirm":     "Are you sure you want\nto restore defaults?",
 		
 		"paused":              "Pause",
 		
@@ -381,6 +382,7 @@
 		"video":               "Video",
 		"audio":               "Audio",
 		"controls":            "Controls",
+		"restore":             "Defaults",
 		"back":                "Back", 
 		
 		"game_language":       "Language",
@@ -588,6 +590,49 @@
 	  { "text": "I don’t know how you’re so well-informed, but...", "char": "mike" },
 	  { "text": "<derrick>47, Blackwater Avenue, Old Harbor</derrick>.\nHuge mansion, you can’t miss it.", "char": "mike" },
 	  { "text": "But don’t expect a warm welcome. Especially\nafter what you’ve pulled here.", "char": "mike" }
+	],
+	"scene_02_01_01": [
+	  { "text": "Hi, Steve!", "char": "alex" }
+	],
+	"scene_02_01_02": [
+	  { "text": "Alex! Wait, hold on!", "char": "steve" }
+	],
+	"scene_02_01_03": [
+	  { "text": "If you haven't noticed — there's a sign on the door: Closed.", "char": "steve" },
+	  { "text": "I noticed. I just didn't think much of it.", "char": "alex" },
+	  { "text": "Alex, listen — now's really not a good time...\nMaybe come back another day...", "char": "steve" },
+	  { "text": "Seriously?! I bought an annual pass from you\njust so I could come and look at you?", "char": "alex" }
+	],
+	"scene_02_01_04": [
+	  { "text": "So you let some people in, but not me...", "char": "alex" },
+	  { "text": "Alex...", "char": "steve" },
+	  { "text": "Don't make me angry!", "char": "alex" }
+	],
+	"scene_02_01_05": [
+	  { "text": "That's it, I'm out of ammo.", "char": "mike" },
+	  { "text": "Not bad. But keep your hand a little higher.", "char": "victor" }
+	],
+	"scene_02_01_06": [
+	  { "text": "I thought I asked not to be disturbed...", "char": "victor" },
+	  { "text": "Who are you?", "char": "victor" },
+	  { "text": "I'm the one who paid for this place at this time.", "char": "alex" },
+	  { "text": "Well... then... we won't object to your company.\nMy name is Victor, and this is Mike.", "char": "victor" },
+	  { "text": "Alex... Suit yourself...", "char": "alex" }
+	],
+	"scene_02_01_07": [
+	  { "text": "We were all wondering who that nice little pistol belonged to.", "char": "victor" },
+	  { "text": "...", "char": "alex" },
+	  { "text": "Hey! Show some respect when someone's talking to you!", "char": "mike" }
+	],
+	"scene_02_01_08": [
+	  { "text": "That's crazy!", "char": "mike" },
+	  { "text": "Are your pants even clean?", "char": "victor" }
+	],
+	"scene_02_01_09": [
+	  { "text": "And we're just going to leave it like that?", "char": "mike" },
+	  { "text": "To be honest — I wasn't in the mood today\nto kill innocent people for fun. Idiot!", "char": "victor" },
+	  { "text": "Sorry, boss...", "char": "mike" },
+	  { "text": "Yes, the lady has a difficult personality... but she shoots flawlessly.", "char": "victor" }
 	],
     "level_03_04_01": [
       { "text": "No, please!!! Don't shoot!!!", "char": "bandit" },

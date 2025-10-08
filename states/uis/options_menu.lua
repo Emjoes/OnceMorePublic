@@ -4,6 +4,7 @@ local GameManager = require "classes.managers.gamemanager"
 local sm = require "classes.managers.savemanager"
 
 local settings = require "config.settings"
+local options = require "config.options"
 
 local ui = GameManager:new("ui")
 
@@ -12,10 +13,14 @@ function ui:load()
 end
 
 function ui:script()
-	if self.prevIdentity == "pause_menu" then
+	if self.prevIdentity == "pause_menu" or self.prevIdentity == "main_menu" then
+		self.fromIdentity = self.prevIdentity
+	end
+
+	if self.fromIdentity == "pause_menu" then
 		self:setFillColor({0, 0, 0, 0})
 		self:fadeCamera({0, 0, 0, 0.9}, 0)
-	elseif self.prevIdentity == "main_menu" then
+	elseif self.fromIdentity == "main_menu" then
 		self:setDayTime(false)
 		self:setFillColor(nil)
 	end
@@ -55,28 +60,40 @@ function ui:script()
 	end
 	
 	buttons = {
-		{ "back", function()
-			if self.prevIdentity == "pause_menu" then
+		{ "restore", function()
+			self:setFadeOnLeave(false)
+			self:setMusicContinue(true)
+			self.params.confirmYesFuncSound = false
+			self:switchToConfirmMenu("restore_confirm", function()
+				options.reset(true)
 				self:setFadeOnLeave(false)
-			elseif self.prevIdentity == "main_menu" then
+				self:setMusicContinue(true)
+				self:setNextState("options_menu")
+				self:switchToNextState()
+			end)
+		end },
+		{ "back", function()
+			if self.fromIdentity == "pause_menu" then
+				self:setFadeOnLeave(false)
+			elseif self.fromIdentity == "main_menu" then
 				self:setFadeOnLeave(true, 0.2, 0.1)
 			end
 			
 			self:setMusicContinue(true)
-			self:setNextState(self.prevIdentity)
+			self:setNextState(self.fromIdentity)
 			self:switchToNextState()
 		end },
 	}
 	
-	local bh, bp, bmv, bmh = 60, 20, 40, 40
+	local bw, bh, bp, bmv, bmh = 450, 60, 20, 35, 40
 
 	for i, btn in ipairs(buttons) do
 		local name, callback = btn[1], btn[2]
 		self:createButton({
 			self:getGlobal(name),
-			cx * 2 - bw - bmh, cy * 2 - bh - bmv,
+			i ~= 1 and cx * 2 - bw - bmh or bmh, cy * 2 - bh - bmv,
 			bw, bh
-		}, callback)
+		}, callback, nil, nil, i == 1)
 	end
 end
 
@@ -89,7 +106,7 @@ function ui:update(dt)
 end
 
 function ui:draw()
-	if self.prevIdentity == "pause_menu" and self.level_state then
+	if self.fromIdentity == "pause_menu" and self.level_state then
 		self.level_state.withoutSuit = true
 		self.level_state:draw()
 		self.level_state.withoutSuit = nil

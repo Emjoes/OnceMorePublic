@@ -9,7 +9,6 @@ local physicsWorld = nil
 local getBlockersFunc = function() return {} end
 local timer = Timer.new()
 
-SniperLinesManager.color = {1, 1, 0, 0.6}
 SniperLinesManager.lineWidth = 1
 
 local function castRayWorldNearestWithInfo(sx, sy, ex, ey)
@@ -236,7 +235,7 @@ function SniperLinesManager.draw(camera, timeExclude)
 
     love.graphics.push()
     love.graphics.setLineWidth(SniperLinesManager.lineWidth)
-    love.graphics.setColor(unpack(SniperLinesManager.color))
+	pl:setColor(4, 5)
 
     for i = 1, #lines do
         local line = lines[i]
@@ -274,7 +273,7 @@ function SniperLinesManager.draw(camera, timeExclude)
         ::cont::
     end
 
-    love.graphics.setColor(1,1,1,1)
+    love.graphics.setColor(1, 1, 1)
     love.graphics.pop()
 
     camera:detach()

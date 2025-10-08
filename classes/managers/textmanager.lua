@@ -489,7 +489,7 @@ function TextManager.draw(font)
 
                 love.graphics.setColor(r, g, b)
                 love.graphics.print(nameStr, startX - (combinedWidth) / 2, y)
-                love.graphics.setColor(1,1,1)
+                love.graphics.setColor(1, 1, 1)
 
                 local x_base = startX - (combinedWidth) / 2 + nameWidth
                 local x = x_base
@@ -503,16 +503,16 @@ function TextManager.draw(font)
                                 local bb = tonumber(hex2:sub(6,7), 16) / 255
                                 love.graphics.setColor(rr, gg, bb)
                             else
-                                love.graphics.setColor(1,1,1)
+                                love.graphics.setColor(1, 1, 1)
                             end
                         else
-                            love.graphics.setColor(1,1,1)
+                            love.graphics.setColor(1, 1, 1)
                         end
                         love.graphics.print(seg.text, x, y)
                         x = x + font:getWidth(seg.text)
                     end
                 end
-                love.graphics.setColor(1,1,1)
+                love.graphics.setColor(1, 1, 1)
             else
                 local x_start = startX - cleanLineWidth / 2
                 local x = x_start
@@ -526,16 +526,16 @@ function TextManager.draw(font)
                                 local bb = tonumber(hex2:sub(6,7), 16) / 255
                                 love.graphics.setColor(rr, gg, bb)
                             else
-                                love.graphics.setColor(1,1,1)
+                                love.graphics.setColor(1, 1, 1)
                             end
                         else
-                            love.graphics.setColor(1,1,1)
+                            love.graphics.setColor(1, 1, 1)
                         end
                         love.graphics.print(seg.text, x, y)
                         x = x + font:getWidth(seg.text)
                     end
                 end
-                love.graphics.setColor(1,1,1)
+                love.graphics.setColor(1, 1, 1)
             end
         end
 
@@ -636,16 +636,16 @@ function TextManager.drawChoice()
                             local bb = tonumber(hex2:sub(6,7), 16) / 255
                             love.graphics.setColor(rr, gg, bb)
                         else
-                            love.graphics.setColor(1,1,1)
+                            love.graphics.setColor(1, 1, 1)
                         end
                     else
-                        love.graphics.setColor(1,1,1)
+                        love.graphics.setColor(1, 1, 1)
                     end
                     love.graphics.print(seg.text, x, textY)
                     x = x + it.font:getWidth(seg.text)
                 end
             end
-            love.graphics.setColor(1,1,1)
+            love.graphics.setColor(1, 1, 1)
         end
         love.graphics.setFont(prevFont)
     end

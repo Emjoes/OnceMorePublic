@@ -230,7 +230,7 @@ function HelpFunctions.drawGrid(camera, font)
     love.graphics.rectangle("fill", px, py, boxW, boxH, 4, 4)
     love.graphics.rectangle("fill", px, py + boxH + gap, boxW, boxH, 4, 4)
 
-    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.setColor(1, 1, 1)
     love.graphics.print(txtRow, px + padX, py + padY)
     love.graphics.print(txtCol, px + padX, py + boxH + gap + padY)
 
@@ -338,6 +338,13 @@ function HelpFunctions.drawOutlineImage(image, quad, x, y, opts)
 	else
 		withImage = opts.withImage
 	end
+	
+	local withStart
+	if opts.withStart == nil then
+		withStart = true
+	else
+		withStart = opts.withStart
+	end
 
 	local qx, qy, qw, qh = quad:getViewport()
 	local key = table.concat({
@@ -348,6 +355,7 @@ function HelpFunctions.drawOutlineImage(image, quad, x, y, opts)
         "c-" .. outlineColor[1],
         "_" .. outlineColor[2],
         "_" .. outlineColor[3],
+		"ws-" .. (withStart and 1 or 0),
     }, ":")
 	
 	if not HelpFunctions._outlineCache[key] then
@@ -371,7 +379,9 @@ function HelpFunctions.drawOutlineImage(image, quad, x, y, opts)
 		
 		for dx = -w, w do
 			for dy = -w, w do
-				love.graphics.draw(image, quad, w + dx, w + dy)
+				if dx ~= 0 or dy ~= 0 or withStart then
+					love.graphics.draw(image, quad, w + dx, w + dy)
+				end
 			end
 		end
 		
@@ -402,7 +412,7 @@ function HelpFunctions.drawOutlineImage(image, quad, x, y, opts)
 	
 	if camera then camera:detach() end
 	
-	love.graphics.setColor(1, 1, 1, 1)
+	love.graphics.setColor(1, 1, 1)
 end
 
 function HelpFunctions.hexToRgb(hex)

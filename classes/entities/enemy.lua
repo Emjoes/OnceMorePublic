@@ -894,11 +894,9 @@ function Enemy:drawPathfind(camera)
     local prevColor = {love.graphics.getColor()}
 
     love.graphics.setLineWidth(8 / settings.ZOOM)
-    local lineColor = {0, 1, 0, 0.6}
-    local fillColor = {0, 1, 0, 0.6}
-    local strokeColor = {0, 1, 0, 0.6}
 
-    love.graphics.setColor(lineColor)
+    pl:setColor(2, 3)
+	
     for i = 1, #self.path - 1 do
         local from = self.path[i]
         local to = self.path[i + 1]
@@ -917,15 +915,13 @@ function Enemy:drawPathfind(camera)
         local cx = (p[2] - 0.5) * self.tileWidth
         local cy = (p[1] - 0.5) * self.tileHeight
 
-        love.graphics.setColor(fillColor)
         love.graphics.circle("fill", cx, cy, radius)
-
-        love.graphics.setColor(strokeColor)
         love.graphics.circle("line", cx, cy, radius)
     end
 
     love.graphics.setLineWidth(prevLineWidth)
-    love.graphics.setColor(prevColor)
+	
+    love.graphics.setColor(1, 1, 1)
 
     camera:detach()
 end
@@ -947,7 +943,7 @@ function Enemy:drawVisionCone(camera)
 
 		love.graphics.setColor(1, 1, 1, 0.4)
 		love.graphics.arc("line", x, y, radius, angle - fov / 2, angle + fov / 2, segments)
-		love.graphics.setColor(1, 1, 1, 1)
+		love.graphics.setColor(1, 1, 1)
 		
 		love.graphics.setLineWidth(lw)
 		
@@ -1313,7 +1309,7 @@ function Enemy:drawBehavior()
 	local startX, startY
 	local endX, endY
 	
-	love.graphics.setColor(0.25, 0.25, 1)
+	pl:setColor(1, 3)
 	
 	for _, bh in ipairs(self.behavior) do
 		if bh[1] == "walk" then
@@ -1400,58 +1396,82 @@ end
 -- Draws enemy hp bar
 function Enemy:drawBoss(font)
     if not self.hp or not self.maxHp or not self.bossName or not self.bossColor then return end
-	if self.hp == 0 then return end
+    if self.hp == 0 then return end
+
+    self.gm:drawNotch(2)
 
     local screenW, screenH = canvas:getDimensions()
 
-    local barW = math.min(800, screenW * 0.8)
+    local panelH = 72
+    local notchW = 788
+    local bevel = 36
+
+    local topY = 0
+    local notchLeft = (screenW - notchW) / 2
+    local notchRight = notchLeft + notchW
+
     local barH = 18
-    local x = (screenW - barW) / 2
-    local y = 25
-    local border = 3
+    local pad = 8
+    local innerPad = math.min(12, pad)
 
     local hp = math.max(0, self.hp or 0)
     local maxHp = math.max(1, self.maxHp or 1)
     local frac = math.min(1, hp / maxHp)
 
-    local bgR, bgG, bgB, bgA = 0, 0, 0, 1
-    local emptyR, emptyG, emptyB, emptyA = 0.2, 0.2, 0.2, 1
+    local nameColor = self.bossColor
+    local fillColor = self.bossColor
 
-    local nameColor = self.bossColor or {1, 1, 1, 1}
-    local fillColor = self.bossColor or {1, 1, 1, 1}
-    local fr, fg, fb, fa = fillColor[1] or 1, fillColor[2] or 1, fillColor[3] or 1, fillColor[4] or 1
+    local topLX = notchLeft + innerPad
+    local topRX = notchRight - innerPad
+    local topYpos = topY + innerPad
+
+    local botLX = notchLeft + bevel / 4 + innerPad
+    local botRX = notchRight - bevel / 4 - innerPad
+    local botYpos = topYpos + barH
 
     love.graphics.push()
-    love.graphics.setColor(0, 0, 0, 1)
-    love.graphics.rectangle("fill", x - border, y - border, barW + border * 2, barH + border * 2, 4, 4)
 
-    love.graphics.setColor(emptyR, emptyG, emptyB, emptyA)
-    love.graphics.rectangle("fill", x, y, barW, barH, 3, 3)
-
-    local fillW = math.max(0, math.floor(barW * frac))
-    if fillW > 0 then
-        love.graphics.setColor(fr, fg, fb, fa)
-        love.graphics.rectangle("fill", x, y, fillW, barH, 3, 3)
+    -- background trapezoid (dark)
+    love.graphics.setColor(0,0,0,1)
+    local bgPoints = { topLX, topYpos, topRX, topYpos, botRX, botYpos, botLX, botYpos }
+    for _, poly in ipairs(love.math.triangulate(bgPoints)) do
+        love.graphics.polygon("fill", poly)
     end
 
-    love.graphics.setColor(0, 0, 0, 0.08)
-    love.graphics.rectangle("fill", x + fillW, y, barW - fillW, barH, 3, 3)
+    -- filled trapezoid according to frac
+    if frac > 0 then
+        local fillTopX = topLX + (topRX - topLX) * frac
+        local fillBotX = botLX + (botRX - botLX) * frac
+        local fillPoints = { topLX, topYpos, fillTopX, topYpos, fillBotX, botYpos, botLX, botYpos }
+
+        love.graphics.setColor(fillColor[1] or 1, fillColor[2] or 1, fillColor[3] or 1, fillColor[4] or 1)
+        for _, poly in ipairs(love.math.triangulate(fillPoints)) do
+            love.graphics.polygon("fill", poly)
+        end
+    end
+
+    if frac < 1 then
+        local remTopX = topLX + (topRX - topLX) * frac
+        local remBotX = botLX + (botRX - botLX) * frac
+        local remPoints = { remTopX, topYpos, topRX, topYpos, botRX, botYpos, remBotX, botYpos }
+        pl:setColor(7, 3)
+        for _, poly in ipairs(love.math.triangulate(remPoints)) do
+            love.graphics.polygon("fill", poly)
+        end
+    end
 
     local nameText = tostring(self.bossName)
-    local nameW = font and font:getWidth(nameText) or 0
-    local nameH = font and font:getHeight() or 0
-    local nameX = (screenW - nameW) / 2
-    local nameY = y + barH + 8
+	local fontW = font:getWidth(nameText)
+    local nameW = notchW - innerPad * 2
+    local nameX = (screenW - fontW) / 2
+    local nameY = botYpos + 24
 
+    love.graphics.setFont(font)
     love.graphics.setColor(nameColor[1] or 1, nameColor[2] or 1, nameColor[3] or 1, nameColor[4] or 1)
-	local prevFont = love.graphics.getFont()
-	love.graphics.setFont(font)
 	
-    hf.drawOutlineText(nameText, nameX, nameY, 2)
+    hf.drawOutlineText(nameText, nameX, nameY, 3)
 
-    love.graphics.setColor(1, 1, 1, 1)
-	love.graphics.setFont(prevFont)
-	
+    love.graphics.setColor(1, 1, 1)
     love.graphics.pop()
 end
 

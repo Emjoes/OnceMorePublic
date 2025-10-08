@@ -23,9 +23,9 @@ local defaultSettings = {
 		showFps     = 0,             -- Shows FPS counter in corner
     },
     audio = {
-        master      = 0.5,           -- Master volume (0.0 - 1.0)
-        music       = 0.5,           -- Music volume (0.0 - 1.0)
-        sound       = 0.5,           -- Sound effects volume (0.0 - 1.0)
+        master      = 0.3,           -- Master volume (0.0 - 1.0)
+        music       = 0.3,           -- Music volume (0.0 - 1.0)
+        sound       = 0.3,           -- Sound effects volume (0.0 - 1.0)
     },
     game = {
 		language    = "english",     -- Translate language
@@ -158,6 +158,14 @@ local description = {
 
 local optionsFile = "options.json"
 
+local function getHF()
+    return require("classes.helpers.helpfunctions")
+end
+
+local function getAM()
+    return require("classes.managers.audiomanager")
+end
+
 local function deepMerge(base, overrides)
     local result = {}
     for k, v in pairs(base) do
@@ -199,11 +207,9 @@ function options.load()
                 options[k] = v
             end
         else
-			print("RESET 1")
             options.reset()
         end
     else
-		print("RESET 2")
         options.reset()
     end
 end
@@ -214,11 +220,35 @@ function options.save()
     love.filesystem.write(optionsFile, contents)
 end
 
-function options.reset()
+function options.reset(manual)
     local merged = deepMerge(defaultSettings, {})
+	
+	if manual then
+		merged.game.language = options.game.language
+		
+		if merged.video.mode ~= options.video.mode or merged.video.window ~= options.video.window then
+			local w, h = tostring(merged.video.window):match("^(%d+)%s*[xX]%s*(%d+)$")
+			if w and h then
+				w = tonumber(w)
+				h = tonumber(h)
+			end
+		
+			if merged.video.mode == 0 then
+				display.applyMode("windowed", { width = w, height = h, resizable = true })
+			elseif merged.video.mode == 1 then
+				display.applyMode("desktop", { width = w, height = h, resizable = false })
+			end
+			
+			getHF().clearOutlineCache()
+		end
+	end
+	
     for k, v in pairs(merged) do
-        options[k] = v
+		options[k] = v
     end
+			
+	getAM():updateVolumes()
+	
     options.save()
 end
 

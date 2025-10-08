@@ -54,6 +54,9 @@ function GameManager:new(state)
 	
 	self.leaving = false
 	
+	self.screenW = canvas:getWidth()
+	self.screenH = canvas:getHeight()
+	
 	self:reset()
 	
     return self
@@ -108,8 +111,6 @@ function GameManager:reset()
 	
 	self.blackFogs = {}
 	
-	self.screenW = canvas:getWidth()
-	self.screenH = canvas:getHeight()
 	self.zoom = settings.ZOOM
 	self.buffer = 16
 	
@@ -375,7 +376,7 @@ function GameManager:defaultDraw()
 			hf.timeDelayEffect(function()
 				love.graphics.setColor(self.fillColor or self.fill or settings.FILL_COLOR_DAY)
 				love.graphics.rectangle("fill", 0, 0, canvas:getWidth(), canvas:getHeight())
-				love.graphics.setColor(1, 1, 1, 1)
+				love.graphics.setColor(1, 1, 1)
 			end, rate)
 			
 			if self.state ~= "ui" then
@@ -467,17 +468,13 @@ function GameManager:defaultDraw()
 					self:drawBigText()
 				end
 				
-				if self.player and self.state == "level" and not self.startName then
-					self.player:drawHud(self)
-				end
-				
 				if self.boss and self.boss.bossName and self.state == "level" then
 					self.boss:drawBoss(self.params.fonts.pixel20)
 				end
 					
 				if self.player and self.player:isKilled() then
 					local text = tm.upper(string.format(tostring(self:getGlobal("restart")), options.controls.restart))
-					self.player:drawCornerText(text, self.params.fonts)
+					self:drawDownText(text)
 				end
 				
 				if self.player and self.player:isAlive() and not self:hasEnemies() and not self.isStartFading and not self.startName then
@@ -487,10 +484,8 @@ function GameManager:defaultDraw()
 					else
 						text = tm.upper(tostring(self:getGlobal("stage_completed")))
 					end
-					self.player:drawCornerText(text, self.params.fonts)
+					self:drawDownText(text)
 				end
-				
-				self:drawHint()
 		
 				self:drawSuicideScreen()
 			end
@@ -503,6 +498,14 @@ function GameManager:defaultDraw()
 			if self.state ~= "ui" then
 				if not self.suicideScreen then
 					tm.draw(self.params.fonts.pixel16)
+				end
+				
+				if self.state == "level" and not self.startName or self.linesAttaching then
+					self:drawHud()
+					
+					self:drawHint()
+					
+					self:drawLines()
 				end
 				
 				self:drawStart()
@@ -548,7 +551,7 @@ function GameManager:defaultDraw()
 			love.graphics.setShader(hf.bossShader)
 			hf.bossShader:send("outlineColor", outlineColor)
 
-			love.graphics.setColor(1, 1, 1, 1)
+			love.graphics.setColor(1, 1, 1)
 			self.boss:drawBody(self.params.camera)
 			self.player:drawBody(self.params.camera)
 
@@ -556,7 +559,7 @@ function GameManager:defaultDraw()
 			love.graphics.setCanvas(prevCanvas)
 			love.graphics.setBlendMode(prevBlendMode, prevAlphaMode)
 
-			love.graphics.setColor(1, 1, 1, 1)
+			love.graphics.setColor(1, 1, 1)
 			love.graphics.draw(tempCanvas, 0, 0)
 
 			tempCanvas:release()
@@ -770,7 +773,7 @@ function GameManager:drawOverlayColor()
 	if self.overlayColor then
 		love.graphics.setColor(self.overlayColor)
 		love.graphics.rectangle("fill", 0, 0, canvas:getWidth(), canvas:getHeight())
-		love.graphics.setColor(1, 1, 1, 1)
+		love.graphics.setColor(1, 1, 1)
 	end
 end
 
@@ -778,7 +781,7 @@ function GameManager:drawBigOverlayColor()
 	if self.bigOverlayColor then
 		love.graphics.setColor(self.bigOverlayColor)
 		love.graphics.rectangle("fill", 0, 0, canvas:getWidth(), canvas:getHeight())
-		love.graphics.setColor(1, 1, 1, 1)
+		love.graphics.setColor(1, 1, 1)
 	end
 end
 
@@ -1807,10 +1810,12 @@ end
 
 function GameManager:drawLines()
 	if self.linesHeight > 0 then
-		love.graphics.setColor(0, 0, 0, 1)
-		love.graphics.rectangle("fill", 0, 0, canvas:getWidth(), self.linesHeight)
-		love.graphics.rectangle("fill", 0, canvas:getHeight() - self.linesHeight, canvas:getWidth(), self.linesHeight)
-		love.graphics.setColor(1, 1, 1, 1)
+		love.graphics.setColor(0, 0, 0)
+		
+		love.graphics.rectangle("fill", 0, 0, self.screenW, self.linesHeight)
+		love.graphics.rectangle("fill", 0, self.screenH - self.linesHeight, self.screenW, self.linesHeight)
+		
+		love.graphics.setColor(1, 1, 1)
 	end
 end
 
@@ -2768,7 +2773,7 @@ function GameManager:drawBlackFogsLower(camera)
 			love.graphics.rectangle("fill", fog.x + correction, fog.y + correction, fog.w - correction * 2, fog.h - correction * 2)
 		end
 	end
-	love.graphics.setColor(1, 1, 1, 1)
+	love.graphics.setColor(1, 1, 1)
 	
 	camera:detach()
 end
@@ -2782,7 +2787,7 @@ function GameManager:drawBlackFogsUpper(camera)
 			love.graphics.rectangle("fill", fog.x, fog.y, fog.w, fog.h)
 		end
 	end
-	love.graphics.setColor(1, 1, 1, 1)
+	love.graphics.setColor(1, 1, 1)
 	
 	camera:detach()
 end
@@ -2816,15 +2821,18 @@ function GameManager:drawHint()
 			return "<" .. name .. ">"
 		end)
 
-		local font = love.graphics.getFont()
+		local prevFont = love.graphics.getFont()
+		local font = self.params.fonts.pixel20
 		local fontW = font:getWidth(text)
-		local cx = canvas:getWidth() / 2
-		local my = settings.WEAPON_ICON_PADDING[2]
+		local fontH = font:getHeight()
+		
+		love.graphics.setFont(font)
 
-		hf.drawOutlineText(text, cx - fontW / 2, my, 3)
+		hf.drawOutlineText(tm.upper(text), self.screenW / 2 - fontW / 2, self.screenH - fontH - 48, 3)
+		
+		love.graphics.setFont(prevFont)
 	end
 end
-
 
 function GameManager:setHintProgress(progress)
 	self.hintProgress = progress
@@ -3404,7 +3412,7 @@ function GameManager:drawPathmap(camera)
 
     love.graphics.setLineWidth(prevLineWidth)
     love.graphics.setFont(prevFont)
-    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.setColor(1, 1, 1)
 
     camera:detach()
 end
@@ -3472,38 +3480,50 @@ end
 
 function GameManager:drawScore()
 	local text = string.format("%06d", scm.total or 0)
-	local font = love.graphics.getFont()
+	local prevFont = love.graphics.getFont()
+	local font = self.params.fonts.pixel16
 	local textW = font:getWidth(text)
 	local textH = font:getHeight()
+	local padX, padY, padMult = 24, 26, 76
+	
+	love.graphics.setFont(font)
 	
 	hf.drawOutlineText(
 		text,
-		self.screenW - settings.WEAPON_ICON_PADDING[1] - textW, 
-		settings.WEAPON_ICON_PADDING[2],
-		3
+		self.screenW - padX - textW, 
+		self.screenH - padY - textH,
+		2
 	)
 	
 	local msg, time = scm:getMessage()
-	if msg then
-		local visible = true
-		local showTime = 1.5
-		if time and time <= showTime then
-			local k = showTime - math.max(0, time)
-			local freq = 4
-			visible = math.sin(k * math.pi * 2 * freq) > 0
-		end
-
-		if visible then
-			love.graphics.setColor(0.8, 0.4, 0)
-			hf.drawOutlineText(
-				msg,
-				self.screenW - settings.WEAPON_ICON_PADDING[1] - font:getWidth(msg), 
-				textH + settings.WEAPON_ICON_PADDING[2] + 10,
-				3
-			)
-			love.graphics.setColor(1, 1, 1)
-		end
+	if not msg then
+		msg = "x0"
+		love.graphics.setColor(1, 1, 1, 0.1)
+	else
+		love.graphics.setColor(0.8, 0.4, 0)
 	end
+	
+	local visible = true
+	local showTime = 1.5
+	if time and time <= showTime then
+		local k = showTime - math.max(0, time)
+		local freq = 4
+		visible = math.sin(k * math.pi * 2 * freq) > 0
+	end
+	
+	if visible then
+		hf.drawOutlineText(
+			msg,
+			self.screenW - padMult - font:getWidth(text) - font:getWidth(msg) / 2, 
+			self.screenH - padY - textH,
+			2,
+			0
+		)
+	end
+	
+	love.graphics.setFont(prevFont)
+	
+	love.graphics.setColor(1, 1, 1)
 end
 
 function GameManager:loadSkipLabel()
@@ -3563,6 +3583,249 @@ function GameManager:loadStats()
 			)
 		end
 	end
+end
+
+function GameManager:drawNotch(type)
+	local panelH = 72
+	local notchW = type == 1 and 1115 or 800
+	local bevel = 36
+
+	local topY = self.screenH - panelH
+
+	local notchLeft = (self.screenW - notchW) / 2
+	local notchRight = notchLeft + notchW
+
+	local points
+	if type == 1 then
+		points = {
+			-10, self.screenH,
+			-10, topY,
+			notchLeft, topY,
+			notchLeft + bevel / 2, self.screenH - bevel,
+			notchRight - bevel / 2, self.screenH - bevel,
+			notchRight, topY,
+			self.screenW + 10, topY,
+			self.screenW + 10, self.screenH,
+		}
+	elseif type == 2 then
+		points = {
+			notchLeft, 0,
+			notchLeft + bevel / 2, bevel,
+			notchRight - bevel / 2, bevel,
+			notchRight, 0,
+		}
+	end
+
+	love.graphics.setColor(0, 0, 0)
+	for _, p in ipairs(love.math.triangulate(points)) do
+		love.graphics.polygon("fill", p)
+	end
+
+	love.graphics.setColor(wm.dropColor)
+	love.graphics.setLineWidth(2)
+	love.graphics.line(points)
+
+	love.graphics.setColor(1, 1, 1)
+end
+
+function GameManager:drawHud()
+	local scale = settings.WEAPON_HUD_SCALE
+	local baseX = settings.WEAPON_ICON_PADDING[1]
+	local baseY = self.screenH - settings.WEAPON_ICON_PADDING[2]
+
+	local spacing = settings.WEAPON_ICON_PADDING[1]
+
+	local step = 64 * scale
+	local boxW = step - 4 * scale
+	local boxH = step - 12 * scale
+	local x = baseX
+	local y = baseY - boxH
+
+	local fillColor = pl:getColor(7, 3)
+
+	local function drawBox(x, y, sizeX, sizeY, fillColor)
+		local prevW = love.graphics.getLineWidth()
+		local st = 2 * scale
+
+		love.graphics.setColor(fillColor)
+		love.graphics.rectangle("fill", x, y, sizeX, sizeY, 9)
+
+		love.graphics.setColor(wm.dropColor)
+		love.graphics.setLineWidth(2)
+		love.graphics.rectangle("line", x + st, y + st, sizeX - st * 2, sizeY - st * 2, 6)
+
+		love.graphics.setColor(1, 1, 1)
+		love.graphics.setLineWidth(prevW)
+	end
+
+	local function drawPerkInBox(x, y, sizeX, sizeY, perkName, fillColor)
+		local hasPerk = true
+		if not perkName or not pm.perkIcons[perkName] then
+			perkName = "dash"
+			hasPerk = false
+		end
+
+		local prow = pm.perkIcons[perkName][1]
+		local pcol = pm.perkIcons[perkName][2]
+		if not pm.perkSheet.tiles[prow] or not pm.perkSheet.tiles[prow][pcol] then
+			return
+		end
+
+		local q = pm.perkSheet.tiles[prow][pcol]
+		local _, _, iw, ih = q:getViewport()
+		local img = pm.perkSheet.image
+
+		local alpha = 1
+		if not hasPerk then
+			alpha = 0.1
+		elseif not self:isActivePerk() then
+			alpha = 0.25
+		end
+
+		hf.drawOutlineImage(
+			img,
+			q,
+			x + (sizeX - iw * scale) / 2, y + (sizeY - ih * scale) / 2,
+			{
+				name = perkName,
+				width = alpha == 1 and 1 or 0,
+				color = { wm.dropColor[1], wm.dropColor[2], wm.dropColor[3], alpha },
+				rotation = 0,
+				sx = scale,
+				sy = scale,
+				withStart = false,
+			}
+		)
+	end
+
+	self:drawNotch(1)
+	
+	drawBox(x, y, boxW * 2 + spacing, boxH, fillColor)
+
+	if self.player and self.player.weapon then
+		local row = (wm.weaponIcons[self.player.weapon.name] or wm.weaponIcons.pistol)[1]
+		local col = (wm.weaponIcons[self.player.weapon.name] or wm.weaponIcons.pistol)[2]
+
+		if wm.weaponSheet.tiles[row] == nil or wm.weaponSheet.tiles[row][col] == nil then
+			row = 1
+			col = 1
+		end
+
+		local q = wm.weaponSheet.tiles[row][col]
+		local _, _, iw, ih = q:getViewport()
+		local img = wm.weaponSheet.image
+
+		local areaW = boxW * 2 + spacing
+		local centerX = x + areaW / 2
+		local centerY = y + boxH / 2
+
+		hf.drawOutlineImage(
+			img,
+			q,
+			centerX, centerY,
+			{
+				name = self.player.weapon.name,
+				width = self.player.weapon.ammo ~= 0 and 1 or 0,
+				color = { wm.dropColor[1], wm.dropColor[2], wm.dropColor[3], self.player.weapon.ammo ~= 0 and 1 or 0.5 },
+				rotation = self.player.weapon.fixedRotation and math.rad(self.player.weapon.fixedRotation) or math.rad((wm.weaponIcons[self.player.weapon.name] or wm.weaponIcons.pistol)[3] or 0),
+				sx = scale,
+				sy = scale,
+				ox = iw * scale / 2,
+				oy = ih * scale / 2,
+				withStart = false,
+			}
+		)
+
+		local wname = self.player.weapon.name
+		local isThrowable = self.player.weapon.throwable or self.player.weapon.canThrow or false
+		if not isThrowable and wname ~= "minigun" then
+			local maxAmmo = self.player.weapon.maxAmmo
+			local ammo = self.player.weapon.ammo
+
+			local MAX_DISPLAY = 12
+			if maxAmmo > MAX_DISPLAY then
+				maxAmmo = MAX_DISPLAY
+				if ammo > MAX_DISPLAY then ammo = MAX_DISPLAY end
+			end
+
+			if maxAmmo > 0 then
+				local ammoDef = wm.weaponAmmo[wname] or wm.weaponAmmo.pistol
+				local arow, acol = ammoDef[1], ammoDef[2]
+
+				if wm.weaponAmmoSheet and wm.weaponAmmoSheet.tiles and wm.weaponAmmoSheet.tiles[arow] and wm.weaponAmmoSheet.tiles[arow][acol] then
+					local aq = wm.weaponAmmoSheet.tiles[arow][acol]
+					local _, _, aiw, aih = aq:getViewport()
+					local aimg = wm.weaponAmmoSheet.image
+
+					local ammoScale = scale
+					local pad = -2 * scale
+
+					local totalW = maxAmmo * (aiw * ammoScale) + (maxAmmo - 1) * pad
+					local startX = self.screenW / 2 - totalW / 2
+					local ay = self.screenH - aih + 16 * scale
+					
+					for i = 1, maxAmmo do
+						local bx = startX + (i - 1) * (aiw * ammoScale + pad)
+						local by = ay
+
+						if i <= ammo then
+							hf.drawOutlineImage(
+								aimg,
+								aq,
+								bx, by,
+								{
+									name = wname .. "_ammo",
+									width = 1,
+									color = { wm.dropColor[1], wm.dropColor[2], wm.dropColor[3], 1 },
+									rotation = 0,
+									sx = ammoScale,
+									sy = ammoScale,
+									ox = 0,
+									oy = 0,
+									withStart = false,
+								}
+							)
+						else
+							love.graphics.setColor(1, 1, 1, 0.25)
+							love.graphics.draw(aimg, aq, bx, by, 0, ammoScale, ammoScale)
+							love.graphics.setColor(1, 1, 1)
+						end
+					end
+				end
+			end
+		end
+	end
+
+	local perkBoxX = x + (boxW + spacing) * 2
+	drawBox(perkBoxX, y, boxW, boxH, fillColor)
+
+	local perkName = self.selectedStartPerk and settings.LEVEL_PERKS[self.selectedStartPerk] and settings.LEVEL_PERKS[self.selectedStartPerk][1]
+	drawPerkInBox(perkBoxX, y, boxW, boxH, perkName, fillColor)
+
+	drawBox(self.screenW - x - (boxW * 3 + spacing * 2), y, boxW, boxH, fillColor)
+	drawBox(self.screenW - x - (boxW * 2 + spacing), y, boxW * 2 + spacing, boxH, fillColor)
+
+	love.graphics.setColor(1, 1, 1)
+
+	self:drawScore()
+end
+
+function GameManager:drawDownText(text)
+	local prevFont = love.graphics.getFont()
+	love.graphics.setFont(self.params.fonts.pixel20)
+	
+	local font = love.graphics.getFont()
+	local textW = font:getWidth(text)
+	local textH = font:getHeight()
+
+	hf.drawOutlineText(
+		text,
+		self.screenW / 2 - textW / 2,
+		self.screenH - textH - 48,
+		3
+	)
+	
+	love.graphics.setFont(prevFont)
 end
 
 return GameManager

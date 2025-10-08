@@ -1,3 +1,5 @@
+pl = require "classes.helpers.palette"
+
 local wf = require "libraries.windfield"
 local moonshine = require "libraries.moonshine"
 local Gamestate = require "libraries.hump.gamestate"

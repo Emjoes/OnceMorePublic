@@ -91,17 +91,17 @@ end
 
 function ui:draw()
     local w, h = canvas:getWidth(), canvas:getHeight()
-    love.graphics.setColor(0, 0, 0, 1)
+    love.graphics.setColor(0, 0, 0)
     love.graphics.rectangle("fill", 0, 0, w, h)
 
     if not self.logoImg then
-        love.graphics.setColor(1, 1, 1, 1)
+        love.graphics.setColor(1, 1, 1)
         return
     end
 
     local alpha, scale = compute_progress(self.time, self.preBlack, nil, self.fadeIn, self.hold, self.fadeOut, self.postBlack)
     if alpha <= 0 then
-        love.graphics.setColor(1, 1, 1, 1)
+        love.graphics.setColor(1, 1, 1)
         return
     end
 
@@ -114,7 +114,7 @@ function ui:draw()
         cy - (imgH * scale) / 2,
         0,
         scale, scale)
-    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.setColor(1, 1, 1)
 end
 
 function ui:leave()
