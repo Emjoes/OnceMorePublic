@@ -159,33 +159,33 @@ function CorpseManager:update(dt)
 end
 
 function CorpseManager:checkEnters(corpse)
-	local c = getRectCorners(corpse.body:getX(), corpse.body:getY(), corpse.width, corpse.height, corpse.angle)
-	
-	local cols = corpse.body.world:queryPolygonArea({c[1].x, c[1].y, c[2].x, c[2].y, c[3].x, c[3].y, c[4].x, c[4].y}, {"Wall", "Glass", "Door"})
+	for _, col in ipairs({"Wall", "Glass", "Door"}) do
+		if corpse.body:enter(col) then
+			local other = corpse.body:getEnterCollisionData(col).collider
+		
+			if other.collision_class ~= "Door" or other.owner.closed then
+				local cx_now, cy_now = corpse.body:getPosition()
+				local ox, oy, ohw, ohh = other:getX(), other:getY(), other.width, other.height
+				if ox and oy and ohw and ohh then
+					local shift = 1
+					local horizontal = (ohw > ohh)
 
-	for _, other in ipairs(cols) do
-		if other.collision_class ~= "Door" or other.owner.closed then
-			local cx_now, cy_now = corpse.body:getPosition()
-			local ox, oy, ohw, ohh = other:getX(), other:getY(), other.width, other.height
-			if ox and oy and ohw and ohh then
-				local shift = 1
-				local horizontal = (ohw > ohh)
+					local corner, edge, targetX, targetY 
+					if horizontal then
+						corner = getExtremeCorner(cx_now, cy_now, corpse.width, corpse.height, corpse.angle, "y", corpse.spawnY < oy and "max" or "min")
+						edge = corpse.spawnY < oy and (oy - ohh / 2) or (oy + ohh / 2)
+						targetX = cx_now
+						targetY = cy_now + edge - corner + ((corpse.spawnY < oy) and -shift or shift)
+					else
+						corner = getExtremeCorner(cx_now, cy_now, corpse.width, corpse.height, corpse.angle, "x", corpse.spawnX < ox and "max" or "min")
+						edge = corpse.spawnX < ox and (ox - ohw / 2) or (ox + ohw / 2)
+						targetX = cx_now + edge - corner + ((corpse.spawnX < ox) and -shift or shift)
+						targetY = cy_now
+					end
 
-				local corner, edge, targetX, targetY 
-				if horizontal then
-					corner = getExtremeCorner(cx_now, cy_now, corpse.width, corpse.height, corpse.angle, "y", corpse.spawnY < oy and "max" or "min")
-					edge = corpse.spawnY < oy and (oy - ohh / 2) or (oy + ohh / 2)
-					targetX = cx_now
-					targetY = cy_now + edge - corner + ((corpse.spawnY < oy) and -shift or shift)
-				else
-					corner = getExtremeCorner(cx_now, cy_now, corpse.width, corpse.height, corpse.angle, "x", corpse.spawnX < ox and "max" or "min")
-					edge = corpse.spawnX < ox and (ox - ohw / 2) or (ox + ohw / 2)
-					targetX = cx_now + edge - corner + ((corpse.spawnX < ox) and -shift or shift)
-					targetY = cy_now
+					corpse.body:setPosition(targetX, targetY)
+					self:stopMovement(corpse)
 				end
-
-				corpse.body:setPosition(targetX, targetY)
-				self:stopMovement(corpse)
 			end
 		end
 	end

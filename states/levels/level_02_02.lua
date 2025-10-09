@@ -135,13 +135,13 @@ function level:script()
 		{"walk", 10.5, 34},
 		{"turn", 87},
 		{"stay", -1},
-	}):setNewWeapon("pistol")
+	}):setNewWeapon("pistol"):setVisionAngle(60):setHearingRadius(55)
 	
 	self.angryEnemy2 = self:createEnemy(1, 10.5, 39, {
 		{"walk", 10.5, 39},
 		{"turn", 267},
 		{"stay", -1},
-	}):setNewWeapon("pistol")
+	}):setNewWeapon("pistol"):setVisionAngle(60):setHearingRadius(55)
 	
 	self:createEnemy(1, 18, 40, {
 		{"walk", 15, 40},

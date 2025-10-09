@@ -927,7 +927,7 @@ function Enemy:drawPathfind(camera)
 end
 
 -- Draws enemy vision cone
-function Enemy:drawVisionCone(camera)
+function Enemy:drawVisionPlayer(camera)
 	if self:isAlive() then
 		camera:attach()
 		
@@ -949,6 +949,59 @@ function Enemy:drawVisionCone(camera)
 		
 		camera:detach()
 	end
+end
+
+-- Draws enemy areas of hearing and vision
+function Enemy:drawAreas(camera)
+	self:drawHearingBullet(camera)
+	self:drawHearingPlayer(camera)
+	self:drawVisionPlayer(camera)
+end
+
+-- Draws area where enemy can hear the player
+function Enemy:drawHearingPlayer(camera)
+	if not self:isAlive() then return end
+	if not self.collider then return end
+	local radius = self.hearPlayerRadius
+	if not radius or radius <= 0 then return end
+
+	camera:attach()
+
+	local x, y = self.collider:getPosition()
+
+	local lw = love.graphics.getLineWidth()
+	love.graphics.setLineWidth(2 / camera.scale)
+
+	love.graphics.setColor(1, 1, 1, 0.4)
+	love.graphics.circle("line", x, y, radius, 64)
+
+	love.graphics.setColor(1, 1, 1)
+	love.graphics.setLineWidth(lw)
+
+	camera:detach()
+end
+
+-- Draws area where enemy can hear bullets
+function Enemy:drawHearingBullet(camera)
+	if not self:isAlive() then return end
+	if not self.collider then return end
+	local radius = self.hearBulletRadius
+	if not radius or radius <= 0 then return end
+
+	camera:attach()
+
+	local x, y = self.collider:getPosition()
+
+	local lw = love.graphics.getLineWidth()
+	love.graphics.setLineWidth(2 / camera.scale)
+
+	love.graphics.setColor(1, 1, 1, 0.4)
+	love.graphics.circle("line", x, y, radius, 64)
+
+	love.graphics.setColor(1, 1, 1)
+	love.graphics.setLineWidth(lw)
+
+	camera:detach()
 end
 
 -- Gets limit bounds for coords
@@ -1454,6 +1507,21 @@ function Enemy:checkForObjects(tr, tc)
 	end
 	
 	return tr, tc
+end
+
+-- Sets enemy vision angle
+function Enemy:setVisionAngle(angle)
+	self.visionAngle = math.rad(angle)
+	
+	return self
+end
+
+-- Sets enemy hearing radius
+function Enemy:setHearingRadius(radius)
+	self.hearBulletRadius = radius
+	self.hearPlayerRadius = radius
+	
+	return self
 end
 
 return Enemy

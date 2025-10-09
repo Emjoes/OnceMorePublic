@@ -127,8 +127,9 @@ function GameManager:reset()
 end
 
 function GameManager:defaultEnter(old_state, params)
-	scm.gm = self
-	scm:loadFixed()
+	if self.state ~= "ui" then
+		scm:loadFixed()
+	end
 
 	self.leaving = false
 	
@@ -1700,8 +1701,8 @@ function GameManager:switchToNextState(skipped)
 			
 			if self.identity then
 				local high = self.identity:match("^(.-)_%d+$") .. "_highscore"
-				if sm:get(high, 0) < scm.total then
-					sm:set(high, scm.total)
+				if sm:get(high, 0) < scm:getTotalScore() then
+					sm:set(high, scm:getTotalScore())
 				end
 			end
 			
@@ -1739,7 +1740,7 @@ function GameManager:debugdraw()
 	if self.state == "level" then
 		for i, enemy in ipairs(self.enemies) do
 			if settings.SHOW_AREAS == 1 and self.player:isAlive() then
-				enemy:drawVisionCone(self.params.camera)
+				enemy:drawAreas(self.params.camera)
 			end
 			if settings.SHOW_PATHFIND == 1 then
 				enemy:drawPathfind(self.params.camera)

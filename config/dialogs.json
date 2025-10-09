@@ -97,10 +97,12 @@
 		"hint_aim":            "Нажмите <aim>, чтобы прицелиться",
 		"hint_perk":           "Нажмите <perk>, чтобы использовать навык",
 		
-		"stat_kill":           "Убийства",
-		"stat_multikill":      "Серии",
-		"stat_boss":           "Босс",
+		"stat_kill":           "Убийства врагов",
+		"stat_multikill":      "Бонус за серии",
+		"stat_boss":           "Убийство босса",
+		"stat_timebonus":      "Бонус за время",
 		"stat_total":          "Итого",
+		"stat_time":           "Время",
 		
 		"boss_derrick":        "Деррик Майлз",
 		
@@ -431,10 +433,12 @@
 		"hint_aim":            "<aim> - take aim",
 		"hint_perk":           "<perk> - use perk",
 		
-		"stat_kill":           "Kills",
-		"stat_multikill":      "Combo",
-		"stat_boss":           "Boss",
+		"stat_kill":           "Enemy kills",
+		"stat_multikill":      "Bonus for combo",
+		"stat_boss":           "Boss kill",
+		"stat_timebonus":      "Bonus for time",
 		"stat_total":          "Total",
+		"stat_time":           "Time",
 		
 		"boss_derrick":        "Derrick Miles",
 		

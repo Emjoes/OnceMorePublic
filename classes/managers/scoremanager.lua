@@ -1,3 +1,5 @@
+local Gamestate = require "libraries.hump.gamestate"
+
 local ScoreManager = {}
 
 local love_timer = love and love.timer
@@ -21,6 +23,9 @@ ScoreManager.stats = {
 }
 ScoreManager.fixedStats = nil
 
+ScoreManager.time = 0
+ScoreManager.fixedTime = nil
+
 ScoreManager.config = {
     kill = {base = 100, step = 25, window = 4, boss = 10}
 }
@@ -28,6 +33,8 @@ ScoreManager.config = {
 function ScoreManager:add(tag, enemy, weapon)
     if enemy and enemy.hp and enemy.hp > (weapon and weapon.damage or 1) or (enemy and enemy.exclude) or (enemy and enemy.unscored) then return end
 
+	local curGM = Gamestate.current()
+	
     local cfg = self.config[tag]
     if not cfg then return end
 
@@ -41,14 +48,14 @@ function ScoreManager:add(tag, enemy, weapon)
     if t - act.last <= cfg.window then
         act.count = act.count + 1
 
-        if tag == "kill" and self.gm and self.gm.state == "level" and not self.gm.startName
-                and not self.gm.leaving and self.gm:isActiveSelectedPerk("reload")
+        if tag == "kill" and curGM and curGM.state == "level" and not curGM.startName
+                and not curGM.leaving and curGM:isActiveSelectedPerk("reload")
                 and self.active and self.active["kill"] and self.active["kill"].count and self.active["kill"].count % 3 == 0
-                and self.gm.player and self.gm.player:isAlive()
-                and self.gm.player.weapon and self.gm.player.weapon.ammo < self.gm.player.weapon.maxAmmo then
+                and curGM.player and curGM.player:isAlive()
+                and curGM.player.weapon and curGM.player.weapon.ammo < curGM.player.weapon.maxAmmo then
 
-            self.gm.player.weapon.ammo = self.gm.player.weapon.ammo + 1
-            self.gm:playSound("perks/reload")
+            curGM.player.weapon.ammo = curGM.player.weapon.ammo + 1
+            curGM:playSound("perks/reload")
         end
     else
         act.count = 1
@@ -75,8 +82,8 @@ function ScoreManager:add(tag, enemy, weapon)
         end
         if enemy and enemy.bossName then
             self.stats.boss = (self.stats.boss or 0) + basePoints
-		else
-			self.stats.kill = (self.stats.kill or 0) + basePoints
+        else
+            self.stats.kill = (self.stats.kill or 0) + basePoints
         end
     end
 
@@ -97,11 +104,14 @@ function ScoreManager:fix()
         multikill = self.stats.multikill,
         boss = self.stats.boss
     }
+    self.fixedTime = self.time
 end
 
 function ScoreManager:loadFixed()
+	local curGM = Gamestate.current()
+
     self.total = self.fixed or 0
-	
+
     if self.fixedStats then
         self.stats.kill = self.fixedStats.kill or 0
         self.stats.multikill = self.fixedStats.multikill or 0
@@ -111,11 +121,17 @@ function ScoreManager:loadFixed()
         self.stats.multikill = 0
         self.stats.boss = 0
     end
-	
-	if self.gm.state ~= "ui" then
-		self.active = {}
-		self.lastMessage = nil
-	end
+
+    if curGM.state ~= "ui" then
+        self.active = {}
+        self.lastMessage = nil
+    end
+
+    if self.fixedTime then
+        self.time = self.fixedTime
+    else
+        self.time = 0
+    end
 end
 
 function ScoreManager:getMessage()
@@ -123,12 +139,37 @@ function ScoreManager:getMessage()
     return string.format('x%s', self.lastMessage.count), self.lastMessage.timeLeft
 end
 
+local function pad2(n)
+    n = math.floor(n)
+    if n < 10 then return "0" .. tostring(n) end
+    return tostring(n)
+end
+
+function ScoreManager:getTimeFormatted()
+    local secs = self:getTimeSeconds()
+    local minutes = math.floor(secs / 60)
+    local seconds = secs % 60
+    return string.format("%s:%s", pad2(minutes), pad2(seconds))
+end
+
+function ScoreManager:getTimeSeconds()
+    return math.floor(self.time or 0)
+end
+
 function ScoreManager:update(dt)
+	local curGM = Gamestate.current()
+
     if self.lastMessage then
-        self.lastMessage.timeLeft = self.lastMessage.timeLeft - (dt or 0)
+        self.lastMessage.timeLeft = self.lastMessage.timeLeft - dt
         if self.lastMessage.timeLeft <= 0 then
             self.lastMessage = nil
         end
+    end
+
+    if curGM and curGM.state == "level" 
+			and not curGM.startName and not curGM.switchedComplete
+			and curGM.player and curGM.player:isAlive() then
+        self.time = (self.time or 0) + dt
     end
 end
 
@@ -136,17 +177,31 @@ function ScoreManager:getStats()
     local out = {}
     local killPoints = math.floor(self.stats.kill or 0)
     local multPoints = math.floor(self.stats.multikill or 0)
+	
     if killPoints > 0 then
         table.insert(out, {"stat_kill", killPoints})
     else
         table.insert(out, {"stat_kill", 0})
     end
+	
     table.insert(out, {"stat_multikill", multPoints})
+	
     if self.stats.boss and self.stats.boss > 0 then
         table.insert(out, {"stat_boss", math.floor(self.stats.boss)})
     end
-    table.insert(out, {"stat_total", math.floor(self.total or 0)})
+	
+	local timeBonus = math.max((1000 - self:getTimeSeconds()) * 10, 0)
+	
+	table.insert(out, {"stat_timebonus", timeBonus})
+    table.insert(out, {"stat_total", math.floor(self.total or 0) + timeBonus})
+	table.insert(out, {"stat_time", self:getTimeFormatted()})
+	
     return out
+end
+
+function ScoreManager:getTotalScore()
+	local timeBonus = math.max((1000 - self:getTimeSeconds()) * 10, 0)
+	return math.floor(self.total or 0) + timeBonus
 end
 
 function ScoreManager:reload()
@@ -155,6 +210,9 @@ function ScoreManager:reload()
     self:reloadMults()
     self.stats = { kill = 0, multikill = 0, boss = 0 }
     self.fixedStats = nil
+
+    self.time = 0
+    self.fixedTime = nil
 end
 
 function ScoreManager:reloadMults()

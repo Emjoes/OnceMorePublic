@@ -34,7 +34,7 @@ function Hud:drawLowerText()
 end
 
 function Hud:drawWeapon()
-    if self.gm.player and self.gm.player:isAlive() and self.gm.player.weapon then
+    if self.gm.player.weapon then
 		local weapon = self.gm.player.weapon
 	
 		local row = (wm.weaponIcons[weapon.name] or wm.weaponIcons.pistol)[1]
@@ -83,7 +83,7 @@ function Hud:drawWeapon()
 end
 
 function Hud:drawPerk()
-    if self.gm.player and self.gm.player:isAlive() and self.gm.selectedStartPerk then
+    if self.gm.selectedStartPerk then
 		local perkName = settings.LEVEL_PERKS[self.gm.selectedStartPerk][1]
 		local row = pm.perkIcons[perkName][1]
 		local col = pm.perkIcons[perkName][2]
@@ -223,12 +223,27 @@ function Hud:drawBossBar()
 	love.graphics.pop()
 end
 
+function Hud:drawTimer()
+	local text = scm:getTimeFormatted()
+	
+	hf.drawOutlineText(
+		text,
+		self.marginX, 
+		self.marginY,
+		3
+	)
+end
+
 function Hud:draw()
 	self:drawLowerText()
-	self:drawWeapon()
-    self:drawPerk()
-	self:drawScore()
 	self:drawBossBar()
+	
+	if self.gm.player and self.gm.player:isAlive() then
+		self:drawWeapon()
+		self:drawPerk()
+		self:drawTimer()
+		self:drawScore()
+	end
 
     love.graphics.setColor(1, 1, 1)
 end
