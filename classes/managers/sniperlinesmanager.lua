@@ -62,7 +62,7 @@ function SniperLinesManager.init(world, blockersFunc)
     timer = Timer.new()
 end
 
-function SniperLinesManager.add(x1, x2, fixed, orientation, dir, time, timeExclude, shootCooldown)
+function SniperLinesManager.add(x1, x2, fixed, orientation, dir, time, timeExclude, gm)
     local a, b = x1, x2
 
     local beamDir = (dir == -1) and -1 or 1
@@ -113,6 +113,8 @@ function SniperLinesManager.add(x1, x2, fixed, orientation, dir, time, timeExclu
     end
 
     table.insert(lines, line)
+	
+	SniperLinesManager.update(0, gm)
 
     return #lines
 end

@@ -22,7 +22,7 @@ ScoreManager.stats = {
 ScoreManager.fixedStats = nil
 
 ScoreManager.config = {
-    kill = {base = 100, step = 25, window = 4, boss = 20}
+    kill = {base = 100, step = 25, window = 4, boss = 10}
 }
 
 function ScoreManager:add(tag, enemy, weapon)
@@ -101,6 +101,7 @@ end
 
 function ScoreManager:loadFixed()
     self.total = self.fixed or 0
+	
     if self.fixedStats then
         self.stats.kill = self.fixedStats.kill or 0
         self.stats.multikill = self.fixedStats.multikill or 0
@@ -110,8 +111,11 @@ function ScoreManager:loadFixed()
         self.stats.multikill = 0
         self.stats.boss = 0
     end
-    self.active = {}
-    self.lastMessage = nil
+	
+	if self.gm.state ~= "ui" then
+		self.active = {}
+		self.lastMessage = nil
+	end
 end
 
 function ScoreManager:getMessage()

@@ -325,6 +325,7 @@ function HelpFunctions.drawOutlineImage(image, quad, x, y, opts)
 	local name = opts.name or ""
 	local w = opts.width or 1
 	local outlineColor = opts.color or {0, 0, 0, 1}
+	local mainColor = opts.mainColor or {1, 1, 1, 1}
 	local r = opts.rotation or 0
 	local sx = opts.sx or 1
 	local sy = opts.sy or sx
@@ -402,7 +403,7 @@ function HelpFunctions.drawOutlineImage(image, quad, x, y, opts)
 	
 	if camera then camera:attach() end
 
-	love.graphics.setColor(1, 1, 1, outlineColor[4])
+	love.graphics.setColor(mainColor[1], mainColor[2], mainColor[3], outlineColor[4])
 	
 	love.graphics.draw(canvas, px + rx, py + ry, r, sx, sy, ox, oy)
 	
