@@ -335,7 +335,6 @@ function level:skipScene1(wait)
 end
 
 function level:loadScene2(wait)
-	self:attachLines(0)
 	self:setState("scene")
 	
 	slm.destroy()
@@ -344,7 +343,11 @@ function level:loadScene2(wait)
 	
 	self:showBossKillScreen(wait)
 	
-	wait(1)
+	wait(0.25)
+	
+	self:goProgress()
+	
+	wait(0.75)
 	
 	self:playSound("weapons/minigun_start_")
 	
@@ -380,8 +383,6 @@ function level:loadScene2(wait)
 	wait(0.1)
 	self:fadeCamera("out", 0.2, wait, true)
 	
-	self:goProgress()
-	
 	wait(0.75)
 	
 	self:createText("level_03_06_07", wait)
@@ -409,6 +410,10 @@ end
 
 function level:skipScene2(wait)
 	self:skipSceneStart(wait)
+	
+	self.boss:setPosition(3.5, 30.5):setRotation(180)
+	self.player:setPosition(6.5, 30.5):setRotation(0)
+	self:lockCamera(6, 30)
 	
 	self.boss:setFrozen(false):setChecking(false):setWeapon(nil)
 	self.boss.bossName = nil

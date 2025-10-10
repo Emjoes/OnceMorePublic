@@ -58,6 +58,8 @@ function GameManager:new(state)
 	self.screenW = canvas:getWidth()
 	self.screenH = canvas:getHeight()
 	
+	self.timer = Timer.new()
+	
 	self:reset()
 	
     return self
@@ -121,6 +123,8 @@ function GameManager:reset()
 	self.buffer = 16
 	
 	self.timeDelay = 1
+	
+	self.skipAlpha = 0
 	
 	self:setHint()
 	self:setHintProgress()
@@ -197,11 +201,9 @@ function GameManager:defaultUpdate(dt)
         self.params.cursor:update(realDT * timeScale)
     end
 
-    if not self.isStartWaiting then
-        if self.timer then
-            self.timer:update(realDT * timeScale)
-        end
-    end
+    if not self.isStartWaiting and self.timer then
+		self.timer:update(realDT * timeScale)
+	end
 
     if not self.isStartWaiting then
         if self.state ~= "ui" then
@@ -361,7 +363,7 @@ function GameManager:defaultUpdate(dt)
 		self:loadStats()
     end
 	
-	if self.state == "scene" and self.linesActive then
+	if self.state == "scene" then
 		self:loadSkipLabel()
 	end
 
@@ -668,7 +670,7 @@ function GameManager:defaultKeypressed(key, scancode)
 				end
 			end
 		elseif self.state == "scene" then
-			if key == options.controls.skip and not self.blockSkipping then
+			if key == options.controls.skip and not self.blockSkipping or self.identity == "scene_end" then
 				if self.nextState and not self.leaving then
 					return self:switchToNextState(true)
 				end
@@ -685,6 +687,12 @@ function GameManager:defaultKeypressed(key, scancode)
 end
 
 function GameManager:defaultKeyreleased(key)
+	if key ~= options.controls.skip and self.state == "scene" 
+			and self.linesActive and not self.bossKillScreen then
+			
+		self:updateSkipAlpha()
+	end
+	
 	if key == options.controls.aim 
 			and self.state == "level" 
 			and not self.startName
@@ -2272,7 +2280,15 @@ function GameManager:getGlobal(key)
 	local proxy = {}
 	setmetatable(proxy, {
 		__tostring = function()
-			return tm:getGlobal(key) or key
+			if type(key) == "table" then
+				local result = {}
+				for _, k in ipairs(key) do
+					table.insert(result, tm:getGlobal(k) or k)
+				end
+				return table.concat(result)
+			else
+				return tm:getGlobal(key) or key
+			end
 		end
 	})
 	return proxy
@@ -3229,6 +3245,8 @@ end
 function GameManager:showBossKillScreen(wait, t)
 	self.bossKillScreen = true
 	
+	self:attachLines(0)
+	
 	self:removeBullets()
 	
 	if self.boss and self.boss:isAlive() and self.player and self.player:isAlive() then
@@ -3472,7 +3490,7 @@ end
 function GameManager:loadSkipLabel()
 	if self.identity ~= "level_completed" then
 		local text = tm.upper(string.format(tostring(self:getGlobal("skip")), options.controls.skip))
-		local font = self.params.fonts.pixel12
+		local font = self.params.fonts.pixel16
 
 		self.dress:Label(
 			text,
@@ -3481,7 +3499,7 @@ function GameManager:loadSkipLabel()
 				font = font,
 				color = {
 					normal = {
-						fg = {1, 1, 1, 0.25}
+						fg = {1, 1, 1, self.skipAlpha or 0}
 					}
 				},
 			},
@@ -3534,6 +3552,36 @@ end
 
 function GameManager:drawHud()
 	self.hud:draw()
+end
+
+function GameManager:updateSkipAlpha()
+	if self.skipAlpha and self.skipAlpha ~= 0 and self.skipAlpha ~= 1 then return end
+	
+	self.skipAlpha = self.skipAlpha or 0
+	
+	if self._skipTweenHandle then
+		self.timer:cancel(self._skipTweenHandle)
+	end
+	if self._skipAfterHandle then
+		self.timer:cancel(self._skipAfterHandle)
+	end
+
+	if self.skipAlpha == 1 then
+		self._skipAfterHandle = self.timer:after(2, function()
+			self._skipTweenHandle = self.timer:tween(0.5, self, {skipAlpha = 0}, "in-out-quad", function()
+				self.skipAlpha = 0
+			end)
+		end)
+	else
+		self._skipTweenHandle = self.timer:tween(0.5, self, {skipAlpha = 1}, "in-out-quad", function()
+			self.skipAlpha = 1
+			self._skipAfterHandle = self.timer:after(2, function()
+				self._skipTweenHandle = self.timer:tween(0.5, self, {skipAlpha = 0}, "in-out-quad", function()
+					self.skipAlpha = 0
+				end)
+			end)
+		end)
+	end
 end
 
 return GameManager

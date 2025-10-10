@@ -90,12 +90,12 @@
         "restart":             "Нажмите %s для перезапуска",
         "skip":                "Нажмите %s для пропуска",
 		
-		"hint_move":           "Нажмите <up><left><down><right>, чтобы двигаться",
-		"hint_pick":           "Нажмите <b2>, чтобы взять оружие",
-		"hint_throw":          "Нажмите <b1>, чтобы кинуть нож",
-		"hint_shoot":          "Нажмите <b1>, чтобы стрелять",
-		"hint_aim":            "Нажмите <aim>, чтобы прицелиться",
-		"hint_perk":           "Нажмите <perk>, чтобы использовать навык",
+		"hint_move":           "<up><left><down><right> - двигаться",
+		"hint_pick":           "<b2> - взять",
+		"hint_throw":          "<b1> - кинуть",
+		"hint_shoot":          "<b1> - стрелять",
+		"hint_aim":            "<aim> - прицелиться",
+		"hint_perk":           "<perk> - использовать навык",
 		
 		"stat_kill":           "Убийства врагов",
 		"stat_multikill":      "Бонус за серии",
@@ -426,7 +426,7 @@
         "restart":             "Press %s to restart",
         "skip":                "Press %s to skip",
 		
-		"hint_move":           "<up>, <left>, <down>, <right> - move",
+		"hint_move":           "<up><left><down><right> - move",
 		"hint_pick":           "<b2> - pick",
 		"hint_throw":          "<b1> - throw",
 		"hint_shoot":          "<b1> - shoot",

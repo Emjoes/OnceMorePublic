@@ -154,6 +154,75 @@ function HelpFunctions.drawOutlineText(text, x, y, w, r, sx, sy, ox, oy, kx, ky)
     love.graphics.print(text, x, y, r, sx, sy, ox, oy, kx, ky)
 end
 
+function HelpFunctions.drawLayeredOutlineText(text, x, y, layers, r, sx, sy, ox, oy, kx, ky)
+    -- defaults
+    r = r or 0
+    sx = sx or 1
+    sy = sy or sx
+    ox = ox or 0
+    oy = oy or 0
+    kx = kx or 0
+    ky = ky or 0
+
+    local r0, g0, b0, a0 = love.graphics.getColor()
+    a0 = (a0 == nil) and 1 or a0
+
+    local function layerAlpha(baseAlpha, layerW)
+        if baseAlpha == 1 then
+            return 1
+        else
+            local count = (2 * layerW + 1) * (2 * layerW + 1) - 1
+            return baseAlpha / count
+        end
+    end
+
+    local function normalizeLayer(entry)
+        if type(entry) == "table" then
+            if entry.w then
+                return math.max(0, math.floor(entry.w)), (entry.color or {1,1,1,a0})
+            else
+                -- format {w, color}
+                return math.max(0, math.floor(entry[1] or 1)), (entry[2] or {1,1,1,a0})
+            end
+        else
+            -- number -> width, default color
+            return math.max(0, math.floor(tonumber(entry) or 1)), {1,1,1,a0}
+        end
+    end
+
+    local function drawCore(tx, ty, rot, sxx, syy, oxx, oyy, kkx, kky)
+        love.graphics.print(tostring(text), tx, ty, rot, sxx, syy, oxx, oyy, kkx, kky)
+    end
+
+    -- fallback layers if none provided: black outer, orange inner
+    if not layers or #layers == 0 then
+        layers = {
+            {3, {0,0,0,1}},
+            {1, {1,0.5,0,1}}
+        }
+    end
+
+    -- draw each layer in order (external -> internal)
+    for i = 1, #layers do
+        local layerW, color = normalizeLayer(layers[i])
+        local cr, cg, cb, ca = (color[1] or 1), (color[2] or 1), (color[3] or 1), (color[4] ~= nil and color[4] or a0)
+        local alpha = layerAlpha(ca, layerW)
+
+        love.graphics.setColor(cr, cg, cb, alpha)
+        for dx = -layerW, layerW do
+            for dy = -layerW, layerW do
+                if dx ~= 0 or dy ~= 0 then
+                    drawCore(x + dx, y + dy, r, sx, sy, ox, oy, kx, ky)
+                end
+            end
+        end
+    end
+
+    -- draw main text with original color
+    love.graphics.setColor(r0, g0, b0, a0)
+    drawCore(x, y, r, sx, sy, ox, oy, kx, ky)
+end
+
 function HelpFunctions.drawGrid(camera, font)
     local tileSize = 16
 

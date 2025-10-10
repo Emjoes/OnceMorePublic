@@ -19,13 +19,15 @@ function ui:script()
 	local curLevel = math.min(sm:get("level"), settings.LEVEL_COUNT)
 	local cx, cy = canvas:getWidth() / 2, canvas:getHeight() / 2
 	local lmt = 190
-	local bw, bh, bp, bmv = 480, 60, 20, 80
+	local bw, bh, bp, bmv = 700, 60, 20, 80
 	local totalH = curLevel * (bh + bp) - bp
 
 	for i = 1, curLevel do
 		local name = "level_" .. string.format("%02d", i) .. "_01"
+		local start = "start_level_" .. string.format("%02d", i)
+		
 		self:createButton({
-			i,
+			self:getGlobal(start),
 			cx - bw / 2, bmv + (i - 1) * (bh + bp),
 			bw, bh
 		}, function()
@@ -46,7 +48,7 @@ function ui:script()
 		end },
 	}
 	
-	local bw, bh, bp, bmv, bmh = 350, 60, 20, 40, 40
+	local bw, bh, bp, bmv, bmh = 450, 60, 20, 40, 40
 
 	for i, btn in ipairs(buttons) do
 		local name, callback = btn[1], btn[2]

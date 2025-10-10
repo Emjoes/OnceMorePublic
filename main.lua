@@ -102,6 +102,7 @@ function love.load()
 		pixel12 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 12),
 		pixel16 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 16),
 		pixel20 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 20),
+		pixel28 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 28),
 		pixel32 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 32),
 		pixel72 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 72),
 		pixel96 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 96),
@@ -190,12 +191,12 @@ function love.load()
 			love.graphics.setFont(fonts.pixel12)
 			love.graphics.setColor(0.5, 0.5, 0.5, 0.5)
 			
-			love.graphics.print(love.timer.getFPS(), 10, 10)
+			love.graphics.print(love.timer.getFPS(), 1, 1)
 			
 			if settings.DEBUG == 1 then
 				local buildText = "Build " .. settings.VERSION
 				local textWidth = fonts.pixel12:getWidth(buildText)
-				love.graphics.print(buildText, canvas:getWidth() - textWidth - 10, 10)
+				love.graphics.print(buildText, canvas:getWidth() - textWidth - 1, 1)
 				
 				if profiler.active then
 					love.graphics.setColor(1, 0, 0, 0.6)

@@ -29,7 +29,10 @@ function Hud:drawLowerText()
 		local textW = font:getWidth(text)
 		local textH = font:getHeight()
 
-		hf.drawOutlineText(text, (self.gm.screenW - textW) / 2, self.gm.screenH - textH - self.marginY, 3)
+		hf.drawLayeredOutlineText(text, (self.gm.screenW - textW) / 2, self.gm.screenH - textH - self.marginY, {
+			{6, wm.dropColor},
+			{3, {0, 0, 0}},
+		})
 	end
 end
 
@@ -72,12 +75,17 @@ function Hud:drawWeapon()
 		)
 		
 		if weapon.maxAmmo ~= -1 then
-			hf.drawOutlineText(
-				text,
-				self.marginX, 
-				self.gm.screenH - self.marginY - textH,
-				3
-			)
+			if weapon.ammo ~= 0 then
+				hf.drawLayeredOutlineText(text, self.marginX, self.gm.screenH - self.marginY - textH, {
+					{6, wm.dropColor},
+					{3, {0, 0, 0}},
+				})
+			else
+				love.graphics.setColor({ 0.5, 0.5, 0.5 })
+				hf.drawLayeredOutlineText(text, self.marginX, self.gm.screenH - self.marginY - textH, {
+					{3, {0, 0, 0}},
+				})
+			end
 		end
 	end
 end
@@ -128,12 +136,10 @@ function Hud:drawScore()
 	local textW = font:getWidth(text)
 	local textH = font:getHeight()
 	
-	hf.drawOutlineText(
-		text,
-		self.gm.screenW - self.marginX - textW, 
-		self.marginY,
-		3
-	)
+	hf.drawLayeredOutlineText(text, self.gm.screenW - self.marginX - textW, self.marginY, {
+		{6, wm.dropColor},
+		{3, {0, 0, 0}},
+	})
 	
 	local msg, time = scm:getMessage()
 	if msg then
@@ -148,12 +154,10 @@ function Hud:drawScore()
 		if visible then
 			love.graphics.setColor(wm.dropColor)
 			
-			hf.drawOutlineText(
-				msg,
-				self.gm.screenW - self.marginX - font:getWidth(msg), 
-				textH + self.marginY + 10,
-				3
-			)
+			hf.drawLayeredOutlineText(msg, self.gm.screenW - self.marginX - font:getWidth(msg), textH + self.marginY + 12, {
+				{6, wm.dropColor},
+				{3, {0, 0, 0}},
+			})
 		end
 	end
 end
@@ -174,7 +178,7 @@ function Hud:drawBossBar()
 	local barH = 18
 	local x = (self.gm.screenW - barW) / 2
 	local y = 25
-	local border = 4
+	local border = 3
 
 	local hp = math.max(0, boss.hp or 0)
 	local maxHp = math.max(1, boss.maxHp or 1)
@@ -188,7 +192,11 @@ function Hud:drawBossBar()
 	local fr, fg, fb, fa = fillColor[1] or 1, fillColor[2] or 1, fillColor[3] or 1, fillColor[4] or 1
 
 	love.graphics.push()
-	love.graphics.setColor(0, 0, 0, 1)
+	
+	love.graphics.setColor(wm.dropColor)
+	love.graphics.rectangle("fill", x - border * 2, y - border * 2, barW + border * 4, barH + border * 4, 4, 4)
+	
+	love.graphics.setColor(0, 0, 0)
 	love.graphics.rectangle("fill", x - border, y - border, barW + border * 2, barH + border * 2, 4, 4)
 
 	love.graphics.setColor(emptyR, emptyG, emptyB, emptyA)
@@ -203,20 +211,23 @@ function Hud:drawBossBar()
 	love.graphics.setColor(0, 0, 0, 0.08)
 	love.graphics.rectangle("fill", x + fillW, y, barW - fillW, barH, 3, 3)
 	
-	love.graphics.setColor(0, 0, 0, 1)
+	love.graphics.setColor(0, 0, 0)
 	love.graphics.rectangle("fill", x + barW / 2 - border / 2, y, border, barH)
 
 	local nameText = tostring(boss.bossName)
 	local nameW = font and font:getWidth(nameText) or 0
 	local nameH = font and font:getHeight() or 0
 	local nameX = (boss.gm.screenW - nameW) / 2
-	local nameY = y + barH + 10
+	local nameY = y + barH + 20
 
 	love.graphics.setColor(nameColor[1] or 1, nameColor[2] or 1, nameColor[3] or 1, nameColor[4] or 1)
 	local prevFont = love.graphics.getFont()
 	love.graphics.setFont(font)
 	
-	hf.drawOutlineText(nameText, nameX, nameY, 3)
+	hf.drawLayeredOutlineText(nameText, nameX, nameY, {
+		{6, wm.dropColor},
+		{3, {0, 0, 0}},
+	})
 
 	love.graphics.setFont(prevFont)
 	
@@ -226,24 +237,31 @@ end
 function Hud:drawTimer()
 	local text = scm:getTimeFormatted()
 	
-	hf.drawOutlineText(
-		text,
-		self.marginX, 
-		self.marginY,
-		3
-	)
+	hf.drawLayeredOutlineText(text, self.marginX, self.marginY, {
+		{6, wm.dropColor},
+		{3, {0, 0, 0}},
+	})
 end
 
 function Hud:draw()
-	self:drawLowerText()
 	self:drawBossBar()
+	
+	local prevFont = love.graphics.getFont()
+	love.graphics.setFont(self.gm.params.fonts.pixel28)
+	
+	self:drawLowerText()
 	
 	if self.gm.player and self.gm.player:isAlive() then
 		self:drawWeapon()
 		self:drawPerk()
-		self:drawTimer()
-		self:drawScore()
+		
+		hf.timeDelayEffect(function()
+			self:drawTimer()
+			self:drawScore()
+		end, 1 - self.gm.timeDelay)
 	end
+	
+	love.graphics.setFont(prevFont)
 
     love.graphics.setColor(1, 1, 1)
 end

@@ -5,6 +5,7 @@ local settings = require "config.settings"
 local scene = GameManager:new("scene")
 
 function scene:load()
+	self:setIdentity("scene_end")
 	self:setNextState("main_menu")
 	self:setMusicContinue(false)
 end
