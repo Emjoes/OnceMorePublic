@@ -49,6 +49,16 @@ function ObjectManager:new()
 			{-1, -0.5}, {-1, 0.5},
 		},
 	}
+	
+	self.presets.greenSofa = {
+		quad = {1, 7},
+		colliders = { { type = "rect", x = 0, y = 0, w = 2.8, h = 1.25 }, },
+		layer = "middle",
+		defaultCloseCells = { 
+			{0, -0.75}, {0, 0}, {0, 0.75},
+			{-1, -0.75}, {-1, 0}, {-1, 0.75},
+		},
+	}
 
     return self
 end

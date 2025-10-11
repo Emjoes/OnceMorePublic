@@ -140,6 +140,10 @@ function scene:keypressed(key, scancode)
 	self:defaultKeypressed(key, scancode)
 end
 
+function scene:keyreleased(key)
+	self:defaultKeyreleased(key)
+end
+
 function scene:mousepressed(x, y, button)
 	self:defaultMousepressed(x, y, button)
 end

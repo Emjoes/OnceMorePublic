@@ -22,6 +22,27 @@ local profiler = require "config.profiler"
 
 local camera, cursor, player, fonts, gamestates
 
+local _orig_getPosition, _orig_setPosition, _orig_mousepressed, _orig_mousereleased
+local cached_mouse_gx, cached_mouse_gy = 0, 0
+local screen_scale, screen_offset_x, screen_offset_y = 1, 0, 0
+
+local function recomputeScreenTransform()
+    local screenW, screenH = love.graphics.getDimensions()
+    screen_scale = math.min(screenW / settings.BASE_WIDTH, screenH / settings.BASE_HEIGHT)
+    screen_offset_x = (screenW - settings.BASE_WIDTH * screen_scale) / 2
+    screen_offset_y = (screenH - settings.BASE_HEIGHT * screen_scale) / 2
+end
+
+local function screenToGame(mx, my)
+    local gx = (mx - screen_offset_x) / screen_scale
+    local gy = (my - screen_offset_y) / screen_scale
+    if gx < 0 then gx = 0 end
+    if gx > settings.BASE_WIDTH then gx = settings.BASE_WIDTH end
+    if gy < 0 then gy = 0 end
+    if gy > settings.BASE_HEIGHT then gy = settings.BASE_HEIGHT end
+    return gx, gy
+end
+
 sm:load()
 options.load()
 
@@ -94,7 +115,6 @@ function love.load()
 		level_03_03 = require "states.levels.level_03_03",
 		level_03_04 = require "states.levels.level_03_04",
 		level_03_05 = require "states.levels.level_03_05",
-		level_03_06 = require "states.levels.level_03_06",
 		level_03_06 = require "states.levels.level_03_06",
 	}
 
@@ -172,12 +192,19 @@ function love.load()
 	
 	originalDraw = love.draw
 
-	love.draw = function()
-		local screenW, screenH = love.graphics.getDimensions()
-		local scale = math.min(screenW / settings.BASE_WIDTH, screenH / settings.BASE_HEIGHT)
+	recomputeScreenTransform()
 
-		local offsetX = (screenW - settings.BASE_WIDTH * scale) / 2
-		local offsetY = (screenH - settings.BASE_HEIGHT * scale) / 2
+	_orig_getPosition = love.mouse.getPosition
+	_orig_setPosition = love.mouse.setPosition
+	_orig_mousepressed = love.mousepressed
+	_orig_mousereleased = love.mousereleased
+
+	love.draw = function()
+		recomputeScreenTransform()
+		local screenW, screenH = love.graphics.getDimensions()
+		local scale = screen_scale
+		local offsetX = screen_offset_x
+		local offsetY = screen_offset_y
 	
 		love.graphics.setCanvas(canvas)
 		love.graphics.clear()
@@ -224,49 +251,21 @@ function love.load()
 		end
     end
 	
-	local function toGameCoords(mx, my)
-		local screenW, screenH = love.graphics.getDimensions()
-		local scale = math.min(screenW / settings.BASE_WIDTH, screenH / settings.BASE_HEIGHT)
-		local offsetX = (screenW - settings.BASE_WIDTH * scale) / 2
-		local offsetY = (screenH - settings.BASE_HEIGHT * scale) / 2
-
-		local gx = (mx - offsetX) / scale
-		local gy = (my - offsetY) / scale
-
-		if gx < 0 then gx = 0 end
-		if gx > settings.BASE_WIDTH  then gx = settings.BASE_WIDTH  end
-		if gy < 0 then gy = 0 end
-		if gy > settings.BASE_HEIGHT then gy = settings.BASE_HEIGHT end
-
-		return gx, gy
-	end
-
-	local _orig_getPosition = love.mouse.getPosition
 	function love.mouse.getPosition()
-		local mx, my = _orig_getPosition()
-		return toGameCoords(mx, my)
+		return cached_mouse_gx, cached_mouse_gy
 	end
 
 	function love.mouse.getX()
-		local mx, _ = _orig_getPosition()
-		local gx, _ = toGameCoords(mx, 0)
-		return gx
+		return cached_mouse_gx
 	end
 
 	function love.mouse.getY()
-		local _, my = _orig_getPosition()
-		local _, gy = toGameCoords(0, my)
-		return gy
+		return cached_mouse_gy
 	end
 
-	local _orig_setPosition = love.mouse.setPosition
 	function love.mouse.setPosition(gx, gy)
-		local screenW, screenH = love.graphics.getDimensions()
-		local scale = math.min(screenW / settings.BASE_WIDTH, screenH / settings.BASE_HEIGHT)
-		local offsetX = (screenW - settings.BASE_WIDTH * scale) / 2
-		local offsetY = (screenH - settings.BASE_HEIGHT * scale) / 2
-		local mx = gx * scale + offsetX
-		local my = gy * scale + offsetY
+		local mx = gx * screen_scale + screen_offset_x
+		local my = gy * screen_scale + screen_offset_y
 		return _orig_setPosition(mx, my)
 	end
 
@@ -279,28 +278,33 @@ function love.load()
 		local gx = love.mouse.getX()
 		return love.mouse.setPosition(gx, gy)
 	end
-	
-	local _orig_mousepressed = love.mousepressed
+
 	function love.mousepressed(x, y, button, istouch, presses)
-		local gx, gy = toGameCoords(x, y)
+		local gx, gy = screenToGame(x, y)
 		if _orig_mousepressed then
 			_orig_mousepressed(gx, gy, button, istouch, presses)
 		end
 	end
 
-	local _orig_mousereleased = love.mousereleased
 	function love.mousereleased(x, y, button, istouch, presses)
-		local gx, gy = toGameCoords(x, y)
+		local gx, gy = screenToGame(x, y)
 		if _orig_mousereleased then
 			_orig_mousereleased(gx, gy, button, istouch, presses)
 		end
 	end
 end
 
+function love.resize(w, h)
+	recomputeScreenTransform()
+end
+
 function love.update(dt)
 	if options.video.fps ~= 0 then
 		next_time = next_time + 1 / options.video.fps
 	end
+
+	local mx, my = _orig_getPosition()
+	cached_mouse_gx, cached_mouse_gy = screenToGame(mx, my)
 
 	Timer.update(dt)
 	

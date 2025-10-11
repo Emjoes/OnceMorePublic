@@ -128,6 +128,26 @@ function HelpFunctions.getQuadBounds(imageData, quad)
     return bounds
 end
 
+HelpFunctions._outlineCache = HelpFunctions._outlineCache or {}
+
+local function split_lines(str)
+    local t = {}
+    if not str then return t end
+    str = tostring(str)
+    local pos = 1
+    while true do
+        local s, e = string.find(str, "\n", pos, true)
+        if not s then
+            table.insert(t, string.sub(str, pos))
+            break
+        else
+            table.insert(t, string.sub(str, pos, s - 1))
+            pos = e + 1
+        end
+    end
+    return t
+end
+
 function HelpFunctions.drawOutlineText(text, x, y, w, r, sx, sy, ox, oy, kx, ky)
     r = r or 0
     sx = sx or 1
@@ -138,24 +158,81 @@ function HelpFunctions.drawOutlineText(text, x, y, w, r, sx, sy, ox, oy, kx, ky)
     ky = ky or 0
     w = w or 1
 
-    local r0, g0, b0, a0 = love.graphics.getColor()
-
-    love.graphics.setColor(0, 0, 0, a0 == 1 and 1 or a0 / ((2 * w + 1) * (2 * w + 1) - 1))
-
-    for dx = -w, w do
-        for dy = -w, w do
-            if dx ~= 0 or dy ~= 0 then
-                love.graphics.print(text, x + dx, y + dy, r, sx, sy, ox, oy, kx, ky)
+    if kx ~= 0 or ky ~= 0 then
+        local r0, g0, b0, a0 = love.graphics.getColor()
+        love.graphics.setColor(0, 0, 0, a0 == 1 and 1 or a0 / ((2 * w + 1) * (2 * w + 1) - 1))
+        for dx = -w, w do
+            for dy = -w, w do
+                if dx ~= 0 or dy ~= 0 then
+                    love.graphics.print(text, x + dx, y + dy, r, sx, sy, ox, oy, kx, ky)
+                end
             end
         end
+        love.graphics.setColor(r0, g0, b0, a0)
+        love.graphics.print(text, x, y, r, sx, sy, ox, oy, kx, ky)
+        return
     end
 
+    local font = love.graphics.getFont()
+    local txt = tostring(text)
+    local lines = split_lines(txt)
+    local textW = 0
+    for _, line in ipairs(lines) do
+        local lw = font:getWidth(line)
+        if lw > textW then textW = lw end
+    end
+    local textH = #lines * font:getHeight()
+
+    local r0, g0, b0, a0 = love.graphics.getColor()
+    a0 = (a0 == nil) and 1 or a0
+
+    local key = table.concat({
+        "text", "|", txt, "|font", tostring(font), "|w", tostring(w), "|a", tostring(a0)
+    }, ":")
+
+    if not HelpFunctions._outlineCache[key] then
+        local canvasW = math.max(1, math.ceil(textW + 2 * w))
+        local canvasH = math.max(1, math.ceil(textH + 2 * w))
+
+        local canvas = love.graphics.newCanvas(canvasW, canvasH)
+        local prevCanvas = love.graphics.getCanvas()
+        local prevBlendMode, prevAlphaMode = love.graphics.getBlendMode()
+        local prevColor = {love.graphics.getColor()}
+
+        love.graphics.setCanvas(canvas)
+        love.graphics.clear()
+        love.graphics.setBlendMode("alpha")
+
+        local outlineAlpha = (a0 == 1) and 1 or a0 / ((2 * w + 1) * (2 * w + 1) - 1)
+        love.graphics.setColor(0, 0, 0, outlineAlpha)
+
+        for dx = -w, w do
+            for dy = -w, w do
+                if dx ~= 0 or dy ~= 0 then
+                    local drawY = w + (font:getHeight() * 0)
+                    love.graphics.print(txt, w + dx, w + dy)
+                end
+            end
+        end
+
+        love.graphics.setCanvas(prevCanvas)
+        love.graphics.setBlendMode(prevBlendMode, prevAlphaMode)
+        love.graphics.setColor(unpack(prevColor))
+
+        HelpFunctions._outlineCache[key] = {canvas = canvas, w = w, tw = textW, th = textH}
+    end
+
+    local cached = HelpFunctions._outlineCache[key]
+    local canvas = cached.canvas
+    local pad = cached.w
+
+    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.draw(canvas, x, y, r, sx, sy, ox + pad, oy + pad)
     love.graphics.setColor(r0, g0, b0, a0)
     love.graphics.print(text, x, y, r, sx, sy, ox, oy, kx, ky)
 end
 
 function HelpFunctions.drawLayeredOutlineText(text, x, y, layers, r, sx, sy, ox, oy, kx, ky)
-    -- defaults
     r = r or 0
     sx = sx or 1
     sy = sy or sx
@@ -164,63 +241,157 @@ function HelpFunctions.drawLayeredOutlineText(text, x, y, layers, r, sx, sy, ox,
     kx = kx or 0
     ky = ky or 0
 
-    local r0, g0, b0, a0 = love.graphics.getColor()
-    a0 = (a0 == nil) and 1 or a0
+    if kx ~= 0 or ky ~= 0 then
+        local r0, g0, b0, a0 = love.graphics.getColor()
+        a0 = (a0 == nil) and 1 or a0
 
-    local function layerAlpha(baseAlpha, layerW)
-        if baseAlpha == 1 then
-            return 1
-        else
-            local count = (2 * layerW + 1) * (2 * layerW + 1) - 1
-            return baseAlpha / count
-        end
-    end
-
-    local function normalizeLayer(entry)
-        if type(entry) == "table" then
-            if entry.w then
-                return math.max(0, math.floor(entry.w)), (entry.color or {1,1,1,a0})
+        local function layerAlpha(baseAlpha, layerW)
+            if baseAlpha == 1 then
+                return 1
             else
-                -- format {w, color}
-                return math.max(0, math.floor(entry[1] or 1)), (entry[2] or {1,1,1,a0})
+                local count = (2 * layerW + 1) * (2 * layerW + 1) - 1
+                return baseAlpha / count
             end
-        else
-            -- number -> width, default color
-            return math.max(0, math.floor(tonumber(entry) or 1)), {1,1,1,a0}
         end
-    end
 
-    local function drawCore(tx, ty, rot, sxx, syy, oxx, oyy, kkx, kky)
-        love.graphics.print(tostring(text), tx, ty, rot, sxx, syy, oxx, oyy, kkx, kky)
-    end
+        local function normalizeLayer(entry)
+            if type(entry) == "table" then
+                if entry.w then
+                    return math.max(0, math.floor(entry.w)), (entry.color or {1,1,1,a0})
+                else
+                    return math.max(0, math.floor(entry[1] or 1)), (entry[2] or {1,1,1,a0})
+                end
+            else
+                return math.max(0, math.floor(tonumber(entry) or 1)), {1,1,1,a0}
+            end
+        end
 
-    -- fallback layers if none provided: black outer, orange inner
-    if not layers or #layers == 0 then
-        layers = {
-            {3, {0,0,0,1}},
-            {1, {1,0.5,0,1}}
-        }
-    end
+        local function drawCore(tx, ty, rot, sxx, syy, oxx, oyy, kkx, kky)
+            love.graphics.print(tostring(text), tx, ty, rot, sxx, syy, oxx, oyy, kkx, kky)
+        end
 
-    -- draw each layer in order (external -> internal)
-    for i = 1, #layers do
-        local layerW, color = normalizeLayer(layers[i])
-        local cr, cg, cb, ca = (color[1] or 1), (color[2] or 1), (color[3] or 1), (color[4] ~= nil and color[4] or a0)
-        local alpha = layerAlpha(ca, layerW)
+        for i = 1, #layers do
+            local layerW, color = normalizeLayer(layers[i])
+            local cr, cg, cb, ca = (color[1] or 1), (color[2] or 1), (color[3] or 1), (color[4] ~= nil and color[4] or a0)
+            local alpha = layerAlpha(ca, layerW)
 
-        love.graphics.setColor(cr, cg, cb, alpha)
-        for dx = -layerW, layerW do
-            for dy = -layerW, layerW do
-                if dx ~= 0 or dy ~= 0 then
-                    drawCore(x + dx, y + dy, r, sx, sy, ox, oy, kx, ky)
+            love.graphics.setColor(cr, cg, cb, alpha)
+            for dx = -layerW, layerW do
+                for dy = -layerW, layerW do
+                    if dx ~= 0 or dy ~= 0 then
+                        drawCore(x + dx, y + dy, r, sx, sy, ox, oy, kx, ky)
+                    end
                 end
             end
         end
+
+        love.graphics.setColor(r0, g0, b0, a0)
+        drawCore(x, y, r, sx, sy, ox, oy, kx, ky)
+        return
     end
 
-    -- draw main text with original color
+    local font = love.graphics.getFont()
+    local txt = tostring(text)
+    local lines = split_lines(txt)
+    local textW = 0
+    for _, line in ipairs(lines) do
+        local lw = font:getWidth(line)
+        if lw > textW then textW = lw end
+    end
+    local textH = #lines * font:getHeight()
+
+    local r0, g0, b0, a0 = love.graphics.getColor()
+    a0 = (a0 == nil) and 1 or a0
+
+    local layers_ser = {}
+    local maxW = 0
+    for i = 1, #layers do
+        local entry = layers[i]
+        local layerW, color
+        if type(entry) == "table" then
+            if entry.w then
+                layerW = math.max(0, math.floor(entry.w))
+                color = entry.color or {1,1,1,a0}
+            else
+                layerW = math.max(0, math.floor(entry[1] or 1))
+                color = entry[2] or {1,1,1,a0}
+            end
+        else
+            layerW = math.max(0, math.floor(tonumber(entry) or 1))
+            color = {1,1,1,a0}
+        end
+        maxW = math.max(maxW, layerW)
+        layers_ser[i] = layerW .. "," .. (color[1] or 1) .. "," .. (color[2] or 1) .. "," .. (color[3] or 1) .. "," .. (color[4] ~= nil and color[4] or a0)
+    end
+
+    local key = table.concat({
+        "lt", "|", txt, "|font", tostring(font), "|maxW", tostring(maxW), "|layers", table.concat(layers_ser, ";"), "|a", tostring(a0)
+    }, ":")
+
+    if not HelpFunctions._outlineCache[key] then
+        local canvasW = math.max(1, math.ceil(textW + 2 * maxW))
+        local canvasH = math.max(1, math.ceil(textH + 2 * maxW))
+
+        local canvas = love.graphics.newCanvas(canvasW, canvasH)
+        local prevCanvas = love.graphics.getCanvas()
+        local prevBlendMode, prevAlphaMode = love.graphics.getBlendMode()
+        local prevColor = {love.graphics.getColor()}
+
+        love.graphics.setCanvas(canvas)
+        love.graphics.clear()
+        love.graphics.setBlendMode("alpha")
+
+        local function layerAlpha(baseAlpha, layerW)
+            if baseAlpha == 1 then
+                return 1
+            else
+                local count = (2 * layerW + 1) * (2 * layerW + 1) - 1
+                return baseAlpha / count
+            end
+        end
+
+        local function normalizeLayer(entry)
+            if type(entry) == "table" then
+                if entry.w then
+                    return math.max(0, math.floor(entry.w)), (entry.color or {1,1,1,a0})
+                else
+                    return math.max(0, math.floor(entry[1] or 1)), (entry[2] or {1,1,1,a0})
+                end
+            else
+                return math.max(0, math.floor(tonumber(entry) or 1)), {1,1,1,a0}
+            end
+        end
+
+        for i = 1, #layers do
+            local layerW, color = normalizeLayer(layers[i])
+            local cr, cg, cb, ca = (color[1] or 1), (color[2] or 1), (color[3] or 1), (color[4] ~= nil and color[4] or a0)
+            local alpha = layerAlpha(ca, layerW)
+
+            love.graphics.setColor(cr, cg, cb, alpha)
+            for dx = -layerW, layerW do
+                for dy = -layerW, layerW do
+                    if dx ~= 0 or dy ~= 0 then
+                        love.graphics.print(txt, maxW + dx, maxW + dy)
+                    end
+                end
+            end
+        end
+
+        love.graphics.setCanvas(prevCanvas)
+        love.graphics.setBlendMode(prevBlendMode, prevAlphaMode)
+        love.graphics.setColor(unpack(prevColor))
+
+        HelpFunctions._outlineCache[key] = {canvas = canvas, w = maxW}
+    end
+
+    local cached = HelpFunctions._outlineCache[key]
+    local canvas = cached.canvas
+    local pad = cached.w
+
+    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.draw(canvas, x, y, r, sx, sy, ox + pad, oy + pad)
     love.graphics.setColor(r0, g0, b0, a0)
-    drawCore(x, y, r, sx, sy, ox, oy, kx, ky)
+    love.graphics.print(text, x, y, r, sx, sy, ox, oy, kx, ky)
 end
 
 function HelpFunctions.drawGrid(camera, font)

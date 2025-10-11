@@ -28,6 +28,8 @@ function Hud:drawLowerText()
 		local font = love.graphics.getFont()
 		local textW = font:getWidth(text)
 		local textH = font:getHeight()
+		
+		love.graphics.setColor(1, 1, 1)
 
 		hf.drawLayeredOutlineText(text, (self.gm.screenW - textW) / 2, self.gm.screenH - textH - self.marginY, {
 			{6, wm.dropColor},
@@ -136,6 +138,8 @@ function Hud:drawScore()
 	local textW = font:getWidth(text)
 	local textH = font:getHeight()
 	
+	love.graphics.setColor(1, 1, 1)
+	
 	hf.drawLayeredOutlineText(text, self.gm.screenW - self.marginX - textW, self.marginY, {
 		{6, wm.dropColor},
 		{3, {0, 0, 0}},
@@ -236,6 +240,8 @@ end
 
 function Hud:drawTimer()
 	local text = scm:getTimeFormatted()
+	
+	love.graphics.setColor(1, 1, 1)
 	
 	hf.drawLayeredOutlineText(text, self.marginX, self.marginY, {
 		{6, wm.dropColor},

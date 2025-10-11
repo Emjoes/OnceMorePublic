@@ -53,11 +53,11 @@ function level:script()
 		{"stay", -1},
 	})
 	
-	self:createEnemy(1, 14, 19, {
-		{"walk", 14, 13},
-		{"walk", 9, 13},
-		{"walk", 9, 19},
-		{"walk", 14, 19},
+	self:createEnemy(1, 13, 19, {
+		{"walk", 13, 13},
+		{"walk", 10, 13},
+		{"walk", 10, 19},
+		{"walk", 13, 19},
 	}):setNewWeapon("pistol")
 	
 	self:createEnemy(1, 14.5, 4.5, {
@@ -589,6 +589,8 @@ function level:createLayout()
 	self:createObject("bathCarpet", 10.125, 3.375)
 	self:createObject("sink", 15.0625, 6.5, 180)
 	self:createObject("toilet", 14.75, 2.5, 180)
+	self:createObject("greenSofa", 14.525, 18.825, 180)
+	self:createObject("greenSofa", 14.525, 13.225, 180)
 end
 
 return level

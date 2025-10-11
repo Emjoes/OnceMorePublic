@@ -37,7 +37,10 @@ GameManager.__index = GameManager
 function GameManager:new(state)
     local self = setmetatable({}, GameManager)
 	
-	self.state = state
+	self.timer = Timer.new()
+	self.globTimer = Timer.new()
+	
+	self:setState(state)
 	self.startState = state
 	
 	self.hudArrowLeft = love.graphics.newImage("assets/gfx/imgs/hud/arrow_left.png")
@@ -57,8 +60,6 @@ function GameManager:new(state)
 	
 	self.screenW = canvas:getWidth()
 	self.screenH = canvas:getHeight()
-	
-	self.timer = Timer.new()
 	
 	self:reset()
 	
@@ -200,9 +201,10 @@ function GameManager:defaultUpdate(dt)
     if self.identity ~= "console" then
         self.params.cursor:update(realDT * timeScale)
     end
-
-    if not self.isStartWaiting and self.timer then
+	
+    if not self.isStartWaiting then
 		self.timer:update(realDT * timeScale)
+		self.globTimer:update(realDT * timeScale)
 	end
 
     if not self.isStartWaiting then
@@ -1904,6 +1906,17 @@ function GameManager:isPlayingMusic(music)
 end
 
 function GameManager:setState(state)
+	if state == "scene" then
+		if self._skipTimerDelay then
+			self.timer:cancel(self._skipTimerDelay)
+		end
+		
+		self.skipDelay = false
+		self._skipTimerDelay = self.timer:after(2, function()
+			self.skipDelay = true
+		end)
+	end
+	
 	self.state = state
 end
 
@@ -2036,18 +2049,13 @@ end
 
 
 function GameManager:setGlobalTimer(func)
-    if not self.timer then
-        self.timer = Timer.new()
-    end
     self:cancelGlobalTimer()
-    self.timer:script(func)
+    self.globTimer:script(func)
 	self.globalTimer = true
 end
 
 function GameManager:cancelGlobalTimer()
-    if self.timer then
-        self.timer:clear()
-    end
+	self.globTimer:clear()
     self.globalTimer = false
 end
 
@@ -3499,7 +3507,7 @@ function GameManager:loadSkipLabel()
 				font = font,
 				color = {
 					normal = {
-						fg = {1, 1, 1, self.skipAlpha or 0}
+						fg = {0.5, 0.5, 0.5, self.skipAlpha or 0}
 					}
 				},
 			},
@@ -3555,7 +3563,8 @@ function GameManager:drawHud()
 end
 
 function GameManager:updateSkipAlpha()
-	if self.skipAlpha and self.skipAlpha ~= 0 and self.skipAlpha ~= 1 then return end
+	if self.skipAlpha and self.skipAlpha ~= 0 and self.skipAlpha ~= 1 
+			or not self.skipDelay or self.leaving then return end
 	
 	self.skipAlpha = self.skipAlpha or 0
 	
