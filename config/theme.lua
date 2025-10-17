@@ -36,6 +36,12 @@ theme.choiceColor = {
 	active   = { bg = { 0.55, 0.15, 0.00, 1.00 }, fg = { 1.00, 1.00, 1.00, 1.00 } },
 }
 
+theme.choiceMadeColor = {
+	normal   = { bg = { 0.20, 0.20, 0.20, 1.00 }, fg = { 0.40, 0.40, 0.40, 1.00 } },
+	hovered  = { bg = { 0.80, 0.40, 0.00, 1.00 }, fg = { 1.00, 1.00, 1.00, 1.00 } },
+	active   = { bg = { 0.55, 0.15, 0.00, 1.00 }, fg = { 1.00, 1.00, 1.00, 1.00 } },
+}
+
 theme.color = theme.defaultColor
 theme.cornerRadius = 15
 theme.alpha = 1

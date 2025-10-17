@@ -1,7 +1,7 @@
 local Object = {}
 Object.__index = Object
 
-function Object:new(name, image, quad, row, col, rotation, colliders, tileSize)
+function Object:new(name, image, quad, row, col, rotation, tileSize)
     local self = setmetatable({}, Object)
 
     self.name = name
@@ -9,7 +9,6 @@ function Object:new(name, image, quad, row, col, rotation, colliders, tileSize)
     self.row = row
     self.col = col
 	self.rotation = math.rad(rotation)
-    self.colliders = colliders or {}
     self.tileSize = tileSize or 16
 	
 	local qrow = quad[1]
@@ -37,7 +36,23 @@ function Object:new(name, image, quad, row, col, rotation, colliders, tileSize)
 end
 
 function Object:draw()
-    love.graphics.draw(self.image, self.quad, self.x, self.y, self.rotation, 1, 1, self.ox, self.oy)
+	if not self.destroyed then
+		love.graphics.draw(self.image, self.quad, self.x, self.y, self.rotation, 1, 1, self.ox, self.oy)
+	end
+end
+
+function Object:destroy()
+	if not self.destroyed then
+		if self.onDestroy then
+			self.onDestroy({x = self.x, y = self.y})
+		end
+		
+		self.destroyed = true
+		
+		for _, col in ipairs(self.colliders) do
+			col:destroy()
+		end
+	end
 end
 
 return Object

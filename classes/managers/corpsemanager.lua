@@ -122,7 +122,11 @@ function CorpseManager:create(world, name, x, y, angle, inplace, speed)
 
     corpse.body:setPreSolve(function(corpseCollider, other, contact)
         local otherClass = other.collision_class
-        if otherClass == "Wall" or otherClass == "Glass" or otherClass == "Door" and other.owner.closed then
+        if otherClass == "Wall" 
+				or otherClass == "Glass" 
+				or otherClass == "Door" and other.owner.closed
+				or otherClass == "Hole"	then
+				
 			contact:setEnabled(false)
         end
     end)
@@ -159,6 +163,8 @@ function CorpseManager:update(dt)
 end
 
 function CorpseManager:checkEnters(corpse, firstTime)
+	local checkClasses = {"Wall", "Glass", "Door", "Hole"}
+
 	local function checkEnter(corpse, other)
 		if other.collision_class ~= "Door" or other.owner.closed then
 			local cx_now, cy_now = corpse.body:getPosition()
@@ -188,13 +194,13 @@ function CorpseManager:checkEnters(corpse, firstTime)
 
 	if firstTime then
 		local c = getRectCorners(corpse.body:getX(), corpse.body:getY(), corpse.width, corpse.height, corpse.angle)
-		local cols = corpse.body.world:queryPolygonArea({c[1].x, c[1].y, c[2].x, c[2].y, c[3].x, c[3].y, c[4].x, c[4].y}, {"Wall", "Glass", "Door"})
+		local cols = corpse.body.world:queryPolygonArea({c[1].x, c[1].y, c[2].x, c[2].y, c[3].x, c[3].y, c[4].x, c[4].y}, checkClasses)
 		
 		for _, other in ipairs(cols) do
 			checkEnter(corpse, other)
 		end
 	else
-		for _, col in ipairs({"Wall", "Glass", "Door"}) do
+		for _, col in ipairs(checkClasses) do
 			if corpse.body:enter(col) then
 				local other = corpse.body:getEnterCollisionData(col).collider
 				checkEnter(corpse, other)

@@ -249,7 +249,17 @@ function Hud:drawTimer()
 	})
 end
 
+function Hud:drawEnemyMarks()
+	if not self.gm then return end
+	
+	for _, enemy in ipairs(self.gm.enemies) do
+		enemy:drawMark()
+	end
+end
+
 function Hud:draw()
+	self:drawEnemyMarks()
+
 	self:drawBossBar()
 	
 	local prevFont = love.graphics.getFont()

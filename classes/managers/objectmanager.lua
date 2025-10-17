@@ -1,3 +1,5 @@
+local wm = require "classes.managers.weaponmanager"
+
 local settings = require "config.settings"
 
 local ObjectManager = {}
@@ -58,6 +60,17 @@ function ObjectManager:new()
 			{0, -0.75}, {0, 0}, {0, 0.75},
 			{-1, -0.75}, {-1, 0}, {-1, 0.75},
 		},
+	}
+	
+	self.presets.weaponBox = {
+		quad = {1, 8},
+		colliders = { { type = "rect", x = 0, y = 0, w = 1, h = 1 }, },
+		layer = "upper",
+		onDestroy = function(pos)
+			wm:createWeapon("rifle"):drop(pos.x + 16, pos.y, nil, nil, true)
+			wm:createWeapon("rifle"):drop(pos.x - 16, pos.y, nil, nil, true)
+			wm:createWeapon("shotgun"):drop(pos.x, pos.y + (pos.y > 128 and -12 or 12), nil, nil, true)
+		end
 	}
 
     return self
@@ -127,24 +140,6 @@ function ObjectManager:createObjectFromPreset(name, row, col, rotation, opts)
 
     local tileSize = opts.tileSize or preset.tileSize or 16
 
-    local createdColls = {}
-    if self:withObjects(name) and preset.colliders then
-        for _, c in ipairs(preset.colliders) do
-            if c.type == "rect" then
-                local realR = row + (c.y or 0) - (c.h / 2)
-                local realC = col + (c.x or 0) - (c.w / 2)
-                local created = self:createRectCollider(realR, realC, c.w or 1, c.h or 1, "Object", tileSize)
-				created:setAngle(math.rad(rotation or 0))
-                table.insert(createdColls, created)
-            elseif c.type == "circle" then
-                local realR = row + (c.y or 0)
-                local realC = col + (c.x or 0)
-                local created = self:createCircleCollider(realR, realC, c.r or 0.5, "Object", tileSize)
-                table.insert(createdColls, created)
-            end
-        end
-    end
-
     local offsets = opts.closeOffsets or preset.defaultCloseCells
     local cellsToBlock = resolveOffsetsToCells(row, col, offsets)
 
@@ -170,11 +165,33 @@ function ObjectManager:createObjectFromPreset(name, row, col, rotation, opts)
 		quad, 
 		row, 
 		col, 
-		rotation or 0, 
-		createdColls, 
+		rotation or 0,
 		tileSize
 	)
 	obj.layer = preset.layer
+	obj.onDestroy = preset.onDestroy
+
+    local createdColls = {}
+    if self:withObjects(name) and preset.colliders then
+        for _, c in ipairs(preset.colliders) do
+            if c.type == "rect" then
+                local realR = row + (c.y or 0) - (c.h / 2)
+                local realC = col + (c.x or 0) - (c.w / 2)
+                local created = self:createRectCollider(realR, realC, c.w or 1, c.h or 1, "Object", preset.layer, tileSize)
+				created:setAngle(math.rad(rotation or 0))
+				created.owner = obj
+                table.insert(createdColls, created)
+            elseif c.type == "circle" then
+                local realR = row + (c.y or 0)
+                local realC = col + (c.x or 0)
+                local created = self:createCircleCollider(realR, realC, c.r or 0.5, "Object", preset.layer, tileSize)
+				created.owner = obj
+                table.insert(createdColls, created)
+            end
+        end
+    end
+	
+	obj.colliders = createdColls
 
     obj._blockedCells = {}
     if self:withObjects(name) and self.pathMap and #cellsToBlock > 0 then
@@ -258,7 +275,6 @@ function ObjectManager:destroy()
             o.colliders = {}
         end
 		
-        if o.destroy then pcall(function() o:destroy() end) end
         table.remove(self.objects, i)
     end
 end
@@ -271,25 +287,29 @@ function ObjectManager:draw(layer)
 	end
 end
 
-function ObjectManager:createRectCollider(realRow, realCol, w, h, tag, tileSize)
+function ObjectManager:createRectCollider(realRow, realCol, w, h, tag, layer, tileSize)
     local px = (realCol - 0.5) * tileSize
     local py = (realRow - 0.5) * tileSize
     local pw = (w or 1) * tileSize
     local ph = (h or 1) * tileSize
 
     local col = world:newRectangleCollider(px, py, pw, ph)
+	col.width = pw
+	col.height = ph
     col:setType("static")
     col:setCollisionClass(tag)
+	col.layer = layer
     return col
 end
 
-function ObjectManager:createCircleCollider(realRow, realCol, r, tag, tileSize)
+function ObjectManager:createCircleCollider(realRow, realCol, r, tag, layer, tileSize)
     local px = (realCol - 0.5) * tileSize
     local py = (realRow - 0.5) * tileSize
     local pr = (r or 0.5) * tileSize
     local col = world:newCircleCollider(px, py, pr)
     col:setType("static")
     col:setCollisionClass(tag)
+	col.layer = layer
     return col
 end
 

@@ -224,7 +224,7 @@
 		{ "text": "Почему я не могу умереть?", "id": 8 },
 		{ "text": "Что скрывается за «Mile & Stone»?", "id": 11 },
 		{ "text": "Где сейчас находится <victor>Виктор</victor>?", "id": 14, "lockAfter": 19 },
-		{ "text": "Где сейчас находится <derrick>Деррик</derrick>?", "id": 22, "unlockAfter": 19 }
+		{ "text": "Так... где сейчас находится <derrick>Деррик</derrick>?", "id": 22, "unlockAfter": 19 }
 	  ] },
 	  
 	  { "text": "Что?! Ты серьёзно? Ну ты даёшь!", "char": "mike" },
@@ -565,7 +565,7 @@
 		{ "text": "Why can’t I die?", "id": 8 },
 		{ "text": "What’s behind «Mile & Stone»?", "id": 11 },
 		{ "text": "Where is <victor>Victor</victor> right now?", "id": 14, "lockAfter": 19 },
-		{ "text": "Where is <derrick>Derrick</derrick> right now?", "id": 22, "unlockAfter": 19 }
+		{ "text": "So... where is <derrick>Derrick</derrick> right now?", "id": 22, "unlockAfter": 19 }
 	  ] },
 	  
 	  { "text": "What?! Are you serious? You’re unbelievable!", "char": "mike" },

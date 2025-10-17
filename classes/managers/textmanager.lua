@@ -210,6 +210,7 @@ function TextManager.load(sceneName, gamemanager)
         TextManager.texts = parsed["english"][sceneName]
     end
 
+	TextManager.textTag = sceneName
     TextManager.gamemanager = gamemanager
     TextManager.currentIndex = 1
     TextManager.currentText = TextManager.texts[1] and TextManager.texts[1].text or ""
@@ -300,44 +301,54 @@ function TextManager.update(dt)
             local buttonFont = TextManager.gamemanager.params.fonts.pixel16
             local choices = TextManager.getAvailableChoices()
 
-            if not current.buttonWidth then
-                current.buttonWidth = -1
-                for i, ch in ipairs(choices) do
-                    local plain = TextManager._stripTags(ch.text or "")
-                    local tw = buttonFont:getWidth(plain) + TextManager.buttonPaddingHorizontal * 2
-                    if current.buttonWidth < tw then
-                        current.buttonWidth = tw
-                    end
+            local buttonWidth = -1
+            for i, ch in ipairs(choices) do
+                local plain = TextManager._stripTags(ch.text or "")
+                local tw = buttonFont:getWidth(plain) + TextManager.buttonPaddingHorizontal * 2
+                if buttonWidth < tw then
+                    buttonWidth = tw
                 end
             end
 
             local canvasH = canvas:getHeight()
-			if TextManager.gamemanager and TextManager.gamemanager.dress then
-				for i, ch in ipairs(choices) do
-					local x = TextManager.buttonMarginHorizontal
-					local y = canvasH - TextManager.buttonMarginVertical - (#choices - i + 1) * (TextManager.buttonHeight + TextManager.buttonPaddingVertical) + TextManager.buttonPaddingVertical
-					local w = current.buttonWidth
-					local h = TextManager.buttonHeight
+            TextManager.pressedChoices = TextManager.pressedChoices or {}
 
-					local res = TextManager.gamemanager.dress:Button("", { font = buttonFont, id = i }, x, y, w, h)
-					local segments = TextManager._buildAllSegments(ch.text or "")
-					table.insert(TextManager._choiceDrawItems, {
-						segments = segments,
-						x = x, y = y, w = w, h = h,
-						font = buttonFont
-					})
+            if TextManager.gamemanager and TextManager.gamemanager.dress then
+                for i, ch in ipairs(choices) do
+                    local x = TextManager.buttonMarginHorizontal
+                    local y = canvasH - TextManager.buttonMarginVertical - (#choices - i + 1) * (TextManager.buttonHeight + TextManager.buttonPaddingVertical) + TextManager.buttonPaddingVertical
+                    local w = buttonWidth
+                    local h = TextManager.buttonHeight
+					
+					local key = TextManager.textTag .. "_" .. tostring(TextManager.currentIndex) .. "_" .. tostring(ch.order)
+                    local isPressed = TextManager.pressedChoices[key] == true
 
-					if res.hit then
-						TextManager.currentIndex = ch.id
-						TextManager.currentText = TextManager.texts[TextManager.currentIndex].text
-						TextManager.currentTextLength = TextManager._getPlainLength(TextManager.currentText or "")
-						TextManager.visibleLength = 0
-						TextManager.speedUp = false
-						TextManager.shown[TextManager.currentIndex] = true
-						return
-					end
-				end
-			end
+                    local btnOpts = { font = buttonFont, id = i }
+                    if isPressed then
+                        btnOpts.color = theme.choiceMadeColor
+                    end
+
+                    local res = TextManager.gamemanager.dress:Button("", btnOpts, x, y, w, h)
+                    local segments = TextManager._buildAllSegments(ch.text or "")
+                    table.insert(TextManager._choiceDrawItems, {
+                        segments = segments,
+                        x = x, y = y, w = w, h = h,
+                        font = buttonFont,
+						alpha = isPressed and 0.6 or 1
+                    })
+
+                    if res.hit then
+                        TextManager.pressedChoices[key] = true
+                        TextManager.currentIndex = ch.id
+                        TextManager.currentText = TextManager.texts[TextManager.currentIndex].text
+                        TextManager.currentTextLength = TextManager._getPlainLength(TextManager.currentText or "")
+                        TextManager.visibleLength = 0
+                        TextManager.speedUp = false
+                        TextManager.shown[TextManager.currentIndex] = true
+                        return
+                    end
+                end
+            end
         end
 
         if current and current.camera and TextManager.lastCameraIndex ~= TextManager.currentIndex then
@@ -610,10 +621,12 @@ function TextManager.draw(font)
     end
 end
 
-
 function TextManager.drawChoice()
     if TextManager._choiceDrawItems and #TextManager._choiceDrawItems > 0 then
+		TextManager.pressedChoices = TextManager.pressedChoices or {}
+		
         local prevFont = love.graphics.getFont()
+		
         for _, it in ipairs(TextManager._choiceDrawItems) do
             love.graphics.setFont(it.font)
 			
@@ -621,9 +634,11 @@ function TextManager.drawChoice()
             for _, seg in ipairs(it.segments) do
                 if seg.text ~= "\n" then cleanW = cleanW + it.font:getWidth(seg.text) end
             end
+			
             local textX = it.x + (it.w / 2) - (cleanW / 2)
             local textY = it.y + (it.h / 2) - (it.font:getHeight() / 2)
             local x = textX
+			
             for _, seg in ipairs(it.segments) do
                 if seg.text == "\n" then
 				
@@ -634,19 +649,22 @@ function TextManager.drawChoice()
                             local rr = tonumber(hex2:sub(2,3), 16) / 255
                             local gg = tonumber(hex2:sub(4,5), 16) / 255
                             local bb = tonumber(hex2:sub(6,7), 16) / 255
-                            love.graphics.setColor(rr, gg, bb)
+                            love.graphics.setColor(rr, gg, bb, it.alpha)
                         else
-                            love.graphics.setColor(1, 1, 1)
+                            love.graphics.setColor(1, 1, 1, it.alpha)
                         end
                     else
-                        love.graphics.setColor(1, 1, 1)
+                        love.graphics.setColor(1, 1, 1, it.alpha)
                     end
+					
                     love.graphics.print(seg.text, x, textY)
+					
                     x = x + it.font:getWidth(seg.text)
                 end
             end
-            love.graphics.setColor(1, 1, 1)
         end
+		
+		love.graphics.setColor(1, 1, 1)
         love.graphics.setFont(prevFont)
     end
 end
@@ -656,7 +674,7 @@ function TextManager.getAvailableChoices()
     if not current or not current.choice then return {} end
 
     local available = {}
-    for _, ch in ipairs(current.choice) do
+    for i, ch in ipairs(current.choice) do
         local show = true
 
         if ch.lockAfter and TextManager.shown[ch.lockAfter] then
@@ -668,6 +686,7 @@ function TextManager.getAvailableChoices()
         end
 
         if show then
+			ch.order = i
             table.insert(available, ch)
         end
     end
@@ -812,6 +831,7 @@ function TextManager.clearText()
 end
 
 function TextManager.clearDialog()
+	TextManager.pressedChoices = {}
     TextManager.dialogs = nil
     TextManager.dialogIndex = 1
     TextManager.dialogActive = false

@@ -232,7 +232,11 @@ function Weapon:checkWall(world, rotation)
 		local collider = fixture:getUserData()
 		local class = collider.collision_class
 		
-		if collider and (class == "Wall" or class == "Door" or class == "Glass" and not collider.owner.broken) then
+		if collider 
+				and (class == "Wall" or class == "Door" 
+				or class == "Glass" and not collider.owner.broken
+				or class == "Object" and collider.layer == "upper") then
+				
 			hit = true
 			return 0
 		end

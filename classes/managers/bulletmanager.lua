@@ -83,7 +83,10 @@ function BulletManager:update(camera, dt)
 					local relevant = false
 					if cls == "EnemyShoulder" and (collider.collision_class == "Bullet_Player" or collider.collision_class == "Bullet") then relevant = true end
 					if cls == "Player" and (collider.collision_class == "Bullet_Enemy" or collider.collision_class == "Bullet") then relevant = true end
-					if cls == "Glass" or cls == "Door" or cls == "Wall" then relevant = true end
+					if cls == "Glass" and other.owner and not other.owner.broken then relevant = true end
+					if cls == "Door" then relevant = true end
+					if cls == "Wall" then relevant = true end
+					if cls == "Object" and other.owner and other.owner.layer == "upper" and not other.owner.destroyed then relevant = true end
 
 					if not relevant then
 						return 1
@@ -124,8 +127,9 @@ function BulletManager:update(camera, dt)
 						shouldDestroy = true
 					end
 
-				elseif cls == "Glass" and other.owner and not other.owner.broken then
+				elseif cls == "Glass" then
 					other.owner:broke()
+				
 				elseif cls == "Door" then
 					if other.body then
 						local impulse = settings.BULLET_IMPULSE
@@ -143,6 +147,12 @@ function BulletManager:update(camera, dt)
 					shouldDestroy = true
 
 				elseif cls == "Wall" then
+					shouldDestroy = true
+					
+				elseif cls == "Object" then
+					if other.owner.onDestroy then
+						other.owner:destroy()
+					end
 					shouldDestroy = true
 				end
 			end

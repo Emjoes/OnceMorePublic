@@ -165,6 +165,11 @@ function Camera:shake(intensity, duration, frequency, axes)
     if string.find(axes, 'Y') then table.insert(self.vertical_shakes, newShake(intensity, duration*1000, frequency)) end
 end
 
+function Camera:cancelShake()
+	self.horizontal_shakes = {}
+	self.vertical_shakes = {}
+end
+
 function Camera:update(dt)
     self.mx, self.my = self:toWorldCoords(love.mouse.getPosition())
 

@@ -95,7 +95,7 @@ function level:enter(old_state, params)
 end
 
 function level:update(dt)
-	if self.boss then
+	if self.player and self.player:isAlive() and self.boss then
 		if self.boss:isAlive() and self.boss.hp > 0 and self.boss.hp <= 15 and not slm.hasLines() then
 			self:addSniperLine("h", 20, 29, -25, 1, 4)
 			self:addSniperLine("h", 32, 41, -25, 1, 4)
@@ -389,7 +389,7 @@ function level:loadScene2(wait)
 	
 	wait(0.75)
 	
-	self.boss:setFrozen(false):setChecking(false):setWeapon(nil)
+	self.boss:setFrozen(false):setChecking(false):setKilling(false):setWeapon(nil)
 	self.boss.bossName = nil
 	self.boss.exclude = true
 	self.boss.behavior = {
@@ -415,7 +415,7 @@ function level:skipScene2(wait)
 	self.player:setPosition(6.5, 30.5):setRotation(0)
 	self:lockCamera(6, 30)
 	
-	self.boss:setFrozen(false):setChecking(false):setWeapon(nil)
+	self.boss:setFrozen(false):setChecking(false):setKilling(false):setWeapon(nil)
 	self.boss.bossName = nil
 	self.boss.exclude = true
 	self.boss.behavior = {

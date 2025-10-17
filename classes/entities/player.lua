@@ -59,6 +59,21 @@ function Player:new(world, x, y)
     self.trails = {}
     self.trailTimer = nil
     self.trailLife = settings.PLAYER_DASH_TRAIL_LIFE
+	
+	self.collider:setPreSolve(function(col1, col2, contact)
+		if col1.collision_class == "Player" and col2.collision_class == "Hole" then
+			if not (self.isDashing and col2.isDashable) then
+				if options.video.shake == 1 and self.gm then
+					self.gm.params.camera:shake(6, 0.25, options.video.fps == 0 and 60 or options.video.fps)
+				end
+				
+				am:play("assets/sfx/sounds/weapons/unarmed.wav")
+				
+				self:remove()
+			end
+			contact:setEnabled(false)
+		end
+	end)
 
     return self
 end
@@ -353,7 +368,7 @@ function Player:findClosestWeapon()
 	return closestWeapon
 end
 
-function Player:kill(rotation)
+function Player:kill(rotation, withoutCorpse)
 	if self:isAlive() then
 		cm:create(
 			self.collider.world, "players/" .. self.number, 
@@ -565,6 +580,16 @@ function Player:getSpeed()
 	end
 	
 	return s
+end
+
+function Player:remove()
+	if self:isAlive() then
+		self.collider:destroy()
+		
+		if self.weapon then
+			self.weapon = nil
+		end
+	end
 end
 
 return Player

@@ -308,9 +308,6 @@ function level:loadScene1(wait)
 	
 	self:goProgress()
 	
-	self:setHint()
-	self:goHintProgress()
-	
 	self:setState("level")
 	self:detachLines(0.5)
 	self:openDoor(11)
@@ -347,9 +344,6 @@ function level:skipScene1(wait)
 	
 	self:setState("level")
 	self:detachLines(0)
-	
-	self:setHint()
-	self:goHintProgress()
 	
 	for _, enemy in ipairs(self.addEnemies) do
 		if enemy:isAlive() then

@@ -146,14 +146,15 @@ function love.load()
 	world:addCollisionClass("InvWall")
 	world:addCollisionClass("EnemyShoulder")
 	world:addCollisionClass("Wall", { ignores = { "Wall", "Exit" } })
+	world:addCollisionClass("Hole", { ignores = { "Hole", "Wall", "Exit" } })
 	world:addCollisionClass("Anchor", { ignores = { "Wall", "Exit" } })
 	world:addCollisionClass("Player", { ignores = { "Anchor", "Exit" } })
 	world:addCollisionClass("Glass", { ignores = { "Exit" } })
-	world:addCollisionClass("Door", { ignores = { "Wall", "Glass", "Anchor", "Door", "Exit" } })
+	world:addCollisionClass("Door", { ignores = { "Hole", "Wall", "Glass", "Anchor", "Door", "Exit" } })
 	world:addCollisionClass("Enemy", { ignores = { "Anchor", "Enemy", "Exit", "InvWall" } })
 	world:addCollisionClass("Corpse", {
 		ignores = {
-			"Exit", "Bullet_Player", "Bullet_Enemy", "InvWall",
+			"Hole", "Exit", "Bullet_Player", "Bullet_Enemy", "InvWall",
 			"Anchor", "Player", "Enemy", "Corpse", "Door"
 		}
 	})

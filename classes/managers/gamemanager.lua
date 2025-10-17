@@ -39,6 +39,7 @@ function GameManager:new(state)
 	
 	self.timer = Timer.new()
 	self.globTimer = Timer.new()
+	self.holeTimer = Timer.new()
 	
 	self:setState(state)
 	self.startState = state
@@ -79,6 +80,7 @@ function GameManager:reset()
 	self.enemies = {}
 	self.doors = {}
 	self.glasses = {}
+	self.holes = {}
 	
 	self.entities = {}
 	self.linesActive = false
@@ -145,7 +147,7 @@ function GameManager:defaultEnter(old_state, params)
 		
 		self:buildPathComponents()
 		
-		if self.state == "level" and not self.startName then
+		if self.startState == "level" and not self.startName then
 			self:setEquipToPlayer()
 		end
 		
@@ -205,6 +207,7 @@ function GameManager:defaultUpdate(dt)
     if not self.isStartWaiting then
 		self.timer:update(realDT * timeScale)
 		self.globTimer:update(realDT * timeScale)
+		self.holeTimer:update(realDT)
 	end
 
     if not self.isStartWaiting then
@@ -418,6 +421,8 @@ function GameManager:defaultDraw()
 				hf.timeDelayEffect(function()
 					self:drawEntities(self.params.camera)
 				end, rate)
+				
+				self:drawHoleWarnings()
 				
 				if self.player then
 					self.player:drawLegs(self.params.camera)
@@ -637,7 +642,7 @@ function GameManager:defaultKeypressed(key, scancode)
 				return Gamestate.push(self.params.gamestates.pause_menu, self.params)
 			elseif scancode == "`" and (not self.startAlpha or self.startAlpha == 1) then
 				return Gamestate.push(self.params.gamestates.console, self.params)
-			elseif key == "q" and settings.DEBUG == 1 and self.state == "level" and not self.startAlpha then
+			elseif key == "q" and settings.DEBUG ~= 0 and self.state == "level" and not self.startAlpha then
 				local countFrozen = 0
 				for _, enemy in ipairs(self.enemies) do
 					if enemy.frozen then
@@ -656,6 +661,10 @@ function GameManager:defaultKeypressed(key, scancode)
 						end
 					end
 				end
+			elseif key == "f" and settings.DEBUG ~= 0 and self.state == "level" and not self.startAlpha 
+					and self.player and self.player:isAlive() and self.player.weapon then
+					
+				self.player.weapon.ammo = self.player.weapon.maxAmmo
 			end
 		end
 		
@@ -709,6 +718,7 @@ function GameManager:defaultKeyreleased(key)
 end
 
 function GameManager:defaultLeave()
+	self.timer:clear()
 	self:cancelGlobalTimer()
 	
 	self:clearExits()
@@ -742,6 +752,12 @@ function GameManager:defaultLeave()
 		end
 	end
 	
+	for _, hole in ipairs(self.holes) do
+		if hole.collider and not hole.collider:isDestroyed() then
+			hole.collider:destroy()
+		end
+	end
+	
 	self.om:destroy()
 	
 	if self.invisibleWalls then
@@ -772,6 +788,8 @@ function GameManager:defaultLeave()
 		self:stopMusic()
 	end
 	
+	self:clearHoleWarnings()
+	
 	Timer.clear()
 	
 	self:reset()
@@ -798,6 +816,8 @@ function GameManager:switchToRestart()
 
 	local stop = self.musicStopOnLeave
 	self.musicStopOnLeave = false
+	
+	self.params.lastDayTime = self.isDay
 	
 	self:leave()
 	
@@ -1297,7 +1317,10 @@ function GameManager:addToLayer(layer, map, class, stairs)
 		self:buildPathMap(map)
 	end
 	
-	table.insert(layer, TileLayer:new(self.params.world, self.tileset, map, class, stairs))
+	local lr = TileLayer:new(self.params.world, self.tileset, map, class, stairs)
+	lr.gm = self
+	table.insert(layer, lr)
+	return lr
 end
 
 function GameManager:createPlayer(r, c)
@@ -1912,6 +1935,7 @@ function GameManager:setState(state)
 		end
 		
 		self.skipDelay = false
+		self.skipAlpha = 0
 		self._skipTimerDelay = self.timer:after(2, function()
 			self.skipDelay = true
 		end)
@@ -2093,6 +2117,7 @@ function GameManager:skipSceneStart(wait)
 	
 	am:stopAllSounds()
 	self:clearText()
+	self.params.camera:cancelShake()
 end
 
 function GameManager:skipSceneEnd(wait)
@@ -2142,6 +2167,7 @@ function GameManager:reloadAllStates()
 		state:reload()
 		if state.state ~= "ui" then
 			state:reset()
+			state.timer:clear()
 			state:cancelGlobalTimer()
 			state:setState(state.startState)
 		end
@@ -2776,12 +2802,16 @@ function GameManager:setBlackFogVisible(ind, visible, t, wait)
 			Timer.cancel(fog.timer)
 		end
 		
-		fog.timer = Timer.tween(t, fog, {alpha = alpha}, "in-out-quad", function()
+		if t and t ~= 0 then
+			fog.timer = Timer.tween(t, fog, {alpha = alpha}, "in-out-quad", function()
+				fog.alpha = alpha
+			end)
+		else
 			fog.alpha = alpha
-		end)
+		end
 	end
 	
-	if wait then
+	if wait and t and t ~= 0 then
 		wait(t)
 	end
 end
@@ -3265,6 +3295,8 @@ function GameManager:showBossKillScreen(wait, t)
 	self:shakeCamera(0.75, t or 2.5)
 	wait(t or 2.5)
 	
+	self:setState("scene")
+	
 	self.bossKillScreen = false
 end
 
@@ -3486,6 +3518,15 @@ function GameManager:toCell(x, y)
 	end
 end
 
+function GameManager:toCellSnap(x, y)
+    local tile = (self.tileset and self.tileset.tileWidth) or (self.spriteset and self.spriteset.tileWidth) or 16
+	
+    local col = math.floor(x / tile + 0.5) + 1
+    local row = math.floor(y / tile + 0.5) + 1
+	
+    return row, col
+end
+
 function GameManager:isStairsCell(row, col)
 	for _, layer in ipairs(self.downLayers) do
 		if layer:isStairsCell(row, col) then
@@ -3591,6 +3632,297 @@ function GameManager:updateSkipAlpha()
 			end)
 		end)
 	end
+end
+
+function GameManager:setCellOpened(r, c, opened)
+    if not self.pathMap then return false end
+    local rows, cols = #self.pathMap, #self.pathMap[1]
+    if r < 1 or r > rows or c < 1 or c > cols then return false end
+
+    local neigh = {
+        {r, c + 1},
+        {r, c - 1},
+        {r + 1, c},
+        {r - 1, c},
+    }
+
+    for _, n in ipairs(neigh) do
+        local nr, nc = n[1], n[2]
+        if nr >= 1 and nr <= rows and nc >= 1 and nc <= cols then
+            self:setConnectionBetweenTiles(r, c, nr, nc, opened)
+        end
+    end
+end
+
+function GameManager:createHole(r, c, w, h, opts)
+	local function rectOverlapRect(ax, ay, aw, ah, bx, by, bw, bh)
+		if ax + aw <= bx then return false end
+		if bx + bw <= ax then return false end
+		if ay + ah <= by then return false end
+		if by + bh <= ay then return false end
+		return true
+	end
+	
+	local function circleOverlapRect(cx, cy, rad, rx, ry, rw, rh)
+		local nearestX = math.max(rx, math.min(cx, rx + rw))
+		local nearestY = math.max(ry, math.min(cy, ry + rh))
+		local dx = cx - nearestX
+		local dy = cy - nearestY
+		return (dx * dx + dy * dy) <= (rad * rad)
+	end
+
+	local function killEntities(x, y, w, h)
+		if self.player and self.player:isAlive() and (settings.GOD_MODE == 0 or settings.GOD_MODE == 2) then
+			if circleOverlapRect(self.player.x, self.player.y, settings.PLAYER_HITBOX_RADIUS, x, y, w, h) then
+				self.player:remove()
+			end
+		end
+		
+		for _, obj in ipairs(self.om.objects) do
+			if obj.name == "weaponBox" and not obj.destroyed then
+				local collider = obj.colliders[1]
+				local colX, colY, colW, colH = collider:getX(), collider:getY(), collider.width, collider.height
+				
+				if rectOverlapRect(colX - colW / 2, colY - colH / 2, colW, colH, x, y, w, h) then
+					obj:destroy()
+				end
+			end
+		end
+	end
+
+	local function doCreateHole(r, c, w, h, hole, instant, isDashable, warnSize)
+		if not self.pathMap then return nil end
+		local rows, cols = #self.pathMap, #self.pathMap[1]
+		if r < 1 or c < 1 or (r + h - 1) > rows or (c + w - 1) > cols then return nil end
+
+		local tileW = (self.tileset and self.tileset.tileWidth) or (self.spriteset and self.spriteset.tileWidth) or 16
+		local tileH = (self.tileset and self.tileset.tileHeight) or (self.spriteset and self.spriteset.tileHeight) or 16
+		
+		if hole then
+			for rr = r, r + h - 1 do
+				for cc = c, c + w - 1 do
+					self:setCellOpened(rr, cc, false)
+				end
+			end
+			
+			if self.holeLayer and self.holeData then
+				for dr = 0, h - 1 do
+					for dc = 0, w - 1 do
+						local tr = r + dr
+						local tc = c + dc
+							
+						if self.holeLayer and self.holeLayer.mapData and
+								self.holeLayer.mapData[tr] and self.holeLayer.mapData[tr][tc] then
+							
+							self.holeLayer:setHole(tr, tc)
+						end
+					end
+				end
+			end
+			
+			local collider = nil
+			
+			local pad = 0.5
+			local colR = r - 1 + pad
+			local colC = c - 1 + pad
+			local colW = w - pad * 2
+			local colH = h - pad * 2
+			
+			collider = self.params.world:newRectangleCollider(colC * tileW, colR * tileH, colW * tileW, colH * tileH)
+			collider:setType("static")
+			collider:setCollisionClass("Hole")
+			collider.r = colR
+			collider.c = coLC
+			collider.width = colW * tileW
+			collider.height = colH * tileH
+			collider.isDashable = isDashable
+			
+			self.holes = self.holes or {}
+			table.insert(self.holes, { collider = collider })
+		end
+		
+		if not instant then
+			if options.video.shake == 1 then
+				self.params.camera:shake(opts and opts.cameraShake or 12, 0.75, options.video.fps == 0 and 60 or options.video.fps)
+			end
+			
+			am:play("assets/sfx/sounds/weapons/unarmed.wav")
+		end
+		
+		local x = ((warnSize and warnSize.c or c) - 1) * tileW
+		local y = ((warnSize and warnSize.r or r) - 1) * tileH
+
+		killEntities(x, y, (warnSize and warnSize.w or w) * tileW, (warnSize and warnSize.h or h) * tileH)
+		
+		return collider
+	end
+
+    opts = opts or {}
+    local warnDuration = opts.warnDuration or 0.5
+    local blinkInterval = opts.blinkInterval or 0.04
+    local instant = opts.instant or false
+	local warnSize = opts.warnSize or {r = r, c = c, w = w, h = h}
+	local isDashable = opts.isDashable or false
+	local makeHole = true
+	if opts.makeHole == false then
+		makeHole = false
+	end
+	
+    if instant then
+        return doCreateHole(r, c, w, h, makeHole, instant, isDashable, warnSize)
+    end
+
+    self.holeWarnings = self.holeWarnings or {}
+
+    local warning = { r = warnSize.r, c = warnSize.c, w = warnSize.w, h = warnSize.h, visible = true, _cancelled = false, _handles = {} }
+    table.insert(self.holeWarnings, warning)
+
+    local blinkHandle = self.holeTimer:every(blinkInterval, function()
+        warning.visible = not warning.visible
+    end)
+
+    local finalHandle = self.holeTimer:during(warnDuration, function()
+		if warning._cancelled and not warning._wasCancelled then
+			warning._wasCancelled = true
+			
+			for idx, v in ipairs(self.holeWarnings) do
+				if v == warning then
+					table.remove(self.holeWarnings, idx)
+					break
+				end
+			end
+			
+			warning._handles.final = self.holeTimer:after(0.25, function()
+				if blinkHandle then
+					self.holeTimer:cancel(blinkHandle)
+				end
+				
+				warning.visible = false
+				doCreateHole(r, c, w, h, makeHole, instant, isDashable, warnSize)
+			end)
+			
+			return
+		end
+	end, function()
+		if not warning._cancelled then
+			if blinkHandle then
+				self.holeTimer:cancel(blinkHandle)
+			end
+			
+			for idx, v in ipairs(self.holeWarnings) do
+				if v == warning then
+					table.remove(self.holeWarnings, idx)
+					break
+				end
+			end
+			
+			warning.visible = false
+			doCreateHole(r, c, w, h, makeHole, instant, isDashable, warnSize)
+		end
+		
+        warning._cancelled = true
+    end)
+
+    warning._handles.blink = blinkHandle
+    warning._handles.final = finalHandle
+
+    return finalHandle
+end
+
+function GameManager:clearHoleWarnings()
+    if not self.holeWarnings then return end
+    for _, warning in ipairs(self.holeWarnings) do
+        warning._cancelled = true
+        if warning._handles and warning._handles.blink then
+            pcall(function() self.holeTimer:cancel(warning._handles.blink) end)
+        end
+        if warning._handles and warning._handles.final then
+            pcall(function() self.holeTimer:cancel(warning._handles.final) end)
+        end
+    end
+    self.holeWarnings = {}
+end
+
+function GameManager:drawHoleWarnings()
+    if not self.holeWarnings or #self.holeWarnings == 0 then return end
+    local tileW = (self.tileset and self.tileset.tileWidth) or (self.spriteset and self.spriteset.tileWidth) or 16
+    local tileH = (self.tileset and self.tileset.tileHeight) or (self.spriteset and self.spriteset.tileHeight) or 16
+    local prevR, prevG, prevB, prevA = love.graphics.getColor()
+    for _, w in ipairs(self.holeWarnings) do
+        if w.visible then
+            local x = (w.c - 1) * tileW
+            local y = (w.r - 1) * tileH
+            love.graphics.setColor(1, 0, 0, 0.45)
+            love.graphics.rectangle("fill", x, y, w.w * tileW, w.h * tileH)
+            love.graphics.setColor(1, 0, 0, 0.8)
+            love.graphics.rectangle("line", x + 0.5, y + 0.5, w.w * tileW - 1, w.h * tileH - 1)
+        end
+    end
+    love.graphics.setColor(prevR, prevG, prevB, prevA)
+end
+
+function GameManager:setHoleData(data)
+    self.holeData = data
+end
+
+function GameManager:getHoleData(r, c)
+	if not self.holeLayer or not self.holeLayer.mapData then return nil end
+	local map = self.holeLayer.mapHoles or {}
+	if not map[r] or not map[r][c] or not map[r][c] then return nil end
+
+	local up    = map[r - 1] and map[r - 1][c] and map[r - 1][c]
+	local down  = map[r + 1] and map[r + 1][c] and map[r + 1][c]
+	local left  = map[r]     and map[r][c - 1] and map[r][c - 1]
+	local right = map[r]     and map[r][c + 1] and map[r][c + 1]
+
+	local size = 3
+	local mid = 2
+	
+	local pr, pc
+
+	if up and down then
+		pr = mid
+	elseif up then
+		pr = size
+	elseif down then
+		pr = 1
+	else
+		pr = mid
+	end
+
+	if left and right then
+		pc = mid
+	elseif left then
+		pc = size
+	elseif right then
+		pc = 1
+	else
+		pc = mid
+	end
+
+	local idx = (pr - 1) * size + pc
+	local tile = self.holeData[idx]
+	if tile and type(tile) == "table" then
+		return tile[1], tile[2]
+	end
+
+	return nil
+end
+
+function GameManager:safeFastCameraFade(wait)
+	if not self.player or not self.player:isAlive() then
+		return true
+	end
+	
+	self:fadeCamera("in", 0.2, wait, true)
+	wait(0.1)
+	
+	if not self.player or not self.player:isAlive() then
+		self:fadeCamera("out", 0, nil, true)
+		return true
+	end
+	
+	return false
 end
 
 return GameManager

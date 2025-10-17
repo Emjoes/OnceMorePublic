@@ -192,8 +192,7 @@ function level:loadScene1(wait)
 	
 	self:goProgress()
 	
-	self:fadeCamera("in", 0.2, wait, true)
-	wait(0.1)
+	if self:safeFastCameraFade(wait) then return end
 	
 	self:removeBullets()
 	self:setState("scene")

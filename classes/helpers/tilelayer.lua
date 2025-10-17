@@ -268,7 +268,15 @@ function TileLayer:draw(camera, offsetRow, offsetCol, camX, camY, screenW, scree
         for x = minX, maxX do
             local cellData = rowData and rowData[x]
             if cellData then
-                local rowIdx, colIdx = cellData[1], cellData[2]
+				local rowIdx, colIdx
+				if self.mapHoles and self.mapHoles[y] and self.mapHoles[y][x] then
+					rowIdx, colIdx = self.gm:getHoleData(y, x)
+				end
+				
+				if not rowIdx or not colIdx then
+					rowIdx, colIdx = cellData[1], cellData[2]
+				end
+				
                 if rowIdx ~= 0 and colIdx ~= 0 then
                     local skip = false
                     local cell = cmapRow and cmapRow[x]
@@ -323,6 +331,18 @@ function TileLayer:isStairsCell(row, col)
 	if not self.stairs or not self.mapData[row] or not self.mapData[row][col] then return false end
 	local tile = self.mapData[row][col]
 	return self.stairs[tile[1] * 1000 + tile[2]]
+end
+
+function TileLayer:setTile(row, col, tile)
+    if row < 1 or row > self.height or col < 1 or col > self.width then return false end
+    self.mapData[row][col] = { tile[1], tile[2] }
+end
+
+function TileLayer:setHole(row, col)
+    if row < 1 or row > self.height or col < 1 or col > self.width then return false end
+	if not self.mapHoles then self.mapHoles = {} end
+	if not self.mapHoles[row] then self.mapHoles[row] = {} end
+    self.mapHoles[row][col] = true
 end
 
 return TileLayer

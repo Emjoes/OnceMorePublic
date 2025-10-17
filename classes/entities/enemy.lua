@@ -91,6 +91,12 @@ end
 
 -- Finds path between enemy position and goal points
 function Enemy:computePathTo(goal)
+	if not self:existsPath(goal) then
+		self:clearTrigger()
+		self:clearTarget()
+		return self:waitTrigger()
+	end
+
     local sr, sc = math.ceil(self.y / self.tileHeight), math.ceil(self.x / self.tileWidth)
     local tr, tc = self:checkForObjects(math.ceil(goal.y / self.tileHeight), math.ceil(goal.x / self.tileWidth))
 	
@@ -195,7 +201,7 @@ function Enemy:pathfind(start, goal)
         if not near then return nil end
         realStart = near
     end
-
+	
     local goalInside = isInsideMap(gRow, gCol)
     local realGoal = {gRow, gCol}
     if not goalInside then
@@ -619,6 +625,10 @@ function Enemy:goToTrigger(dt)
             self:stopMoving()
 			self.collider:setPosition(tx, ty)
 			
+			if self.onFindTrigger then
+				self.onFindTrigger(self)
+			end
+			
 			if self.triggerReachedTime == nil then
 				self.goToTriggerDelay = settings.ENEMY_REACTION_TIME
 			end
@@ -665,6 +675,11 @@ function Enemy:goToTrigger(dt)
 
     else
         self:stopMoving()
+		
+		if self.onFindTrigger then
+			self.onFindTrigger(self)
+		end
+		
 		self:clearTrigger()
 		self:clearTarget()
     end
@@ -1139,7 +1154,9 @@ function Enemy:tryShoot(player, camera, world)
 		self.weapon:tryShoot(camera, world)
 
 		if self.weapon.ammo == 0 then
-			self.weapon:drop()
+			if not self.holdWeapon then
+				self.weapon:drop()
+			end
 			self:setWeapon(nil)
 		end
 	end
@@ -1170,13 +1187,18 @@ function Enemy:kill(rotation, weapon)
 				cm:create(
 					self.collider.world, "enemies/" .. self.number, 
 					self.x, self.y, 
-					rotation or (self.rotation + math.pi / 2)
+					rotation or (self.rotation + math.pi / 2),
+					nil, self.corpseVelocity
 				)
 				
 				self:destroy()
 				
 				if self.weapon then
-					self.weapon:drop()
+					if self.holdWeapon then
+						self:setWeapon(nil)
+					else
+						self.weapon:drop()
+					end
 				end
 			else
 				self._rememberKillRotation = rotation
@@ -1236,12 +1258,17 @@ function Enemy:hasObstacle(sx, sy, fx, fy, forSeeing, withoutObjects)
 			return 0
 		end
 		
+		if not forSeeing and class == "Hole" then
+			obstacle = true 
+			return 0
+		end
+		
 		if not forSeeing and class == "Glass" then
 			obstacle = true 
 			return 0
 		end
 		
-		if not forSeeing and not withoutObjects and class == "Object" then
+		if not withoutObjects and class == "Object" and (not forSeeing or collider.owner.layer == "upper") then
 			obstacle = true 
 			return 0
 		end
@@ -1520,6 +1547,151 @@ end
 function Enemy:setHearingRadius(radius)
 	self.hearBulletRadius = radius
 	self.hearPlayerRadius = radius
+	
+	return self
+end
+
+-- Draws off-screen marker pointing to enemy
+function Enemy:drawMark()
+    if not self.gm or not self.gm.player or not self.gm.player:isAlive() then return end
+	if not (self.triggerPos and not self.triggerReachedTime and self.goToTriggerDelay <= 0) and not self.alwaysShowMark then return end
+	
+    local camera = self.gm.params.camera
+    local zoom = settings.ZOOM
+
+    local buffer_world = 96 / zoom
+    local pad_px = 24
+    local drawScale = 3
+	
+    if not Enemy._markImage then
+        Enemy._markImage = love.graphics.newImage("assets/gfx/imgs/hud/enemy_mark.png")
+    end
+    local marker = Enemy._markImage
+    if not marker then return end
+
+    local screenW, screenH = canvas:getDimensions()
+
+    local camX, camY = camera.x, camera.y
+    local halfW = (screenW / zoom) * 0.5
+    local halfH = (screenH / zoom) * 0.5
+
+    local ex, ey = self.x, self.y
+
+    if ex >= camX - halfW - buffer_world and ex <= camX + halfW + buffer_world
+       and ey >= camY - halfH - buffer_world and ey <= camY + halfH + buffer_world then
+        return
+    end
+
+    local pad_world = pad_px / zoom
+
+    local left   = camX - halfW + pad_world
+    local right  = camX + halfW - pad_world
+    local top    = camY - halfH + pad_world
+    local bottom = camY + halfH - pad_world
+
+    local dx = ex - camX
+    local dy = ey - camY
+    local ang = math.atan2(dy, dx)
+    local cosA = math.cos(ang)
+    local sinA = math.sin(ang)
+
+    local candidates = {}
+
+    local function tryVertical(X)
+        if math.abs(cosA) < 1e-6 then return end
+        local t = (X - camX) / cosA
+        if t <= 0 then return end
+        local y = camY + sinA * t
+        if y >= top and y <= bottom then
+            table.insert(candidates, {t = t, x = X, y = y})
+        end
+    end
+	
+    local function tryHorizontal(Y)
+        if math.abs(sinA) < 1e-6 then return end
+        local t = (Y - camY) / sinA
+        if t <= 0 then return end
+        local x = camX + cosA * t
+        if x >= left and x <= right then
+            table.insert(candidates, {t = t, x = x, y = Y})
+        end
+    end
+
+    tryVertical(left)
+    tryVertical(right)
+    tryHorizontal(top)
+    tryHorizontal(bottom)
+
+    local posX, posY
+    if #candidates > 0 then
+        table.sort(candidates, function(a,b) return a.t < b.t end)
+        posX = candidates[1].x
+        posY = candidates[1].y
+    else
+        posX = math.max(left, math.min(right, ex))
+        posY = math.max(top, math.min(bottom, ey))
+    end
+
+    local distLeft   = math.abs(posX - left)
+    local distRight  = math.abs(posX - right)
+    local distTop    = math.abs(posY - top)
+    local distBottom = math.abs(posY - bottom)
+    local minD = math.min(distLeft, distRight, distTop, distBottom)
+
+    local rotationCardinal
+    local eps = 1e-6
+    if distLeft <= minD + eps then
+        rotationCardinal = math.pi
+    elseif distRight <= minD + eps then
+        rotationCardinal = 0
+    elseif distTop <= minD + eps then
+        rotationCardinal = -math.pi / 2
+    else
+        rotationCardinal = math.pi / 2
+    end
+
+    local screenCx = screenW * 0.5
+    local screenCy = screenH * 0.5
+    local screenX = screenCx + (posX - camX) * zoom
+    local screenY = screenCy + (posY - camY) * zoom
+
+    love.graphics.push()
+    love.graphics.origin()
+
+    local mw, mh = marker:getWidth(), marker:getHeight()
+    local rotation = rotationCardinal
+
+    local alpha = 1
+    love.graphics.setColor(1, 1, 1, alpha)
+    love.graphics.draw(marker, screenX, screenY, rotation, drawScale, drawScale, mw * 0.5, mh * 0.5)
+    love.graphics.setColor(1, 1, 1, 1)
+
+    love.graphics.pop()
+end
+
+-- Sets callback function on finding trigger
+function Enemy:setOnFindTrigger(func)
+	self.onFindTrigger = func
+	
+	return self
+end
+
+-- Sets if enemy should drop weapon or not
+function Enemy:setHoldWeapon(hold)
+	self.holdWeapon = hold
+	
+	return self
+end
+
+-- Sets enemy corpse velocity
+function Enemy:setCorpseVelocity(vel)
+	self.corpseVelocity = vel
+	
+	return self
+end
+
+function Enemy:setAlwaysShowMark(show)
+	self.alwaysShowMark = show
 	
 	return self
 end

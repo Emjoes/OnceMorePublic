@@ -1,6 +1,6 @@
 return {
 	NAME = "Once More",                       -- game name
-	VERSION = "0.0.4.5",                      -- game version
+	VERSION = "0.0.4.6",                      -- game version
 	
 	DEBUG = 0,                                -- 0 - standard game
 	                                          -- 1 - features for debug can be turned on
@@ -30,7 +30,7 @@ return {
 	SHOW_GRID = 0,                            -- 0 - standard game
 	                                          -- 1 - shows game grid
 											
-	WITHOUT_OBJECTS = 1,
+	WITHOUT_OBJECTS = 0,
 	
 	ZOOM = 4,
 	

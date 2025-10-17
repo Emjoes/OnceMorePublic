@@ -190,7 +190,7 @@ function ScoreManager:getStats()
         table.insert(out, {"stat_boss", math.floor(self.stats.boss)})
     end
 	
-	local timeBonus = math.max((1000 - self:getTimeSeconds()) * 10, 0)
+	local timeBonus = math.max((1000 - self:getTimeSeconds()), 0)
 	
 	table.insert(out, {"stat_timebonus", timeBonus})
     table.insert(out, {"stat_total", math.floor(self.total or 0) + timeBonus})
