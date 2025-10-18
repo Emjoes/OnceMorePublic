@@ -82,7 +82,7 @@ function BulletManager:update(camera, dt)
 					local cls = other.collision_class
 					local relevant = false
 					if cls == "EnemyShoulder" and (collider.collision_class == "Bullet_Player" or collider.collision_class == "Bullet") then relevant = true end
-					if cls == "Player" and (collider.collision_class == "Bullet_Enemy" or collider.collision_class == "Bullet") then relevant = true end
+					if cls == "Player" and not other.owner.isFalling and (collider.collision_class == "Bullet_Enemy" or collider.collision_class == "Bullet") then relevant = true end
 					if cls == "Glass" and other.owner and not other.owner.broken then relevant = true end
 					if cls == "Door" then relevant = true end
 					if cls == "Wall" then relevant = true end

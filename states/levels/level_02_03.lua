@@ -50,8 +50,8 @@ function level:script()
 	
 	self:addBlackFog(1, 3, 3, 3)
 	self:addBlackFog(1, 6, 3, 3)
-	self:setBlackFogVisible(1, false)
-	self:setBlackFogVisible(2, false)
+	self:addBlackFog(16, 43, 3, 3)
+	self:addBlackFog(16, 46, 3, 3)
 
 	self:setExitArrow(17.5, 48)
 	self:setExitCollider(16.5, 44.5, 3, 1.5)
@@ -342,9 +342,9 @@ function level:makeAttackOnLevel0203()
 	local bossAttackInterval = 3.0
 	local delayBetweenGroups = 3.0
 
-	local tutOpts = { warnDuration = 3, makeHole = false }
+	local tutOpts = { warnDuration = 3.0, makeHole = false }
 	
-	local quickOpts = { warnDuration = 0.75, makeHole = false }
+	local quickOpts = { warnDuration = 0.7, makeHole = false }
 	local quickSizeDefault = { w = 4, h = 4 }
 	local quickSizePhase3 = { w = 4, h = 8 }
 
@@ -528,14 +528,14 @@ function level:makeAttackOnLevel0203()
 		local isLeftSide = ocol < 20
 		local weapon = "pistol"
 		local targetList = isLeftSide and behaviorTargetsLeft or behaviorTargetsRight
-		local tIdx = (math.floor((self._spawnCounter - 1) / 2) % #targetList) + 1
+		local tIdx = math.random(1, #targetList)
 		local pick = targetList[tIdx]
 		local turnAngle = isLeftSide and 90 or 270
 		local rot = isLeftSide and 180 or 0
 
 		local e = self:createEnemy(1, orow, ocol, {
-			{"walk", pick[1], pick[2]},
-			{"turn", turnAngle},
+			{"walk", orow, ocol},
+			{"turn", rot},
 			{"stay", -1},
 		}):setNewWeapon(weapon):setRotation(rot):setRadius(175):setChecking(false):setHoldWeapon(true):setCorpseVelocity(250):setAlwaysShowMark(true)
 
@@ -544,8 +544,23 @@ function level:makeAttackOnLevel0203()
 			enemy.triggerReachedTime = settings.ENEMY_TRIGGER_TIME
 			if enemy.weapon then enemy.weapon.cooldown = 2 end
 		end)
-
-		e:manualTrigger(pick[1], pick[2], "Player")
+		
+		local seq = {1, 3, 2, 4}
+		local curCount = seq[((self._spawnCounter - 1) % 4) + 1]
+		
+		self:setBlackFogVisible(curCount, false, 0.25)
+		self.timer:after(0.5, function()
+			e.behavior = {
+				{"walk", pick[1], pick[2]},
+				{"turn", turnAngle},
+				{"stay", -1},
+			}
+			e:manualTrigger(pick[1], pick[2], "Player")
+			
+			self.timer:after(1, function()
+				self:setBlackFogVisible(curCount, true, 0.25)
+			end)
+		end)
 		return e
 	end
 
@@ -555,14 +570,14 @@ function level:makeAttackOnLevel0203()
 		local function doStrongAttackForPhase(phase, doneCallback)
 			if phase == 1 then
 				self.timer:script(function(wait)
-					local rows = {2,4,6,8,10,12,14,16}
-					local cols = {21,21,21,21,21,21,21,21}
+					local rows  = { 2,  4,  6,  8, 10, 12, 14, 16}
+					local cols  = {21, 21, 21, 21, 21, 21, 21, 21}
 					self._madeHoleRows = false
 					self:sweepColsOnRow(rows, cols, 1, { warnDuration = strongWarnDuration, continueCallback = function() self._madeHoleRows = true end })
 					wait(function() return self._madeHoleRows end)
 
-					local rows2 = {16,14,12,10,8,6,4,2}
-					local cols2 = {29,29,29,29,29,29,29,29}
+					local rows2 = {16, 14, 12, 10,  8,  6,  4,  2}
+					local cols2 = {29, 29, 29, 29, 29, 29, 29, 29}
 					self._madeHoleRows = false
 					self:sweepColsOnRow(rows2, cols2, 1, { warnDuration = strongWarnDuration, continueCallback = function() self._madeHoleRows = true end })
 					wait(function() return self._madeHoleRows end)
@@ -607,7 +622,7 @@ function level:makeAttackOnLevel0203()
 			local function spawnWavesSequence(onDone)
 				local spawned = 0
 				local handle
-				handle = self.timer:every(waveDelay, function()
+				handle = self.timer:every(waveDelay - (self._wavePhase - 1) * 0.25, function()
 					if not self.player or not self.player:isAlive() then pcall(function() self.timer:cancel(handle) end); if onDone then onDone() end; return end
 					spawnFromNextOrigin()
 					spawned = spawned + 1

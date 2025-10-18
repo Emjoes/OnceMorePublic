@@ -264,6 +264,7 @@ function Weapon:tryShoot(camera, world, frendlyFire)
                 am:play("assets/sfx/sounds/weapons/minigun_start.wav")
             end
         end
+		
         return
     end
 
@@ -274,21 +275,7 @@ function Weapon:shoot(camera, world, frendlyFire)
 	self.cooldown = self.fireDelay
 	self.ammo = self.ammo - 1
 
-	local cosR = math.cos(self.owner.rotation)
-	local sinR = math.sin(self.owner.rotation)
-	
-	local offsetX, offsetY
-	if self.name == "minigun" then
-		self.offsetMinigun = ((self.offsetMinigun or -1) + 1) % 3
-		offsetX = (self.offsetX + self.offsetMinigun) * cosR - self.offsetY * sinR
-		offsetY = (self.offsetX + self.offsetMinigun) * sinR + self.offsetY * cosR
-	else
-		offsetX = self.offsetX * cosR - self.offsetY * sinR
-		offsetY = self.offsetX * sinR + self.offsetY * cosR
-	end
-
-	local startX = self.owner.x + offsetX
-	local startY = self.owner.y + offsetY
+	local startX, startY = self:getStart(self.owner.rotation)
 
 	if options.video.shake == 1 and (self.owner.name == "Player" or self.name == "minigun") then
 		if self.isAutomatic or self.fireDelay < 0.5 then
@@ -474,17 +461,40 @@ function Weapon:drawDropped(camera, camX, camY, screenW, screenH, zoom, buffer)
 	end
 end
 
-function Weapon:throw(angle)
+function Weapon:throw()
+	if not self.owner then return end
+	
 	local speed = settings.WEAPON_THROW_SPEED
-
-	if self.owner then
-		self:drop()
-	end
+	local angle = self.owner.rotation - math.pi / 2
+	
+	self:drop()
 	
 	self.isThrown = true
 	self.throwVX = math.cos(angle) * speed
 	self.throwVY = math.sin(angle) * speed
 	self.throwAng = 0
+end
+
+function Weapon:getStart(rotation)
+	if not self.owner then return end
+
+	local cosR = math.cos(rotation)
+	local sinR = math.sin(rotation)
+	
+	local offsetX, offsetY
+	if self.name == "minigun" then
+		self.offsetMinigun = ((self.offsetMinigun or -1) + 1) % 3
+		offsetX = (self.offsetX + self.offsetMinigun) * cosR - self.offsetY * sinR
+		offsetY = (self.offsetX + self.offsetMinigun) * sinR + self.offsetY * cosR
+	else
+		offsetX = self.offsetX * cosR - self.offsetY * sinR
+		offsetY = self.offsetX * sinR + self.offsetY * cosR
+	end
+
+	local startX = self.owner.x + offsetX
+	local startY = self.owner.y + offsetY
+	
+	return startX, startY
 end
 
 return Weapon

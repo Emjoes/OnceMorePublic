@@ -630,7 +630,7 @@ function GameManager:defaultKeypressed(key, scancode)
 			and self.state == "level" and not self.startName and not self.leaving
 			and self:isActiveSelectedPerk("dash") then
 		
-		if self.player:tryDash() then
+		if self.player and self.player:isAlive() and not self.player.isFalling and self.player:tryDash() then
 			self:playSound("perks/dash")
 			pm:usePerk(settings.PLAYER_DASH_COOLDOWN)
 		end
@@ -3670,9 +3670,17 @@ function GameManager:createHole(r, c, w, h, opts)
 		local dy = cy - nearestY
 		return (dx * dx + dy * dy) <= (rad * rad)
 	end
+	
+	local function pointOverlapRect(px, py, rx, ry, rw, rh)
+		if px <= rx then return false end
+		if px >= rx + rw then return false end
+		if py <= ry then return false end
+		if py >= ry + rh then return false end
+		return true
+	end
 
-	local function killEntities(x, y, w, h)
-		if self.player and self.player:isAlive() and (settings.GOD_MODE == 0 or settings.GOD_MODE == 2) then
+	local function killEntities(x, y, w, h, hole)
+		if self.player and self.player:isAlive() and not self.player.isFalling and (settings.GOD_MODE == 0 or settings.GOD_MODE == 2) then
 			if circleOverlapRect(self.player.x, self.player.y, settings.PLAYER_HITBOX_RADIUS, x, y, w, h) then
 				self.player:remove()
 			end
@@ -3685,6 +3693,14 @@ function GameManager:createHole(r, c, w, h, opts)
 				
 				if rectOverlapRect(colX - colW / 2, colY - colH / 2, colW, colH, x, y, w, h) then
 					obj:destroy()
+				end
+			end
+		end
+		
+		if hole then
+			for _, weapon in ipairs(wm.droppedWeapons) do
+				if weapon.dropX and weapon.dropY and pointOverlapRect(weapon.dropX, weapon.dropY, x, y, w, h) then			
+					weapon:undrop()
 				end
 			end
 		end
@@ -3722,7 +3738,7 @@ function GameManager:createHole(r, c, w, h, opts)
 			
 			local collider = nil
 			
-			local pad = 0.5
+			local pad = 0.6
 			local colR = r - 1 + pad
 			local colC = c - 1 + pad
 			local colW = w - pad * 2
@@ -3752,7 +3768,7 @@ function GameManager:createHole(r, c, w, h, opts)
 		local x = ((warnSize and warnSize.c or c) - 1) * tileW
 		local y = ((warnSize and warnSize.r or r) - 1) * tileH
 
-		killEntities(x, y, (warnSize and warnSize.w or w) * tileW, (warnSize and warnSize.h or h) * tileH)
+		killEntities(x, y, (warnSize and warnSize.w or w) * tileW, (warnSize and warnSize.h or h) * tileH, hole)
 		
 		return collider
 	end
@@ -3910,14 +3926,14 @@ function GameManager:getHoleData(r, c)
 end
 
 function GameManager:safeFastCameraFade(wait)
-	if not self.player or not self.player:isAlive() then
+	if not self.player or not self.player:isAlive() or self.player.isFalling then
 		return true
 	end
 	
 	self:fadeCamera("in", 0.2, wait, true)
 	wait(0.1)
 	
-	if not self.player or not self.player:isAlive() then
+	if not self.player or not self.player:isAlive() or self.player.isFalling then
 		self:fadeCamera("out", 0, nil, true)
 		return true
 	end

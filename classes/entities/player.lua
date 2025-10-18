@@ -60,16 +60,13 @@ function Player:new(world, x, y)
     self.trailTimer = nil
     self.trailLife = settings.PLAYER_DASH_TRAIL_LIFE
 	
+	self.alpha = 1
+	self.isFalling = false
+	
 	self.collider:setPreSolve(function(col1, col2, contact)
 		if col1.collision_class == "Player" and col2.collision_class == "Hole" then
-			if not (self.isDashing and col2.isDashable) then
-				if options.video.shake == 1 and self.gm then
-					self.gm.params.camera:shake(6, 0.25, options.video.fps == 0 and 60 or options.video.fps)
-				end
-				
-				am:play("assets/sfx/sounds/weapons/unarmed.wav")
-				
-				self:remove()
+			if not (self.isDashing and col2.isDashable) and not self.isFalling and not self._startFalling then
+				self._startFalling = true
 			end
 			contact:setEnabled(false)
 		end
@@ -79,6 +76,10 @@ function Player:new(world, x, y)
 end
 
 function Player:update(camera, world, state, start, dt)
+	if self._startFalling then
+		self:startFalling()
+	end
+	
 	if self:isAlive() then	
 		self.x, self.y = self.collider:getPosition()
 		
@@ -95,6 +96,8 @@ function Player:update(camera, world, state, start, dt)
 			end
 		end
 
+		if self.isFalling then return end
+
 		if self.isDashing then
 			self:checkWeapon(dt, state, world, camera)
 		
@@ -102,7 +105,7 @@ function Player:update(camera, world, state, start, dt)
 			local worldX, worldY = camera:toWorldCoords(mx, my)
 			
 			if not self.fixedRotation then
-				self.rotation = math.atan2(worldY - self.y, worldX - self.x) + math.pi / 2
+				self.rotation = math.atan2(worldY - self.y, worldX - self.x) + math.pi / 2 + self:getCorrectionAngle()
 			end
 			
 			return
@@ -142,7 +145,7 @@ function Player:update(camera, world, state, start, dt)
 			local worldX, worldY = camera:toWorldCoords(mx, my)
 			
 			if not self.fixedRotation then
-				self.rotation = math.atan2(worldY - self.y, worldX - self.x) + math.pi / 2
+				self.rotation = math.atan2(worldY - self.y, worldX - self.x) + math.pi / 2 + self:getCorrectionAngle()
 			end
 		end
 			
@@ -153,6 +156,8 @@ end
 function Player:drawLegs(camera)
 	if self:isAlive() and not self.hide then
 		camera:attach()
+		
+		love.graphics.setColor(1, 1, 1, self.alpha or 1)
 
 		love.graphics.draw(
 			self.legsAnimation.sheet.image,
@@ -162,6 +167,8 @@ function Player:drawLegs(camera)
 			self.scale, self.scale,
 			self.width / 2, self.height / 2
 		)
+		
+		love.graphics.setColor(1, 1, 1)
 
 		camera:detach()
 	end
@@ -198,6 +205,8 @@ function Player:drawBody(camera)
 		self:drawTrails(camera)
 
 		camera:attach()
+		
+		love.graphics.setColor(1, 1, 1, self.alpha or 1)
 
 		love.graphics.draw(
 			self.bodySheet.image,
@@ -207,6 +216,8 @@ function Player:drawBody(camera)
 			self.scale, self.scale,
 			self.width / 2 - (self.bodyPos[3] or 0), self.height / 2 - (self.bodyPos[4] or 0)
 		)
+		
+		love.graphics.setColor(1, 1, 1)
 
 		camera:detach()
 	end
@@ -219,10 +230,13 @@ function Player:drawSniperLine(camera)
 		
 		camera:attach()
 		
+		local prevW = love.graphics.getLineWidth()
 		love.graphics.setLineWidth(1)
+		pl:setColor(4, 5, self.alpha or 1)
 		
-		pl:setColor(4, 5)
 		love.graphics.line(self.weapon.startX, self.weapon.startY, self.weapon.hitX, self.weapon.hitY)
+		
+		love.graphics.setLineWidth(prevW)
 		love.graphics.setColor(1, 1, 1)
 		
 		camera:detach()
@@ -319,10 +333,12 @@ function Player:shoot(camera, world)
 end
 
 function Player:mousepressed(x, y, button, gm)
+	if self.isFalling then return end
+	
 	if self:isAlive() then
 		if button == 1 and not gm.cantShootPlayer then
 			if self.weapon and self.weapon.maxAmmo == -1 then
-				self.weapon:throw(self.rotation - math.pi / 2)
+				self.weapon:throw(gm.params.camera)
 				self:setWeapon(nil)
 				return
 			end
@@ -590,6 +606,62 @@ function Player:remove()
 			self.weapon = nil
 		end
 	end
+end
+
+function Player:startFalling()
+	if not self:isAlive() then return end
+	if self.isFalling then return end
+
+	self.isFalling = true
+	self._startFalling = false
+	self.canDash = false
+	self.isDashing = false
+
+	self:stopMoving()
+
+	local finalScale = 0.5
+	local finalAlpha = 0
+
+	local time = 0.5
+
+	self.gm.timer:tween(time, self, { scale = finalScale, alpha = finalAlpha }, "in-out-quad", function()
+		self.scale = finalScale
+		self.alpha = finalAlpha
+	
+		if options.video.shake == 1 and self.gm then
+			self.gm.params.camera:shake(6, 0.25, options.video.fps == 0 and 60 or options.video.fps)
+		end
+		
+		am:play("assets/sfx/sounds/weapons/unarmed.wav")
+		
+		self:remove()
+	end)
+end
+
+function Player:getCorrectionAngle()
+	if not self.weapon then return 0 end
+
+	local ax, ay = self.x, self.y
+	local dx, dy = self.gm.params.camera:getMousePosition()
+	local cx, cy = self.weapon:getStart(math.atan2(dy - ay, dx - ax) - math.pi / 2)
+
+	if not ax or not ay or not cx or not cy or not dx or not dy then return 0 end
+
+	local AC2 = (ax - cx) * (ax - cx) + (ay - cy) * (ay - cy)
+	local AD2 = (ax - dx) * (ax - dx) + (ay - dy) * (ay - dy)
+	if AC2 >= AD2 then
+		return 0
+	end
+
+	local angleAD = math.atan2(dy - ay, dx - ax)
+	local angleCD = math.atan2(dy - cy, dx - cx)
+
+	local diff = angleCD - angleAD
+
+	while diff > math.pi do diff = diff - 2 * math.pi end
+	while diff <= -math.pi do diff = diff + 2 * math.pi end
+
+	return -diff
 end
 
 return Player

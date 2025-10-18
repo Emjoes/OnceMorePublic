@@ -201,54 +201,56 @@ function love.load()
 	_orig_mousereleased = love.mousereleased
 
 	love.draw = function()
-		recomputeScreenTransform()
-		local screenW, screenH = love.graphics.getDimensions()
-		local scale = screen_scale
-		local offsetX = screen_offset_x
-		local offsetY = screen_offset_y
-	
-		love.graphics.setCanvas(canvas)
-		love.graphics.clear()
+		if love.window.hasFocus() then
+			recomputeScreenTransform()
+			local screenW, screenH = love.graphics.getDimensions()
+			local scale = screen_scale
+			local offsetX = screen_offset_x
+			local offsetY = screen_offset_y
 		
-		effect(function()
-			originalDraw()
-		end)
-		
-		if settings.DEBUG == 1 or options.video.showFps == 1 then
-			local prevFont = love.graphics.getFont()
-			love.graphics.setFont(fonts.pixel12)
-			love.graphics.setColor(0.5, 0.5, 0.5, 0.5)
+			love.graphics.setCanvas(canvas)
+			love.graphics.clear()
 			
-			love.graphics.print(love.timer.getFPS(), 1, 1)
+			effect(function()
+				originalDraw()
+			end)
 			
-			if settings.DEBUG == 1 then
-				local buildText = "Build " .. settings.VERSION
-				local textWidth = fonts.pixel12:getWidth(buildText)
-				love.graphics.print(buildText, canvas:getWidth() - textWidth - 1, 1)
+			if settings.DEBUG == 1 or options.video.showFps == 1 then
+				local prevFont = love.graphics.getFont()
+				love.graphics.setFont(fonts.pixel12)
+				love.graphics.setColor(0.5, 0.5, 0.5, 0.5)
 				
-				if profiler.active then
-					love.graphics.setColor(1, 0, 0, 0.6)
-					love.graphics.circle("fill", canvas:getWidth() - 20, canvas:getHeight() - 20, 10)
+				love.graphics.print(love.timer.getFPS(), 1, 1)
+				
+				if settings.DEBUG == 1 then
+					local buildText = "Build " .. settings.VERSION
+					local textWidth = fonts.pixel12:getWidth(buildText)
+					love.graphics.print(buildText, canvas:getWidth() - textWidth - 1, 1)
+					
+					if profiler.active then
+						love.graphics.setColor(1, 0, 0, 0.6)
+						love.graphics.circle("fill", canvas:getWidth() - 20, canvas:getHeight() - 20, 10)
+					end
 				end
+				
+				love.graphics.setFont(prevFont)
+				love.graphics.setColor(1, 1, 1)
 			end
 			
-			love.graphics.setFont(prevFont)
-			love.graphics.setColor(1, 1, 1)
-		end
-		
-		love.graphics.setCanvas()
+			love.graphics.setCanvas()
 
-		love.graphics.setBlendMode("alpha", "premultiplied")
-		love.graphics.draw(canvas, offsetX, offsetY, 0, scale)
-		love.graphics.setBlendMode("alpha")
- 
-		if options.video.fps ~= 0 then
-			local cur_time = love.timer.getTime()
-			if next_time <= cur_time then
-			   next_time = cur_time
-			   return
+			love.graphics.setBlendMode("alpha", "premultiplied")
+			love.graphics.draw(canvas, offsetX, offsetY, 0, scale)
+			love.graphics.setBlendMode("alpha")
+	 
+			if options.video.fps ~= 0 then
+				local cur_time = love.timer.getTime()
+				if next_time <= cur_time then
+				   next_time = cur_time
+				   return
+				end
+				love.timer.sleep(next_time - cur_time)
 			end
-			love.timer.sleep(next_time - cur_time)
 		end
     end
 	
