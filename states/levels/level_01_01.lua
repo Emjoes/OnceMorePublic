@@ -589,8 +589,8 @@ function level:createLayout()
 	self:createObject("bathCarpet", 10.125, 3.375)
 	self:createObject("sink", 15.0625, 6.5, 180)
 	self:createObject("toilet", 14.75, 2.5, 180)
-	self:createObject("greenSofa", 14.525, 18.825, 180)
-	self:createObject("greenSofa", 14.525, 13.225, 180)
+	self:createObject("tripleSofa", 14.525, 16, 180)
+	self:createObject("tableWithTV", 8.4, 16)
 end
 
 return level

@@ -138,26 +138,21 @@ function love.load()
     world:setQueryDebugDrawing(true)
 	slm.init(world)
 	
-	world:addCollisionClass("Exit")
-	world:addCollisionClass("Object")
-	world:addCollisionClass("Bullet")
-	world:addCollisionClass("Bullet_Player")
-	world:addCollisionClass("Bullet_Enemy")
-	world:addCollisionClass("InvWall")
-	world:addCollisionClass("EnemyShoulder")
-	world:addCollisionClass("Wall", { ignores = { "Wall", "Exit" } })
-	world:addCollisionClass("Hole", { ignores = { "Hole", "Wall", "Exit" } })
-	world:addCollisionClass("Anchor", { ignores = { "Wall", "Exit" } })
-	world:addCollisionClass("Player", { ignores = { "Anchor", "Exit" } })
-	world:addCollisionClass("Glass", { ignores = { "Exit" } })
-	world:addCollisionClass("Door", { ignores = { "Hole", "Wall", "Glass", "Anchor", "Door", "Exit" } })
-	world:addCollisionClass("Enemy", { ignores = { "Anchor", "Enemy", "Exit", "InvWall" } })
-	world:addCollisionClass("Corpse", {
-		ignores = {
-			"Hole", "Exit", "Bullet_Player", "Bullet_Enemy", "InvWall",
-			"Anchor", "Player", "Enemy", "Corpse", "Door"
-		}
-	})
+	world:addCollisionClass("Exit", { ignores = { "Exit" } })
+	world:addCollisionClass("Object", { ignores = { "Exit", "Object" } })
+	world:addCollisionClass("Bullet", { ignores = { "Exit", "Bullet" } })
+	world:addCollisionClass("Bullet_Player", { ignores = { "Exit", "Bullet", "Bullet_Player" } })
+	world:addCollisionClass("Bullet_Enemy", { ignores = { "Exit", "Bullet", "Bullet_Player", "Bullet_Enemy" } })
+	world:addCollisionClass("InvWall", { ignores = { "Exit", "Object", "Bullet", "Bullet_Player", "Bullet_Enemy", "InvWall" } })
+	world:addCollisionClass("EnemyShoulder", { ignores = { "Exit", "Object", "Bullet_Enemy", "InvWall", "EnemyShoulder" } })
+	world:addCollisionClass("Wall", { ignores = { "Exit", "Object", "Bullet", "Bullet_Player", "Bullet_Enemy", "InvWall", "EnemyShoulder", "Wall" } })
+	world:addCollisionClass("Hole", { ignores = { "Exit", "Object", "Bullet", "Bullet_Player", "Bullet_Enemy", "InvWall", "EnemyShoulder", "Wall", "Hole" } })
+	world:addCollisionClass("Anchor", { ignores = { "Exit", "Object", "Bullet", "Bullet_Player", "Bullet_Enemy", "InvWall", "EnemyShoulder", "Wall", "Hole", "Anchor" } })
+	world:addCollisionClass("Glass", { ignores = { "Exit", "Object", "InvWall", "EnemyShoulder", "Wall", "Hole", "Anchor", "Glass" } })
+	world:addCollisionClass("Door", { ignores = { "Exit", "InvWall", "EnemyShoulder", "Wall", "Hole", "Anchor", "Glass", "Door" } })
+	world:addCollisionClass("Corpse", { ignores = { "Exit", "Bullet", "Bullet_Player", "Bullet_Enemy", "InvWall", "EnemyShoulder", "Hole", "Anchor", "Door", "Corpse" } })
+	world:addCollisionClass("Enemy", { ignores = { "Exit", "Bullet", "Bullet_Player", "Bullet_Enemy", "InvWall", "EnemyShoulder", "Hole", "Anchor", "Corpse", "Enemy" } })
+	world:addCollisionClass("Player", { ignores = { "Exit", "Bullet_Player", "EnemyShoulder", "Anchor", "Corpse", "Player" } })
 
 	effect = moonshine(moonshine.effects.scanlines).chain(moonshine.effects.vignette)
 	effect.scanlines.opacity = 0.1
@@ -302,6 +297,8 @@ function love.resize(w, h)
 end
 
 function love.update(dt)
+	recomputeScreenTransform()
+	
 	if options.video.fps ~= 0 then
 		next_time = next_time + 1 / options.video.fps
 	end

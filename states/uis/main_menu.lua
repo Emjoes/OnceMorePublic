@@ -28,26 +28,27 @@ function ui:script()
 
 	local buttons = {
 		{ "new_game", function()
-			self:setFadeOnLeave(false)
-			self:setMusicContinue(true)
-			self:switchToConfirmMenu("new_game_confirm", function()
+			local function makeNewGame()
 				self:reloadAllStates() 
 				self:setFadeOnLeave(true, 0.2, 1)
 				sm:set("level", 1)
 				self:setNextState("level_01_01")
 				self:switchToNextState()
-			end)
+			end
+		
+			if sm:get("level") == 1 then
+				makeNewGame()
+			else
+				self:setFadeOnLeave(false)
+				self:setMusicContinue(true)
+				self:switchToConfirmMenu("new_game_confirm", makeNewGame)
+			end
 		end },
 		{ "options", function()
 			self:setFadeOnLeave(true, 0.2, 0.1)
 			self:setMusicContinue(true)
 			self:setNextState("options_menu")
 			self:switchToNextState()
-		end },
-		{ "exit", function()
-			self:setFadeOnLeave(false)
-			self:setMusicContinue(true)
-			self:switchToConfirmMenu("exit_confirm", self.confirmYesFunc)
 		end },
 	}
 	
@@ -67,6 +68,14 @@ function ui:script()
 			self:switchToNextState()
 		end })
 	end
+	
+	if settings.WEB_BUILD == 0 then
+		table.insert(buttons, { "exit", function()
+			self:setFadeOnLeave(false)
+			self:setMusicContinue(true)
+			self:switchToConfirmMenu("exit_confirm", self.confirmYesFunc)
+		end })
+	end
 
 	local cx, cy = canvas:getWidth() / 2, canvas:getHeight() / 2
 	local lmt = 190
@@ -79,7 +88,7 @@ function ui:script()
 			self:getGlobal(name),
 			cx - bw / 2, cy - totalH / 2 + (i - 1) * (bh + bp) + bmt,
 			bw, bh
-		}, callback, nil, nil, name == "new_game" or name == "exit")
+		}, callback, nil, nil, name == "new_game" and sm:get("level") ~= 1 or name == "exit")
 	end
 	
 	self:createLabel({settings.NAME, {align = "center"}, 0, lmt, cx * 2}, "pixel96", true)

@@ -6,6 +6,8 @@ local sm = require "classes.managers.savemanager"
 local scm = require "classes.managers.scoremanager"
 local wm = require "classes.managers.weaponmanager"
 
+local Crane = require "classes.entities.crane"
+
 local settings = require "config.settings"
 local options = require "config.options"
 
@@ -47,6 +49,8 @@ function level:script()
 		{"walk", -2, 26.5},
 		{"stay", -1},
 	}):setFrozen(true):setKilling(false)
+	
+	self.crane = Crane:new(-2, 26.5, {gm = self, offsetRow = -3.5})
 	
 	self:addBlackFog(1, 3, 3, 3)
 	self:addBlackFog(1, 6, 3, 3)
@@ -113,6 +117,11 @@ function level:draw()
 end
 
 function level:mousepressed(x, y, button)
+	if button == 3 then
+		local mx, my = self.params.camera:toWorldCoords(x, y)
+		self.crane:attack({x = mx, y = my})
+	end
+
 	self:defaultMousepressed(x, y, button)
 end
 

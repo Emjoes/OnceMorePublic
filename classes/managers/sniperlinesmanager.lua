@@ -137,99 +137,97 @@ function SniperLinesManager.update(dt, gm)
 
     for i = 1, #lines do
         local line = lines[i]
-        if not line or not line.active then goto cont end
+        if line and line.active then
+			local sx, sy, dx, dy
+			if line.orientation == "horizontal" then
+				sx = line.pos
+				sy = line.fixed
+				if line.beamDir >= 0 then dx, dy = 0, 1 else dx, dy = 0, -1 end
+			else
+				sx = line.fixed
+				sy = line.pos
+				if line.beamDir >= 0 then dx, dy = 1, 0 else dx, dy = -1, 0 end
+			end
 
-        local sx, sy, dx, dy
-        if line.orientation == "horizontal" then
-            sx = line.pos
-            sy = line.fixed
-            if line.beamDir >= 0 then dx, dy = 0, 1 else dx, dy = 0, -1 end
-        else
-            sx = line.fixed
-            sy = line.pos
-            if line.beamDir >= 0 then dx, dy = 1, 0 else dx, dy = -1, 0 end
-        end
+			local hitX, hitY = nil, nil
+			local hitFraction = nil
+			local hitCollider = nil
 
-        local hitX, hitY = nil, nil
-        local hitFraction = nil
-        local hitCollider = nil
+			local exWorld = sx + dx * line.maxRange
+			local eyWorld = sy + dy * line.maxRange
 
-        local exWorld = sx + dx * line.maxRange
-        local eyWorld = sy + dy * line.maxRange
+			local hx, hy, fraction, collider, phx, phy, pf, pc = castRayWorldNearestWithInfo(sx, sy, exWorld, eyWorld)
+			if hx and hy then
+				hitX, hitY, hitFraction, hitCollider = hx, hy, fraction, collider
+			else
+				hitX = sx + dx * line.maxRange
+				hitY = sy + dy * line.maxRange
+				hitFraction = nil
+				hitCollider = nil
+			end
 
-        local hx, hy, fraction, collider, phx, phy, pf, pc = castRayWorldNearestWithInfo(sx, sy, exWorld, eyWorld)
-        if hx and hy then
-            hitX, hitY, hitFraction, hitCollider = hx, hy, fraction, collider
-        else
-            hitX = sx + dx * line.maxRange
-            hitY = sy + dy * line.maxRange
-            hitFraction = nil
-            hitCollider = nil
-        end
+			line.hitX = hitX
+			line.hitY = hitY
 
-        line.hitX = hitX
-        line.hitY = hitY
+			if settings.GOD_MODE ~= 1 and settings.GOD_MODE ~= 3 and not gm.leaving and pc
+					and pc.collision_class == "Player"
+					and pc.owner and not pc.owner.isDashing and pc.owner:isAlive() then
 
-        if settings.GOD_MODE ~= 1 and settings.GOD_MODE ~= 3 and not gm.leaving and pc
-                and pc.collision_class == "Player"
-                and pc.owner and not pc.owner.isDashing and pc.owner:isAlive() then
+				local playerBeforeObstacle = false
+				if pf and (hitFraction == nil or pf < hitFraction) then
+					playerBeforeObstacle = true
+				end
 
-            local playerBeforeObstacle = false
-            if pf and (hitFraction == nil or pf < hitFraction) then
-                playerBeforeObstacle = true
-            end
+				if playerBeforeObstacle then
+					local player = pc.owner
+					local tolerance = 2
+					local closeEnough = false
+					if line.orientation == "horizontal" then
+						if player.x and type(player.x) == "number" then
+							if math.abs(sx - player.x) <= tolerance then
+								closeEnough = true
+							end
+						end
+					else
+						if player.y and type(player.y) == "number" then
+							if math.abs(sy - player.y) <= tolerance then
+								closeEnough = true
+							end
+						end
+					end
 
-            if playerBeforeObstacle then
-                local player = pc.owner
-                local tolerance = 2
-                local closeEnough = false
-                if line.orientation == "horizontal" then
-                    if player.x and type(player.x) == "number" then
-                        if math.abs(sx - player.x) <= tolerance then
-                            closeEnough = true
-                        end
-                    end
-                else
-                    if player.y and type(player.y) == "number" then
-                        if math.abs(sy - player.y) <= tolerance then
-                            closeEnough = true
-                        end
-                    end
-                end
+					if closeEnough then
+						local glassBroken = false
 
-                if closeEnough then
-                    local glassBroken = false
+						physicsWorld:rayCast(sx, sy, phx, phy, function(fixture, x, y, nx, ny, fraction)
+							local ud = fixture:getUserData()
 
-                    physicsWorld:rayCast(sx, sy, phx, phy, function(fixture, x, y, nx, ny, fraction)
-                        local ud = fixture:getUserData()
+							if ud and ud.collision_class == "Glass" and not ud.owner.broken then
+								ud.owner:broke(true)
+								glassBroken = true
+							end
 
-                        if ud and ud.collision_class == "Glass" and not ud.owner.broken then
-                            ud.owner:broke(true)
-                            glassBroken = true
-                        end
+							return 1
+						end)
 
-                        return 1
-                    end)
+						if glassBroken then
+							gm:playSound("entities/glass")
+						end
 
-                    if glassBroken then
-                        gm:playSound("entities/glass")
-                    end
+						player:kill(math.atan2(dy, dx))
 
-                    player:kill(math.atan2(dy, dx))
+						gm:shakeCamera()
+						gm:playSound("weapons/rifle_sniper")
 
-                    gm:shakeCamera()
-                    gm:playSound("weapons/rifle_sniper")
-
-                    if line.tween then
-                        timer:cancel(line.tween)
-                        line.tween = nil
-                    end
-                end
-            end
-        end
-
-        ::cont::
-    end
+						if line.tween then
+							timer:cancel(line.tween)
+							line.tween = nil
+						end
+					end
+				end
+			end
+		end
+	end
 end
 
 function SniperLinesManager.draw(camera, timeExclude)
@@ -241,38 +239,37 @@ function SniperLinesManager.draw(camera, timeExclude)
 
     for i = 1, #lines do
         local line = lines[i]
+		
+        if line and line.active then
+			local timeEx = false
+			if line.timeExclude then
+				timeEx = true
+			end
 
-        if not line or not line.active then goto cont end
+			if timeEx == timeExclude then
+				local sx, sy
+				if line.orientation == "horizontal" then
+					sx = line.pos
+					sy = line.fixed
+				else
+					sx = line.fixed
+					sy = line.pos
+				end
 
-        local timeEx = false
-        if line.timeExclude then
-            timeEx = true
+				local hx = line.hitX
+				local hy = line.hitY
+
+				if not hx or not hy then
+					if line.orientation == "horizontal" then
+						if line.beamDir >= 0 then hx, hy = sx, sy + line.maxRange else hx, hy = sx, sy - line.maxRange end
+					else
+						if line.beamDir >= 0 then hx, hy = sx + line.maxRange, sy else hx, hy = sx - line.maxRange, sy end
+					end
+				end
+
+				love.graphics.line(sx, sy, hx, hy)
+			end
         end
-
-        if timeEx ~= timeExclude then goto cont end
-
-        local sx, sy
-        if line.orientation == "horizontal" then
-            sx = line.pos
-            sy = line.fixed
-        else
-            sx = line.fixed
-            sy = line.pos
-        end
-
-        local hx = line.hitX
-        local hy = line.hitY
-
-        if not hx or not hy then
-            if line.orientation == "horizontal" then
-                if line.beamDir >= 0 then hx, hy = sx, sy + line.maxRange else hx, hy = sx, sy - line.maxRange end
-            else
-                if line.beamDir >= 0 then hx, hy = sx + line.maxRange, sy else hx, hy = sx - line.maxRange, sy end
-            end
-        end
-
-        love.graphics.line(sx, sy, hx, hy)
-        ::cont::
     end
 
     love.graphics.setColor(1, 1, 1)

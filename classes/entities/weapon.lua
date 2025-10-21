@@ -85,11 +85,11 @@ function Weapon:update(dt, world, camera)
 		if hit or dist > 1000 * 1000 then
 			if hitCol then
 				if hitCol.collision_class == "EnemyShoulder" then
-					am:play("assets/sfx/sounds/weapons/knife.wav")
+					am:play("assets/sfx/sounds/weapons/knife.ogg")
 					scm:add("kill", hitCol.owner)
 					hitCol.owner:kill(math.atan2(self.throwVY, self.throwVX))
 				elseif hitCol.collision_class == "Glass" and hitCol.owner and not hitCol.owner.broken then
-					am:play("assets/sfx/sounds/entities/glass.wav")
+					am:play("assets/sfx/sounds/entities/glass.ogg")
 					hitCol.owner.broken = true
 				end
 			end
@@ -132,7 +132,7 @@ function Weapon:update(dt, world, camera)
 			self.spinningUp = false
 			self.spinTimer = 0
 			self.spinDownTimer = 0
-			am:stopSounds("assets/sfx/sounds/weapons/minigun_start.wav")
+			am:stopSounds("assets/sfx/sounds/weapons/minigun_start.ogg")
 		end
 	end
 
@@ -163,7 +163,10 @@ function Weapon:update(dt, world, camera)
 				local ok = false
 				local userdata = fixture:getUserData()
 				if userdata and userdata.collision_class then
-					if userdata.collision_class == "Door" or userdata.collision_class == "Wall" then
+					if userdata.collision_class == "Door" 
+							or userdata.collision_class == "Wall"
+							or userdata.collision_class == "Object" and userdata.owner.layer == "upper" then
+							
 						ok = true
 					end
 				end
@@ -261,7 +264,7 @@ function Weapon:tryShoot(camera, world, frendlyFire)
             if not self.spinningUp then
                 self.spinningUp = true
                 self.spinTimer = 0
-                am:play("assets/sfx/sounds/weapons/minigun_start.wav")
+                am:play("assets/sfx/sounds/weapons/minigun_start.ogg")
             end
         end
 		
@@ -285,7 +288,7 @@ function Weapon:shoot(camera, world, frendlyFire)
 		end
 	end
 
-	am:play("assets/sfx/sounds/weapons/" .. self.name .. ".wav")
+	am:play("assets/sfx/sounds/weapons/" .. self.name .. ".ogg")
 
 	if self.owner and self.owner.name == "Player" and self.name == "rifle_sniper"
 			and self.hitX and self.hitY
@@ -299,12 +302,20 @@ function Weapon:shoot(camera, world, frendlyFire)
 		
 		local seenOwners = {}
 		local hits = {}
+		local destroyObject = nil
 
 		world:rayCast(sx, sy, ex, ey, function(fixture, x, y, nx, ny, fraction)
 			local ud = fixture:getUserData()
 			if not ud then return -1 end
-
+			
 			local cls = ud.collision_class
+			
+			if cls == "Object" and ud.owner and ud.owner.layer == "upper" and ud.owner.onDestroy then
+				destroyObject = ud.owner
+				
+				return 1
+			end
+
 			if cls == "Glass" then
 				local owner = ud.owner
 				if owner and not owner.broken then
@@ -328,33 +339,46 @@ function Weapon:shoot(camera, world, frendlyFire)
 			return -1
 		end)
 		
-		world:rayCast(self.owner.x, self.owner.y, sx, sy, function(fixture, x, y, nx, ny, fraction)
-			local ud = fixture:getUserData()
-			if not ud then return -1 end
+		if not destroyObject then
+			world:rayCast(self.owner.x, self.owner.y, sx, sy, function(fixture, x, y, nx, ny, fraction)
+				local ud = fixture:getUserData()
+				if not ud then return -1 end
 
-			local cls = ud.collision_class
-			if cls == "Glass" then
-				local owner = ud.owner
-				if owner and not owner.broken then
-					owner:broke(true)
-					glassFound = owner
+				local cls = ud.collision_class
+				
+				if cls == "Object" and ud.owner and ud.owner.layer == "upper" and ud.owner.onDestroy then
+					destroyObject = ud.owner
+					
+					return 1
 				end
 				
-				return 1
-			end
-
-			if cls == "EnemyShoulder" then
-				local owner = ud.owner or ud
-				if owner and not seenOwners[owner] then
-					seenOwners[owner] = true
-					table.insert(hits, {owner = owner, x = x, y = y, cls = cls})
+				if cls == "Glass" then
+					local owner = ud.owner
+					if owner and not owner.broken then
+						owner:broke(true)
+						glassFound = owner
+					end
+					
+					return 1
 				end
-				
-				return 1
-			end
 
-			return -1
-		end)
+				if cls == "EnemyShoulder" then
+					local owner = ud.owner or ud
+					if owner and not seenOwners[owner] then
+						seenOwners[owner] = true
+						table.insert(hits, {owner = owner, x = x, y = y, cls = cls})
+					end
+					
+					return 1
+				end
+
+				return -1
+			end)
+		end
+		
+		if destroyObject then
+			destroyObject:destroy()
+		end
 		
 		for _, h in ipairs(hits) do
 			scm:add("kill", h.owner, self)
@@ -375,7 +399,7 @@ end
 
 function Weapon:drop(r, c, tw, th, inCoords)
 	if self.owner and self.owner:isAlive() then
-		am:play("assets/sfx/sounds/weapons/drop.wav")
+		am:play("assets/sfx/sounds/weapons/drop.ogg")
 	end
 	
     self.dropX = inCoords and r or self.owner and self.owner.x or (c - 0.5) * (tw or 16)
@@ -393,7 +417,7 @@ function Weapon:pick(owner, noSound)
     if not self.dropX or not self.dropY or self.isThrown then return false end
 	
 	if not noSound then
-		am:play("assets/sfx/sounds/weapons/pick.wav")
+		am:play("assets/sfx/sounds/weapons/pick.ogg")
 	end
 	
 	if owner.weapon then
@@ -404,8 +428,6 @@ function Weapon:pick(owner, noSound)
 
 	self.dropX = nil
 	self.dropY = nil
-	
-	self.cooldown = 0
 	
 	self.offsetX = (self.wm.weaponShifts[owner.number][self.name] or self.wm.weaponShifts[owner.number].pistol)[1]
 	self.offsetY = (self.wm.weaponShifts[owner.number][self.name] or self.wm.weaponShifts[owner.number].pistol)[2]

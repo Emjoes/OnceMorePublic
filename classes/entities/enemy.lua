@@ -366,22 +366,17 @@ function Enemy:checkHearingBullet(player)
             local entry = bm.bullets[i]
             local col = entry.collider
 			
-            if col.collision_class ~= "Bullet_Player" then goto cont end
-            if col.weapon and col.weapon.silent then goto cont end
+            if col.collision_class == "Bullet_Player" and not (col.weapon and col.weapon.silent) then
+				local bx, by = col:getPosition()
+				local vx, vy = col:getLinearVelocity()
 
-            local bx, by = col:getPosition()
-            local vx, vy = col:getLinearVelocity()
-
-            local dx, dy = bx - ex, by - ey
-            local dist2 = dx * dx + dy * dy
-			
-            if dist2 > r2 then goto cont end
-
-            if not self:hasObstacle(ex, ey, bx, by) then
-                return self:setTriggerToPlayer(player)
-            end
-
-            ::cont::
+				local dx, dy = bx - ex, by - ey
+				local dist2 = dx * dx + dy * dy
+				
+				if dist2 <= r2 and not self:hasObstacle(ex, ey, bx, by) then
+					return self:setTriggerToPlayer(player)
+				end
+			end
         end
     end
 end
@@ -1224,7 +1219,7 @@ function Enemy:killPlayer(camera)
 			camera:shake(6, 0.25, options.video.fps == 0 and 60 or options.video.fps)
 		end
 		
-		am:play("assets/sfx/sounds/weapons/unarmed.wav")
+		am:play("assets/sfx/sounds/weapons/unarmed.ogg")
 		
 		local data = self.collider:getEnterCollisionData("Player")
 		local collider = data.collider
@@ -1559,9 +1554,11 @@ function Enemy:drawMark()
     local camera = self.gm.params.camera
     local zoom = settings.ZOOM
 
-    local buffer_world = 96 / zoom
+    local buffer_world = 24
     local pad_px = 24
     local drawScale = 3
+	local clampX = 256
+	local clampY = 192
 	
     if not Enemy._markImage then
         Enemy._markImage = love.graphics.newImage("assets/gfx/imgs/hud/enemy_mark.png")
@@ -1650,10 +1647,22 @@ function Enemy:drawMark()
         rotationCardinal = math.pi / 2
     end
 
+	local function clamp(x, mn, mx)
+		return math.min(math.max(x, mn), mx)
+	end
+
     local screenCx = screenW * 0.5
     local screenCy = screenH * 0.5
+
     local screenX = screenCx + (posX - camX) * zoom
+	if rotationCardinal == -math.pi / 2 or rotationCardinal == math.pi / 2 then
+		screenX = clamp(screenX, clampX, screenW - clampX)
+	end
+
     local screenY = screenCy + (posY - camY) * zoom
+	if rotationCardinal == math.pi or rotationCardinal == 0 then
+		screenY = clamp(screenY, clampY, screenH - clampY)
+	end
 
     love.graphics.push()
     love.graphics.origin()

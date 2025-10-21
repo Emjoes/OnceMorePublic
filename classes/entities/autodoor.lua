@@ -100,7 +100,7 @@ function Autodoor:update(dt)
 
     if #collisions > 0 then
         if not self.isOpen and not self.isOpening then
-			am:safePlaySound("assets/sfx/sounds/entities/autodoor_open.wav")
+			am:safePlaySound("assets/sfx/sounds/entities/autodoor_open.ogg")
 			
             self:cancelTween()
             self.isOpening = true
@@ -120,7 +120,7 @@ function Autodoor:update(dt)
         end
     else
         if self.isOpen and not self.isClosing then
-			am:safePlaySound("assets/sfx/sounds/entities/autodoor_close.wav")
+			am:safePlaySound("assets/sfx/sounds/entities/autodoor_close.ogg")
 			
             self:cancelTween()
             self.isClosing = true
@@ -178,7 +178,7 @@ function Autodoor:open(instantly)
 		self.isOpening = false
 		self.tween = nil
 	elseif self.x ~= self.openX or self.y ~= self.openY then
-		am:safePlaySound("assets/sfx/sounds/entities/autodoor_open.wav")
+		am:safePlaySound("assets/sfx/sounds/entities/autodoor_open.ogg")
 		
 		self:cancelTween()
 		self.forced = true
@@ -210,7 +210,7 @@ function Autodoor:close(instantly)
 		self.isClosing = false
 		self.tween = nil
 	elseif self.x ~= self.closedX or self.y ~= self.closedY then
-		am:safePlaySound("assets/sfx/sounds/entities/autodoor_close.wav")
+		am:safePlaySound("assets/sfx/sounds/entities/autodoor_close.ogg")
 		
 		self:cancelTween()
 		self.isClosing = true

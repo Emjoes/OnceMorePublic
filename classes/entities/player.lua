@@ -632,7 +632,7 @@ function Player:startFalling()
 			self.gm.params.camera:shake(6, 0.25, options.video.fps == 0 and 60 or options.video.fps)
 		end
 		
-		am:play("assets/sfx/sounds/weapons/unarmed.wav")
+		am:play("assets/sfx/sounds/weapons/unarmed.ogg")
 		
 		self:remove()
 	end)

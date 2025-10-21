@@ -1,11 +1,14 @@
 return {
 	NAME = "Once More",                       -- game name
-	VERSION = "0.0.4.7",                      -- game version
+	VERSION = "0.0.4.8",                      -- game version
 	
 	DEBUG = 0,                                -- 0 - standard game
 	                                          -- 1 - features for debug can be turned on
 	
 	START_STATE = "main_menu",                -- state on game start
+	
+	WEB_BUILD = 0,                            -- 0 - standard game
+											  -- 1 - some additions for web build
 	
 	GOD_MODE = 1,                             -- 0 - standard game
 	                                          -- 1 - player can't be killed

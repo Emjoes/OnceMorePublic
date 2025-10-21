@@ -25,15 +25,15 @@ function level:script()
 	
 	self:closeDoor(2)
 	
-	self:createEnemy(1, 7, 44, {
-		{"walk", 7, 44},
-		{"turn", 150},
+	self:createEnemy(1, 6, 45.5, {
+		{"walk", 6, 45.5},
+		{"turn", 165},
 		{"stay", -1},
 	}):setNewWeapon("rifle"):setRadius(125)
 	
-	self:createEnemy(1, 7, 49, {
-		{"walk", 7, 49},
-		{"turn", 210},
+	self:createEnemy(1, 6, 47.5, {
+		{"walk", 6, 47.5},
+		{"turn", 195},
 		{"stay", -1},
 	}):setNewWeapon("rifle"):setRadius(125)
 	

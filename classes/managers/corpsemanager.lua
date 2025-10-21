@@ -150,13 +150,14 @@ function CorpseManager:stopMovement(corpse)
 	corpse.body:setLinearVelocity(0, 0)
 	corpse.body:setAngularVelocity(0)
 	corpse.body:setType("static")
+	corpse.body:setActive(false)
 end
 
 function CorpseManager:update(dt)
     for _, corpse in ipairs(self.corpses) do
 		if not self:isStopped(corpse) then
 			self:checkEnters(corpse, false)
-		else
+		elseif not corpse.body:getType() == "static" then
 			self:stopMovement(corpse)
 		end
     end

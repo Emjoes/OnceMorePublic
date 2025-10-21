@@ -63,6 +63,7 @@ function World:new(wf, xg, yg, sleep)
     self.query_debug_draw = {}
     love.physics.setMeter(32)
     self.box2d_world = love.physics.newWorld(xg, yg, sleep) 
+	self._colliders = {}
 
     return setmetatable(self, World)
 end
@@ -221,12 +222,16 @@ function World:collisionClear()
 end
     
 function World:collisionEventsClear()
-    local bodies = self.box2d_world:getBodies()
-    for _, body in ipairs(bodies) do
-        local collider = body:getFixtures()[1]:getUserData()
-        collider:collisionEventsClear()
+    -- quick exit if no colliders
+    if not self._colliders or #self._colliders == 0 then return end
+
+    for _, collider in ipairs(self._colliders) do
+        if collider and collider.collisionEventsClear then
+            collider:collisionEventsClear()
+        end
     end
 end
+
 
 function World:addCollisionEnter(type1, type2)
     if not self:isCollisionBetweenSensors(type1, type2) then
@@ -856,16 +861,32 @@ function Collider.new(world, collider_type, ...)
             end
         end
     end
+	
+	if not self.world._colliders then self.world._colliders = {} end
+    table.insert(self.world._colliders, self)
 
     return setmetatable(self, Collider)
 end
 
 function Collider:collisionEventsClear()
-    self.collision_events = {}
+    if not self.collision_events then
+        self.collision_events = {}
+        for other, _ in pairs(self.world.collision_classes) do
+            self.collision_events[other] = {}
+        end
+        return
+    end
+
     for other, _ in pairs(self.world.collision_classes) do
-        self.collision_events[other] = {}
+        local t = self.collision_events[other]
+        if not t then
+            self.collision_events[other] = {}
+        else
+            for i = #t, 1, -1 do t[i] = nil end
+        end
     end
 end
+
 
 function Collider:setCollisionClass(collision_class_name)
     if not self.world.collision_classes[collision_class_name] then error("Collision class " .. collision_class_name .. " doesn't exist.") end
@@ -977,6 +998,24 @@ function Collider:removeShape(shape_name)
 end
 
 function Collider:destroy()
+	local function removeByIndex(t, i)
+		if not i then
+			t[#t] = nil
+		else
+			t[i] = t[#t]
+			t[#t] = nil
+		end
+	end
+
+	if self.world and self.world._colliders then
+        for i = #self.world._colliders, 1, -1 do
+            if self.world._colliders[i] == self then
+                removeByIndex(self.world._colliders, i)
+                break
+            end
+        end
+    end
+
     self.collision_stay = nil
     self.enter_collision_data = nil
     self.exit_collision_data = nil

@@ -80,26 +80,25 @@ function TileLayer:new(world, tileSheet, mapData, colClass, stairs)
 					end
 				end
 				
-				if #items == 0 then goto continue_group_h end
-				
-				table.sort(items, function(a,b) return a.x < b.x end)
-				local cur = { x = items[1].x, y = items[1].y, w = items[1].w, h = items[1].h }
-				
-				for i = 2, #items do
-					local r = items[i]
-					local cur_end = cur.x + cur.w
+				if #items ~= 0 then
+					table.sort(items, function(a,b) return a.x < b.x end)
+					local cur = { x = items[1].x, y = items[1].y, w = items[1].w, h = items[1].h }
 					
-					if r.x <= cur_end then
-						local r_end = r.x + r.w
-						cur.w = math.max(cur.w, r_end - cur.x)
-					else
-						table.insert(out, cur)
-						cur = { x = r.x, y = r.y, w = r.w, h = r.h }
+					for i = 2, #items do
+						local r = items[i]
+						local cur_end = cur.x + cur.w
+						
+						if r.x <= cur_end then
+							local r_end = r.x + r.w
+							cur.w = math.max(cur.w, r_end - cur.x)
+						else
+							table.insert(out, cur)
+							cur = { x = r.x, y = r.y, w = r.w, h = r.h }
+						end
 					end
+					
+					table.insert(out, cur)
 				end
-				
-				table.insert(out, cur)
-				::continue_group_h::
 			end
 
 			for _, s in ipairs(standalone) do
@@ -140,25 +139,24 @@ function TileLayer:new(world, tileSheet, mapData, colClass, stairs)
 					end
 				end
 				
-				if #items == 0 then goto continue_group_v end
-				
-				table.sort(items, function(a,b) return a.y < b.y end)
-				local cur = { x = items[1].x, y = items[1].y, w = items[1].w, h = items[1].h }
-				
-				for i = 2, #items do
-					local r = items[i]
-					local cur_end = cur.y + cur.h
-					if r.y <= cur_end then
-						local r_end = r.y + r.h
-						cur.h = math.max(cur.h, r_end - cur.y)
-					else
-						table.insert(out, cur)
-						cur = { x = r.x, y = r.y, w = r.w, h = r.h }
+				if #items ~= 0 then
+					table.sort(items, function(a,b) return a.y < b.y end)
+					local cur = { x = items[1].x, y = items[1].y, w = items[1].w, h = items[1].h }
+					
+					for i = 2, #items do
+						local r = items[i]
+						local cur_end = cur.y + cur.h
+						if r.y <= cur_end then
+							local r_end = r.y + r.h
+							cur.h = math.max(cur.h, r_end - cur.y)
+						else
+							table.insert(out, cur)
+							cur = { x = r.x, y = r.y, w = r.w, h = r.h }
+						end
 					end
+					
+					table.insert(out, cur)
 				end
-				
-				table.insert(out, cur)
-				::continue_group_v::
 			end
 
 			for _, s in ipairs(standalone) do

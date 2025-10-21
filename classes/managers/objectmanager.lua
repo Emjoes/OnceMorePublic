@@ -52,13 +52,13 @@ function ObjectManager:new()
 		},
 	}
 	
-	self.presets.greenSofa = {
+	self.presets.tripleSofa = {
 		quad = {1, 7},
-		colliders = { { type = "rect", x = 0, y = 0, w = 2.8, h = 1.25 }, },
+		colliders = { { type = "rect", x = 0, y = 0, w = 3.75, h = 1.25 }, },
 		layer = "middle",
 		defaultCloseCells = { 
-			{0, -0.75}, {0, 0}, {0, 0.75},
-			{-1, -0.75}, {-1, 0}, {-1, 0.75},
+			{0, -2}, {0, -1}, {0, 0}, {0, 1}, {0, 2},
+			{-1, -2}, {-1, -1}, {-1, 0}, {-1, 1}, {-1, 2},
 		},
 	}
 	
@@ -71,6 +71,16 @@ function ObjectManager:new()
 			wm:createWeapon("rifle"):drop(pos.x - 16, pos.y, nil, nil, true)
 			wm:createWeapon("shotgun"):drop(pos.x, pos.y + (pos.y > 128 and -12 or 12), nil, nil, true)
 		end
+	}
+	
+	self.presets.tableWithTV = {
+		quad = {2, 1},
+		colliders = { { type = "rect", x = 0, y = 0, w = 2.2, h = 1.1 }, },
+		layer = "middle",
+		defaultCloseCells = { 
+			{0, -0.75}, {0, 0}, {0, 0.75},
+			{1, -0.75}, {1, 0}, {1, 0.75},
+		},
 	}
 
     return self

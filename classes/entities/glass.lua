@@ -88,7 +88,7 @@ function Glass:broke(silent)
 end
 
 function Glass:brokeSound()
-	am:play("assets/sfx/sounds/entities/glass.wav")
+	am:play("assets/sfx/sounds/entities/glass.ogg")
 end
 
 return Glass

@@ -66,7 +66,7 @@ function Hud:drawWeapon()
 			{
 				width = weapon.ammo ~= 0 and 1 or 0,
 				color = wm.dropColor,
-				mainColor = weapon.ammo == 0 and { 0.5, 0.5, 0.5 } or { 1, 1, 1 },
+				mainColor = weapon.ammo ~= 0 and { 1, 1, 1 } or { 0.5, 0.5, 0.5 },
 				rotation = math.rad((wm.weaponIcons[weapon.name] or wm.weaponIcons.pistol)[3] or 0),
 				sx = self.scale,
 				sy = self.scale,

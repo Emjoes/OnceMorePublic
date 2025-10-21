@@ -234,7 +234,8 @@ function GameManager:defaultUpdate(dt)
 
         if not self.isStartWaiting then
             if self.state ~= "ui" then
-                if self.params and self.params.world and self.params.world.update then
+				
+                if not self._checkkk and self.params and self.params.world and self.params.world.update then
                     self.params.world:update(stepDt)
                 end
 				
@@ -474,6 +475,10 @@ function GameManager:defaultDraw()
 					self:drawUp(self.params.camera)
 					
 					self:drawBlackFogsUpper(self.params.camera)
+					
+					if self.crane then
+						self.crane:draw()
+					end
 
 					self:drawExit(self.params.camera)
 				end, rate)
@@ -626,6 +631,10 @@ function GameManager:defaultMousereleased(x, y, button)
 end
 
 function GameManager:defaultKeypressed(key, scancode)
+	if key == "z" then
+		self._checkkk = not self._checkkk
+	end
+
 	if key == options.controls.perk
 			and self.state == "level" and not self.startName and not self.leaving
 			and self:isActiveSelectedPerk("dash") then
@@ -675,7 +684,7 @@ function GameManager:defaultKeypressed(key, scancode)
 				elseif settings.DEBUG == 1 and self.player:isAlive() then
 					self:shakeCamera()
 					
-					am:play("assets/sfx/sounds/weapons/unarmed.wav")
+					am:play("assets/sfx/sounds/weapons/unarmed.ogg")
 					
 					self.player:kill()
 				end
@@ -812,7 +821,7 @@ function GameManager:drawBigOverlayColor()
 end
 
 function GameManager:switchToRestart()
-	am:stop("assets/sfx/musics/levels/complete.wav")
+	am:stop("assets/sfx/musics/levels/complete.ogg")
 
 	local stop = self.musicStopOnLeave
 	self.musicStopOnLeave = false
@@ -1392,8 +1401,10 @@ end
 function GameManager:fadeCamera(toColor, duration, wait, realCamera)
     local toCol = toColor[1] and toColor or toColor == "out" and {0, 0, 0, 0} or {0, 0, 0, 1}
 	
+	duration = duration or 0.2
+	
     if realCamera then
-        self.params.camera:fade(duration or 0.2, toCol)
+        self.params.camera:fade(duration, toCol)
 	else
 		if self.cameraTimer then
 			Timer.cancel(self.cameraTimer)
@@ -1401,18 +1412,24 @@ function GameManager:fadeCamera(toColor, duration, wait, realCamera)
 	
 		local fromCol = { unpack(self.overlayColor) }
 		local t = 0
-
-		self.cameraTimer = Timer.during(duration or 0.2, function(dt)
-			t = t + dt
-			local s = math.min(t / (duration or 0.2), 1)
+		
+		if duration == 0 then
 			for i = 1, 4 do
-				self.overlayColor[i] = fromCol[i] + (toCol[i] - fromCol[i]) * s
+				self.overlayColor[i] = toCol[i]
 			end
-		end)
+		else
+			self.cameraTimer = Timer.during(duration, function(dt)
+				t = t + dt
+				local s = math.min(t / duration, 1)
+				for i = 1, 4 do
+					self.overlayColor[i] = fromCol[i] + (toCol[i] - fromCol[i]) * s
+				end
+			end)
+		end
     end
 
     if wait then
-        wait(duration or 0.2)
+        wait(duration)
     end
 end
 
@@ -1851,7 +1868,7 @@ function GameManager:drawLines()
 end
 
 function GameManager:setMusic(path)
-	self.musicPath = "assets/sfx/musics/" .. path .. ".wav"
+	self.musicPath = "assets/sfx/musics/" .. path .. ".ogg"
 end
 
 function GameManager:playMusic()
@@ -1909,10 +1926,10 @@ end
 
 function GameManager:playSound(sound, count, delay, wait)
 	if not count then
-		am:play("assets/sfx/sounds/" .. sound .. ".wav")
+		am:play("assets/sfx/sounds/" .. sound .. ".ogg")
 	else
 		for i = 1, count do
-			am:play("assets/sfx/sounds/" .. sound .. ".wav")
+			am:play("assets/sfx/sounds/" .. sound .. ".ogg")
 			if i < count then
 				wait(delay)
 			end
@@ -1921,11 +1938,11 @@ function GameManager:playSound(sound, count, delay, wait)
 end
 
 function GameManager:isPlayingSound(sound)
-	return am:isPlayingSound("assets/sfx/sounds/" .. sound .. ".wav")
+	return am:isPlayingSound("assets/sfx/sounds/" .. sound .. ".ogg")
 end
 
 function GameManager:isPlayingMusic(music)
-	return am:isPlayingMusic("assets/sfx/musics/" .. music .. ".wav")
+	return am:isPlayingMusic("assets/sfx/musics/" .. music .. ".ogg")
 end
 
 function GameManager:setState(state)
@@ -3364,22 +3381,26 @@ function GameManager:drawBoxes()
 end
 
 function GameManager:switchToConfirmMenu(caption, yesFunc, noFunc)
-    self.params.confirmPrevState = self
-    self.params.confirmCaption = caption
+	if not self.isStartFading then
+		if not self.params.camera.fading then
+			self.params.confirmPrevState = self
+			self.params.confirmCaption = caption
 
-    local function wrapCallback(orig, result)
-        return function(...)
-            self.params.confirmResult = result
-            if type(orig) == "function" then
-                return orig(...)
-            end
-        end
-    end
+			local function wrapCallback(orig, result)
+				return function(...)
+					self.params.confirmResult = result
+					if type(orig) == "function" then
+						return orig(...)
+					end
+				end
+			end
 
-    self.params.confirmYesFunc = wrapCallback(yesFunc, "yes")
-    self.params.confirmNoFunc = wrapCallback(noFunc or function() Gamestate.pop() end, "no")
+			self.params.confirmYesFunc = wrapCallback(yesFunc, "yes")
+			self.params.confirmNoFunc = wrapCallback(noFunc or function() Gamestate.pop() end, "no")
 
-    return Gamestate.push(self.params.gamestates.confirm_menu, self.params)
+			return Gamestate.push(self.params.gamestates.confirm_menu, self.params)
+		end
+	end
 end
 
 function GameManager:checkDistance(entity1, entity2, dist)
@@ -3407,55 +3428,53 @@ function GameManager:drawPathmap(camera)
     for r = 1, #self.pathMap do
         for c = 1, #self.pathMap[1] do
             local cell = self.pathMap[r][c]
-            if not cell then goto continue end
+            if cell then
+				local baseX = (c - 1) * tw
+				local baseY = (r - 1) * th
 
-            local baseX = (c - 1) * tw
-            local baseY = (r - 1) * th
+				local cx, cy = baseX + tw * 0.5, baseY + th * 0.5
+				cx, cy = self:limitBounds(cx, cy, tw, th)
 
-            local cx, cy = baseX + tw * 0.5, baseY + th * 0.5
-            cx, cy = self:limitBounds(cx, cy, tw, th)
+				local radius = math.max(2, math.min(tw, th) * 0.1)
 
-            local radius = math.max(2, math.min(tw, th) * 0.1)
+				local line = false
 
-			local line = false
-
-            love.graphics.setColor(lineColor)
-            if cell.up and self.pathMap[r - 1] and self.pathMap[r - 1][c] and self.pathMap[r - 1][c].down then
-                local nx, ny = cx, cy - th
-                nx, ny = self:limitBounds(nx, ny, tw, th)
-                love.graphics.line(cx, cy, nx, ny)
-				line = true
-            end
-			
-            if cell.down and self.pathMap[r + 1] and self.pathMap[r + 1][c] and self.pathMap[r + 1][c].up then
-                local nx, ny = cx, cy + th
-                nx, ny = self:limitBounds(nx, ny, tw, th)
-                love.graphics.line(cx, cy, nx, ny)
-				line = true
-            end
-			
-            if cell.left and self.pathMap[r] and self.pathMap[r][c - 1] and self.pathMap[r][c - 1].right then
-                local nx, ny = cx - tw, cy
-                nx, ny = self:limitBounds(nx, ny, tw, th)
-                love.graphics.line(cx, cy, nx, ny)
-				line = true
-            end
-			
-            if cell.right and self.pathMap[r] and self.pathMap[r][c + 1] and self.pathMap[r][c + 1].left then
-                local nx, ny = cx + tw, cy
-                nx, ny = self:limitBounds(nx, ny, tw, th)
-                love.graphics.line(cx, cy, nx, ny)
-				line = true
-            end
-			
-			if line then
-				love.graphics.setColor(circleColorFill)
-				love.graphics.circle("fill", cx, cy, radius)
-				love.graphics.setColor(circleColorStroke)
-				love.graphics.circle("line", cx, cy, radius)
+				love.graphics.setColor(lineColor)
+				if cell.up and self.pathMap[r - 1] and self.pathMap[r - 1][c] and self.pathMap[r - 1][c].down then
+					local nx, ny = cx, cy - th
+					nx, ny = self:limitBounds(nx, ny, tw, th)
+					love.graphics.line(cx, cy, nx, ny)
+					line = true
+				end
+				
+				if cell.down and self.pathMap[r + 1] and self.pathMap[r + 1][c] and self.pathMap[r + 1][c].up then
+					local nx, ny = cx, cy + th
+					nx, ny = self:limitBounds(nx, ny, tw, th)
+					love.graphics.line(cx, cy, nx, ny)
+					line = true
+				end
+				
+				if cell.left and self.pathMap[r] and self.pathMap[r][c - 1] and self.pathMap[r][c - 1].right then
+					local nx, ny = cx - tw, cy
+					nx, ny = self:limitBounds(nx, ny, tw, th)
+					love.graphics.line(cx, cy, nx, ny)
+					line = true
+				end
+				
+				if cell.right and self.pathMap[r] and self.pathMap[r][c + 1] and self.pathMap[r][c + 1].left then
+					local nx, ny = cx + tw, cy
+					nx, ny = self:limitBounds(nx, ny, tw, th)
+					love.graphics.line(cx, cy, nx, ny)
+					line = true
+				end
+				
+				if line then
+					love.graphics.setColor(circleColorFill)
+					love.graphics.circle("fill", cx, cy, radius)
+					love.graphics.setColor(circleColorStroke)
+					love.graphics.circle("line", cx, cy, radius)
+				end
 			end
-
-            ::continue::
         end
     end
 
@@ -3762,7 +3781,7 @@ function GameManager:createHole(r, c, w, h, opts)
 				self.params.camera:shake(opts and opts.cameraShake or 12, 0.75, options.video.fps == 0 and 60 or options.video.fps)
 			end
 			
-			am:play("assets/sfx/sounds/weapons/unarmed.wav")
+			am:play("assets/sfx/sounds/weapons/unarmed.ogg")
 		end
 		
 		local x = ((warnSize and warnSize.c or c) - 1) * tileW

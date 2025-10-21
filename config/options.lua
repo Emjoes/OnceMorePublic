@@ -13,7 +13,7 @@ local defaultSettings = {
         restart     = "r",           -- Restart level
 		aim         = "lshift",      -- Weapon aim
 		perk        = "space",       -- Use perk
-        skip        = "tab",         -- Skip scene
+        skip        = "space",         -- Skip scene
     },
     video = {
 		window      = "1920 x 1080", -- Window size
