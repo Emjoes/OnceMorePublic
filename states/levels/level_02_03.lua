@@ -121,11 +121,6 @@ function level:draw()
 end
 
 function level:mousepressed(x, y, button)
-	if button == 3 then
-		local mx, my = self.params.camera:toWorldCoords(x, y)
-		self.crane:attack({x = mx, y = my})
-	end
-
 	self:defaultMousepressed(x, y, button)
 end
 
@@ -204,9 +199,9 @@ function level:loadScene1(wait)
 	
 	self:makeAttackOnLevel0203()
 	
+	self:setMouseToPlayer()
 	self:setState("level")
 	self:detachLines(0.5)
-	self.player.isAiming = false
 	
 	self:loadSceneEnd(wait)
 	
@@ -332,7 +327,7 @@ function level:loadScene2(wait)
 		end
 	end)
 	
-	self.player.isAiming = false
+	self:setMouseToPlayer()
 	self:setState("level")
 	self:detachLines(0.5)
 	
@@ -353,7 +348,6 @@ function level:skipScene2(wait)
 		end
 	end)
 
-	self.player.isAiming = false
 	self:setState("level")
 	self:detachLines(0)
 

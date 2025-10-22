@@ -122,6 +122,7 @@ function love.load()
 		pixel12 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 12),
 		pixel16 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 16),
 		pixel20 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 20),
+		pixel24 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 24),
 		pixel28 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 28),
 		pixel32 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 32),
 		pixel72 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 72),

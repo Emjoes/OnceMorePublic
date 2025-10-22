@@ -288,7 +288,7 @@ function GameManager:defaultUpdate(dt)
 					if self.state == "level" then
 						if not self.startName then
 							if love.mouse.isDown(1) then
-								if self.player:isAlive() and self.player.weapon and self.player.weapon.isAutomatic then
+								if self.player:isAlive() and self.player.weapon and self.player.weapon.isAutomatic and not self.cantShootPlayer then
 									self.player:tryShoot(self.params.camera, self.params.world)
 								end
 							end
@@ -488,6 +488,10 @@ function GameManager:defaultDraw()
 				if self.bigText then
 					self:drawBigText()
 				end
+				
+				if type(self.drawDemo) == "function" then
+					self:drawDemo()
+				end
 					
 				if self.player and self.player:isKilled() then
 					self.lowerText = tm.upper(string.format(tostring(self:getGlobal("restart")), options.controls.restart))
@@ -514,10 +518,8 @@ function GameManager:defaultDraw()
 					tm.draw(self.params.fonts.pixel16)
 				end
 				
-				if self.state == "level" and not self.startName or self.linesAttaching then
+				if self.state == "level" and not self.startName then
 					self:drawHud()
-					
-					self:drawLines()
 				end
 				
 				self:drawStart()
@@ -1434,7 +1436,7 @@ function GameManager:fadeCamera(toColor, duration, wait, realCamera)
 end
 
 function GameManager:setWeaponToPlayer()
-	if self.player then
+	if self.player and self.player:isAlive() then
 		if settings.GOD_MODE >= 2 then
 			self.player:setNewWeapon("minigun")
 			return
@@ -1459,6 +1461,8 @@ function GameManager:setWeaponToPlayer()
 		if self.player.weapon and options.game.aimOnSwitch == 1 and self.player.weapon.maxAmmo ~= -1 then
 			self.player.isAiming = true
 		end
+		
+		self:setMouseToPlayer()
 	end
 end
 
@@ -1804,7 +1808,7 @@ function GameManager:debugdraw()
 end
 
 function GameManager:attachLines(duration)
-    if not self.linesActive and not self.linesAttaching then
+    if not self.linesAttaching then
         self.linesAttaching = true
         self.linesDetaching = false
         self.linesTimer = 0
@@ -1813,7 +1817,7 @@ function GameManager:attachLines(duration)
 end
 
 function GameManager:detachLines(duration)
-    if self.linesActive and not self.linesDetaching then
+    if not self.linesDetaching then
         self.linesDetaching = true
         self.linesAttaching = false
         self.linesTimer = 0
@@ -2140,14 +2144,25 @@ end
 function GameManager:skipSceneEnd(wait)
 	self:fadeCamera("out", 0)
 	
-	if self.player then
-		self.player.isAiming = false
-	end
+	self:setMouseToPlayer()
 	
 	wait(0.1)
 	self:fadeCamera("out", 0.2, wait, true)
 	
 	self.skippingScene = false
+end
+
+function GameManager:setMouseToPlayer()
+	if self.player and self.player:isAlive() then
+        local step = 24
+        local rot = self.player.rotation - math.pi / 2
+
+        local dx = math.cos(rot) * step
+        local dy = math.sin(rot) * step
+
+        local mx, my = self.params.camera:toCameraCoords((self.player.x or 0) + dx, (self.player.y or 0) + dy)
+		love.mouse.setPosition(mx, my)
+    end
 end
 
 function GameManager:setIdentity(identity)
@@ -2595,7 +2610,7 @@ end
 function GameManager:loadStartChoose()
 	if self.startAlpha and self.identity ~= "level_01_01" then
 		if not self.selectedStartWeapon then
-			self.selectedStartWeapon = 1
+			self.selectedStartWeapon = math.max(1, sm:get("level") - 1)
 		end
 
 		local scale = settings.ZOOM / 2
@@ -2629,7 +2644,7 @@ function GameManager:loadStartChoose()
 		
 		if self.identity ~= "level_02_01" then
 			if not self.selectedStartPerk then
-				self.selectedStartPerk = 1
+				self.selectedStartPerk = math.max(1, sm:get("level") - 2)
 			end
 			
 			bmh = cw - (bmh + bw * 2 + bp * 2 + ww)
@@ -2656,6 +2671,28 @@ function GameManager:loadStartChoose()
 end
 
 function GameManager:drawStartChoice()
+	local function drawNewText(drawX, drawY)
+		local newText = tostring(self:getGlobal("new"))
+		
+		local prevFont = love.graphics.getFont()
+		local font = self.params.fonts.pixel16
+
+		local textWidth = font:getWidth(newText)
+		local textHeight = font:getHeight()
+		
+		love.graphics.setFont(font)
+
+		pl:setColor(4, 6, self.startAlpha or 1)
+
+		hf.drawLayeredOutlineText(newText, math.ceil(drawX - textWidth / 2), math.ceil(drawY - textHeight / 2), {
+			{6, wm.dropColor},
+			{3, {0, 0, 0}},
+		})
+
+		love.graphics.setFont(prevFont)
+		love.graphics.setColor(1, 1, 1)
+	end
+		
 	if self.startAlpha and self.selectedStartWeapon and self.identity ~= "level_01_01" then
 		local scale = 3
 		local cw, ch = canvas:getWidth(), canvas:getHeight()
@@ -2725,11 +2762,14 @@ function GameManager:drawStartChoice()
 			love.graphics.setColor(1, 1, 1, self.startAlpha)
 			love.graphics.draw(self.hudLock, drawX, drawY, 0, scale, scale, ww / 2, ww / 2)
 			love.graphics.setColor(1, 1, 1)
+		elseif curLevel == settings.LEVEL_WEAPONS[self.selectedStartWeapon][2] + 1 then
+			drawNewText(drawX, drawY + bounds.height / 2 * scale + 8 * scale)
 		end
 		
 		if self.selectedStartPerk and self.identity ~= "level_02_01" then
 			local perkName = settings.LEVEL_PERKS[self.selectedStartPerk][1]
 			row, col = pm.perkIcons[perkName][1], pm.perkIcons[perkName][2]
+			bounds = hf.getQuadBounds(pm.perkSheet.imageData, pm.perkSheet.tiles[row][col])
 		
 			local lastbmh = bmh
 			bmh = cw - (bmh + bw * 2 + bp * 2 + ww)
@@ -2781,6 +2821,8 @@ function GameManager:drawStartChoice()
 				love.graphics.setColor(1, 1, 1, self.startAlpha)
 				love.graphics.draw(self.hudLock, drawX, drawY, 0, scale, scale, ww / 2, ww / 2)
 				love.graphics.setColor(1, 1, 1)
+			elseif curLevel == settings.LEVEL_PERKS[self.selectedStartPerk][2] + 1 then
+				drawNewText(drawX, drawY + bounds.height / 2 * scale + 8 * scale)
 			end
 		end
 	end

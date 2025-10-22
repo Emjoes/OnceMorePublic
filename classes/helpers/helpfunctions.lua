@@ -241,55 +241,6 @@ function HelpFunctions.drawLayeredOutlineText(text, x, y, layers, r, sx, sy, ox,
     kx = kx or 0
     ky = ky or 0
 
-    if kx ~= 0 or ky ~= 0 then
-        local r0, g0, b0, a0 = love.graphics.getColor()
-        a0 = (a0 == nil) and 1 or a0
-
-        local function layerAlpha(baseAlpha, layerW)
-            if baseAlpha == 1 then
-                return 1
-            else
-                local count = (2 * layerW + 1) * (2 * layerW + 1) - 1
-                return baseAlpha / count
-            end
-        end
-
-        local function normalizeLayer(entry)
-            if type(entry) == "table" then
-                if entry.w then
-                    return math.max(0, math.floor(entry.w)), (entry.color or {1,1,1,a0})
-                else
-                    return math.max(0, math.floor(entry[1] or 1)), (entry[2] or {1,1,1,a0})
-                end
-            else
-                return math.max(0, math.floor(tonumber(entry) or 1)), {1,1,1,a0}
-            end
-        end
-
-        local function drawCore(tx, ty, rot, sxx, syy, oxx, oyy, kkx, kky)
-            love.graphics.print(tostring(text), tx, ty, rot, sxx, syy, oxx, oyy, kkx, kky)
-        end
-
-        for i = 1, #layers do
-            local layerW, color = normalizeLayer(layers[i])
-            local cr, cg, cb, ca = (color[1] or 1), (color[2] or 1), (color[3] or 1), (color[4] ~= nil and color[4] or a0)
-            local alpha = layerAlpha(ca, layerW)
-
-            love.graphics.setColor(cr, cg, cb, alpha)
-            for dx = -layerW, layerW do
-                for dy = -layerW, layerW do
-                    if dx ~= 0 or dy ~= 0 then
-                        drawCore(x + dx, y + dy, r, sx, sy, ox, oy, kx, ky)
-                    end
-                end
-            end
-        end
-
-        love.graphics.setColor(r0, g0, b0, a0)
-        drawCore(x, y, r, sx, sy, ox, oy, kx, ky)
-        return
-    end
-
     local font = love.graphics.getFont()
     local txt = tostring(text)
     local lines = split_lines(txt)
@@ -311,21 +262,21 @@ function HelpFunctions.drawLayeredOutlineText(text, x, y, layers, r, sx, sy, ox,
         if type(entry) == "table" then
             if entry.w then
                 layerW = math.max(0, math.floor(entry.w))
-                color = entry.color or {1,1,1,a0}
+                color = entry.color or {1,1,1}
             else
                 layerW = math.max(0, math.floor(entry[1] or 1))
-                color = entry[2] or {1,1,1,a0}
+                color = entry[2] or {1,1,1}
             end
         else
             layerW = math.max(0, math.floor(tonumber(entry) or 1))
-            color = {1,1,1,a0}
+            color = {1,1,1}
         end
         maxW = math.max(maxW, layerW)
-        layers_ser[i] = layerW .. "," .. (color[1] or 1) .. "," .. (color[2] or 1) .. "," .. (color[3] or 1) .. "," .. (color[4] ~= nil and color[4] or a0)
+        layers_ser[i] = layerW .. "," .. (color[1] or 1) .. "," .. (color[2] or 1) .. "," .. (color[3] or 1)
     end
 
     local key = table.concat({
-        "lt", "|", txt, "|font", tostring(font), "|maxW", tostring(maxW), "|layers", table.concat(layers_ser, ";"), "|a", tostring(a0)
+        "lt", "|", txt, "|font", tostring(font), "|maxW", tostring(maxW), "|layers", table.concat(layers_ser, ";")
     }, ":")
 
     if not HelpFunctions._outlineCache[key] then
@@ -353,21 +304,20 @@ function HelpFunctions.drawLayeredOutlineText(text, x, y, layers, r, sx, sy, ox,
         local function normalizeLayer(entry)
             if type(entry) == "table" then
                 if entry.w then
-                    return math.max(0, math.floor(entry.w)), (entry.color or {1,1,1,a0})
+                    return math.max(0, math.floor(entry.w)), (entry.color or {1,1,1})
                 else
-                    return math.max(0, math.floor(entry[1] or 1)), (entry[2] or {1,1,1,a0})
+                    return math.max(0, math.floor(entry[1] or 1)), (entry[2] or {1,1,1})
                 end
             else
-                return math.max(0, math.floor(tonumber(entry) or 1)), {1,1,1,a0}
+                return math.max(0, math.floor(tonumber(entry) or 1)), {1,1,1}
             end
         end
 
         for i = 1, #layers do
             local layerW, color = normalizeLayer(layers[i])
-            local cr, cg, cb, ca = (color[1] or 1), (color[2] or 1), (color[3] or 1), (color[4] ~= nil and color[4] or a0)
-            local alpha = layerAlpha(ca, layerW)
+            local cr, cg, cb = (color[1] or 1), (color[2] or 1), (color[3] or 1)
 
-            love.graphics.setColor(cr, cg, cb, alpha)
+            love.graphics.setColor(cr, cg, cb)
             for dx = -layerW, layerW do
                 for dy = -layerW, layerW do
                     if dx ~= 0 or dy ~= 0 then
@@ -388,7 +338,7 @@ function HelpFunctions.drawLayeredOutlineText(text, x, y, layers, r, sx, sy, ox,
     local canvas = cached.canvas
     local pad = cached.w
 
-    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.setColor(1, 1, 1, a0)
     love.graphics.draw(canvas, x, y, r, sx, sy, ox + pad, oy + pad)
     love.graphics.setColor(r0, g0, b0, a0)
     love.graphics.print(text, x, y, r, sx, sy, ox, oy, kx, ky)

@@ -271,7 +271,7 @@ function level:loadScene1(wait)
 	
 	self:goProgress()
 	
-	self.player.isAiming = false
+	self:setMouseToPlayer()
 	self:setState("level")
 	self:detachLines(0.5)
 	

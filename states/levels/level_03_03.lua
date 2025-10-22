@@ -33,7 +33,7 @@ function level:script()
 	if self.prevIdentity == "level_03_05" then
 		self:createPlayer(4.5, 41.5).rotation = math.pi
 	else
-		self:createPlayer(25.5, 41.5).rotation = math.pi * 3 / 2
+		self:createPlayer(25.5, 41.5).rotation = math.pi / 2
 	end
 	
 	if not self.params.gamestates.level_03_02.partCleared then

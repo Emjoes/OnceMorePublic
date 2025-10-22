@@ -50,7 +50,7 @@ function ScoreManager:add(tag, enemy, weapon)
 
         if tag == "kill" and curGM and curGM.state == "level" and not curGM.startName
                 and not curGM.leaving and curGM:isActiveSelectedPerk("reload")
-                and self.active and self.active["kill"] and self.active["kill"].count and self.active["kill"].count % 3 == 0
+                and self.active and self.active["kill"] and self.active["kill"].count and self.active["kill"].count % 2 == 0
                 and curGM.player and curGM.player:isAlive()
                 and curGM.player.weapon and curGM.player.weapon.ammo < curGM.player.weapon.maxAmmo then
 

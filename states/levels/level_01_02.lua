@@ -308,6 +308,7 @@ function level:loadScene1(wait)
 	
 	self:goProgress()
 	
+	self:setMouseToPlayer()
 	self:setState("level")
 	self:detachLines(0.5)
 	self:openDoor(11)

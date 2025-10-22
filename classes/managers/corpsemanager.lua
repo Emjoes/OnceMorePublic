@@ -164,15 +164,17 @@ function CorpseManager:update(dt)
 end
 
 function CorpseManager:checkEnters(corpse, firstTime)
-	local checkClasses = {"Wall", "Glass", "Door", "Hole"}
+	local checkClasses = {"Wall", "Glass", "Door", "Hole", "Object"}
 
 	local function checkEnter(corpse, other)
-		if other.collision_class ~= "Door" or other.owner.closed then
+		if not (other.collision_class == "Door" and not other.owner.closed
+				or other.collision_class == "Object" and other.owner.layer == "lower") then
+
 			local cx_now, cy_now = corpse.body:getPosition()
 			local ox, oy, ohw, ohh = other:getX(), other:getY(), other.width, other.height
 			if ox and oy and ohw and ohh then
 				local shift = 1
-				local horizontal = (ohw > ohh)
+				local horizontal = (ohw >= ohh)
 
 				local corner, edge, targetX, targetY 
 				if horizontal then

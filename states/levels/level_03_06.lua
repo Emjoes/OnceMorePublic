@@ -41,35 +41,35 @@ function level:script()
 		{"turn", 180},
 		{"stay", -1},
 	}):setNewWeapon("shotgun"):setAlwaysTriggered():setRotation(180)
-	self.standEnemy1.weapon.cooldown = 1.25
+	self.standEnemy1.weapon.cooldown = 1.75
 	
 	self.standEnemy2 = self:createEnemy(1, 6.5, 33.5, {
 		{"walk", 6.5, 33.5},
 		{"turn", 180},
 		{"stay", -1},
 	}):setNewWeapon("shotgun"):setAlwaysTriggered():setRotation(180)
-	self.standEnemy2.weapon.cooldown = 1.25
+	self.standEnemy2.weapon.cooldown = 1.75
 	
 	self.doorEnemy1 = self:createEnemy(1, 11.5, 28.5, {
 		{"walk", 11.5, 28.5},
 		{"turn", 0},
 		{"stay", -1},
 	}):setNewWeapon("rifle"):setAlwaysTriggered()
-	self.doorEnemy1.weapon.cooldown = 1.25
+	self.doorEnemy1.weapon.cooldown = 1.75
 	
 	self.doorEnemy2 = self:createEnemy(1, 11.5, 32.5, {
 		{"walk", 11.5, 32.5},
 		{"turn", 0},
 		{"stay", -1},
 	}):setNewWeapon("rifle"):setAlwaysTriggered()
-	self.doorEnemy2.weapon.cooldown = 1.25
+	self.doorEnemy2.weapon.cooldown = 1.75
 	
 	self.boss = self:createEnemy(4, 6, 30.5, {
 		{"walk", 6, 30.5},
 		{"turn", 180},
 		{"stay", -1},
 	}):setNewWeapon("minigun"):setAlwaysTriggered():setRotation(180):setRadius(500):setBoss(self:getBoss("derrick", 30))
-	self.boss.weapon.cooldown = 1.25
+	self.boss.weapon.cooldown = 1.75
 	
 	self:closeDoors(3, 4, true)
 	
@@ -269,13 +269,13 @@ function level:loadScene1(wait)
 	
 	wait(0.25)
 	
-	self.player.isAiming = false
+	self:setMouseToPlayer()
 	self:setState("level")
 	self:detachLines(0.5)
 	
 	for _, enemy in ipairs(self.enemies) do
 		if enemy:isAlive() and enemy.weapon then
-			enemy.weapon.cooldown = 1.25
+			enemy.weapon.cooldown = 1.75
 		end
 	end
 	
@@ -288,9 +288,9 @@ function level:skipScene1(wait)
 	self:skipSceneStart(wait)
 	
 	self:setState("level")
-	self:lockCamera(self.player.x, self.player.y, 0, true)
 	
 	self.player:setPosition(11, 30.5)
+	self:lockCamera(self.player.x, self.player.y, 0, true)
 	
 	if self.doorEnemy1 and self.doorEnemy1:isAlive() then
 		self.doorEnemy1:remove()
@@ -323,7 +323,7 @@ function level:skipScene1(wait)
 	
 	for _, enemy in ipairs(self.enemies) do
 		if enemy:isAlive() and enemy.weapon then
-			enemy.weapon.cooldown = 1.25
+			enemy.weapon.cooldown = 1.75
 		end
 	end
 	
@@ -401,7 +401,7 @@ function level:loadScene2(wait)
 	self:unforceDoor(3)
 	self:unforceDoor(4)
 	
-	self.player.isAiming = false
+	self:setMouseToPlayer()
 	self:setState("level")
 	self:detachLines(0.5)
 	
@@ -427,7 +427,6 @@ function level:skipScene2(wait)
 	self:unforceDoor(3)
 	self:unforceDoor(4)
 
-	self.player.isAiming = false
 	self:setState("level")
 	self:detachLines(0)
 

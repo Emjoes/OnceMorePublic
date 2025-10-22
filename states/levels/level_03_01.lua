@@ -103,26 +103,19 @@ function level:enter(old_state, params)
 end
 
 function level:update(dt)
-	self.timeDelay = 1
+	self.cantShootPlayer = false
+	self.cantDropWeapon = false
 	self.cantMovePlayer = false
-	self.cantAimPlayer = false
-	if self.player and self.player:isAlive() then
-		self.player:setFixedRotation(nil)
-	end
+	self.timeDelay = 1
 	
 	if sm:get("level") == 3 and not self.wasTutorial then
 		if self:getHintProgress() == 1 then
 			if not self.startAlpha then
 				self.timeDelay = 0
 			end
-			
+			self.cantShootPlayer = true
+			self.cantDropWeapon = true
 			self.cantMovePlayer = true
-			self.cantAimPlayer = true
-			
-			if self.player and self.player:isAlive() then
-				self.player.isAiming = false
-				self.player:setFixedRotation(0)
-			end
 		end
 	end
 	

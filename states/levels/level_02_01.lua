@@ -343,7 +343,7 @@ function level:loadScene1(wait)
 	enemy:remove()
 	self.enemies = {}
 	
-	self.player.isAiming = false
+	self:setMouseToPlayer()
 	self:setState("level")
 	self:detachLines(0.5)
 	
