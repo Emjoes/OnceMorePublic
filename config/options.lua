@@ -1,5 +1,6 @@
 local json = require "libraries.dkjson"
 
+local settings = require "config.settings"
 local display = require "config.display"
 
 local options = {}
@@ -253,7 +254,21 @@ function options.reset(manual)
 end
 
 function options.getDescription(cat)
-	return description[cat]
+    local desc = description[cat]
+
+    if settings.WEB_BUILD == 1 and cat == "video" then
+        local newDesc = {}
+        for i = 1, #desc do
+            local key = desc[i][1]
+            if key ~= "window" and key ~= "mode" then
+                table.insert(newDesc, desc[i])
+            end
+        end
+        return newDesc
+    end
+
+    return desc
 end
+
 
 return options

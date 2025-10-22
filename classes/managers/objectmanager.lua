@@ -324,7 +324,7 @@ function ObjectManager:createCircleCollider(realRow, realCol, r, tag, layer, til
 end
 
 function ObjectManager:withObjects(name)
-	if name == "buttonPanel" then
+	if name == "buttonPanel" or name == "weaponBox" then
 		return true
 	end
 

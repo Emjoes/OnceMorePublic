@@ -75,12 +75,16 @@ function level:enter(old_state, params)
 end
 
 function level:update(dt)
+	self.cantShootPlayer = false
+	self.cantDropWeapon = false
 	self.cantMovePlayer = false
 	self.timeDelay = 1
 	
 	if self.player and self.player:isAlive() then
 		if not self.wasTutorial and self.firstTutorialHole then
 			if #self.holeWarnings ~= 0 then
+				self.cantShootPlayer = true
+				self.cantDropWeapon = true
 				self.cantMovePlayer = true
 				self.timeDelay = 0
 			else
@@ -321,6 +325,13 @@ function level:loadScene2(wait)
 	self.boss:setChecking(false)
 	self.boss.exclude = true
 	
+	self:closeDoor(3, true)
+	self:onOpenDoor(4, function()
+		if self.blackFogs[4] and self.blackFogs[4].alpha == 1 then
+			self:setBlackFogVisible(4, false, 0.25)
+		end
+	end)
+	
 	self.player.isAiming = false
 	self:setState("level")
 	self:detachLines(0.5)
@@ -334,6 +345,13 @@ function level:skipScene2(wait)
 	self.boss:setFrozen(false)
 	self.boss:setChecking(false)
 	self.boss.exclude = true
+	
+	self:closeDoor(3, true)
+	self:onOpenDoor(4, function()
+		if self.blackFogs[4] and self.blackFogs[4].alpha == 1 then
+			self:setBlackFogVisible(4, false, 0.25)
+		end
+	end)
 
 	self.player.isAiming = false
 	self:setState("level")
@@ -343,7 +361,7 @@ function level:skipScene2(wait)
 end
 
 function level:makeAttackOnLevel0203()
-	local wavesPerGroup      = 6
+	local wavesPerGroup      = 5
 	local groupsCount        = 3
 	
 	local initialDelay       = 2.0

@@ -154,10 +154,13 @@ function love.load()
 	world:addCollisionClass("Enemy", { ignores = { "Exit", "Bullet", "Bullet_Player", "Bullet_Enemy", "InvWall", "EnemyShoulder", "Hole", "Anchor", "Corpse", "Enemy" } })
 	world:addCollisionClass("Player", { ignores = { "Exit", "Bullet_Player", "EnemyShoulder", "Anchor", "Corpse", "Player" } })
 
-	effect = moonshine(moonshine.effects.scanlines).chain(moonshine.effects.vignette)
+	effect = moonshine(moonshine.effects.scanlines)
 	effect.scanlines.opacity = 0.1
-	effect.vignette.radius = 1.35
-	effect.vignette.softness = 0.3
+	if settings.WEB_BUILD == 0 then
+		effect.chain(moonshine.effects.vignette)
+		effect.vignette.radius = 1.35
+		effect.vignette.softness = 0.3
+	end
 
     camera = Camera()
     camera:setFollowLerp(0.2)
@@ -206,9 +209,13 @@ function love.load()
 			love.graphics.setCanvas(canvas)
 			love.graphics.clear()
 			
-			effect(function()
+			if settings.WEB_BUILD == 0 then
+				effect(function()
+					originalDraw()
+				end)
+			else
 				originalDraw()
-			end)
+			end
 			
 			if settings.DEBUG == 1 or options.video.showFps == 1 then
 				local prevFont = love.graphics.getFont()

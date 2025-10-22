@@ -40,14 +40,14 @@ function level:script()
 		{"walk", 6.5, 27.5},
 		{"turn", 180},
 		{"stay", -1},
-	}):setNewWeapon("rifle"):setAlwaysTriggered():setRotation(180)
+	}):setNewWeapon("shotgun"):setAlwaysTriggered():setRotation(180)
 	self.standEnemy1.weapon.cooldown = 1.25
 	
 	self.standEnemy2 = self:createEnemy(1, 6.5, 33.5, {
 		{"walk", 6.5, 33.5},
 		{"turn", 180},
 		{"stay", -1},
-	}):setNewWeapon("rifle"):setAlwaysTriggered():setRotation(180)
+	}):setNewWeapon("shotgun"):setAlwaysTriggered():setRotation(180)
 	self.standEnemy2.weapon.cooldown = 1.25
 	
 	self.doorEnemy1 = self:createEnemy(1, 11.5, 28.5, {

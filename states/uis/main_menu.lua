@@ -111,7 +111,7 @@ function ui:mousepressed(x, y, button)
 end
 
 function ui:keypressed(key, scancode)
-    if key == "escape" and not self.leaving then
+    if key == "escape" and not self.leaving and settings.WEB_BUILD == 0 then
 		self:setFadeOnLeave(false)
 		self:setMusicContinue(true)
 		self:switchToConfirmMenu("exit_confirm", self.confirmYesFunc)
