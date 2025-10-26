@@ -268,7 +268,10 @@ function Hud:draw()
 	self:drawLowerText()
 	
 	if self.gm.player and self.gm.player:isAlive() then
-		self:drawWeapon()
+		hf.timeDelayEffect(function()
+			self:drawWeapon()
+		end, self.gm.identity == "level_02_03" and self.gm.timeDelay ~= 1 and (1 - self.gm.timeDelay) or 0)
+		
 		self:drawPerk()
 		
 		hf.timeDelayEffect(function()

@@ -37,4 +37,14 @@ function SaveManager:get(key, default)
     return self.data[key] or default or 1
 end
 
+function SaveManager:clearLevelStats(levelCount)
+	for i = 1, levelCount do
+		local highKey = "level_" .. string.format("%02d", i) .. "_highscore"
+		local gradeKey = "level_" .. string.format("%02d", i) .. "_grade"
+		self.data[highKey] = nil
+		self.data[gradeKey] = nil
+	end
+	self:save()
+end
+
 return SaveManager

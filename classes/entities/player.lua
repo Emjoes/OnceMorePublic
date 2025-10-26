@@ -9,6 +9,7 @@ local hf = require "classes.helpers.helpfunctions"
 local am = require "classes.managers.audiomanager"
 local cm = require "classes.managers.corpsemanager"
 local pm = require "classes.managers.perkmanager"
+local scm = require "classes.managers.scoremanager"
 local wm = require "classes.managers.weaponmanager"
 
 local settings = require "config.settings"
@@ -391,6 +392,8 @@ function Player:kill(rotation, withoutCorpse)
 			self.x, self.y, 
 			rotation or (self.rotation + math.pi / 2)
 		)
+		
+		scm:countDeath()
 	
 		self.collider:destroy()
 		

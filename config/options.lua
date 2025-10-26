@@ -256,11 +256,13 @@ end
 function options.getDescription(cat)
     local desc = description[cat]
 
-    if settings.WEB_BUILD == 1 and cat == "video" then
+    if settings.WEB_BUILD == 1 then
         local newDesc = {}
         for i = 1, #desc do
             local key = desc[i][1]
-            if key ~= "window" and key ~= "mode" then
+            if not (cat == "video" and (key == "window" or key == "mode")
+					or cat == "game" and key == "aimOnSwitch") then
+				
                 table.insert(newDesc, desc[i])
             end
         end

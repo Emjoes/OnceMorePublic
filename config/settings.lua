@@ -1,6 +1,6 @@
 return {
 	NAME = "Once More",                       -- game name
-	VERSION = "0.0.5.1",                      -- game version
+	VERSION = "0.0.5.2",                      -- game version
 	
 	DEBUG = 0,                                -- 0 - standard game
 	                                          -- 1 - features for debug can be turned on
@@ -113,6 +113,14 @@ return {
 	},
 	
 	LEVEL_COUNT = 3,
+	
+	GRADE_COLORS = {
+        S = { 1.00, 0.84, 0.00 },
+        A = { 1.00, 0.55, 0.00 },
+        B = { 0.30, 0.85, 0.30 },
+        C = { 0.25, 0.60, 1.00 },
+        D = { 0.65, 0.65, 0.65 },
+    },
 	
 	BASE_WIDTH = 1536,
 	BASE_HEIGHT = 864,

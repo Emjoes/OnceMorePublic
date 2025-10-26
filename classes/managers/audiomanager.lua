@@ -7,6 +7,8 @@ AudioManager.__index = AudioManager
 
 local musicCache = {}
 local soundInstances = {}
+local pausedMusic = {}
+local pausedSounds = {}
 
 function AudioManager:getTypeFromPath(path)
 	if path:match("musics") then
@@ -30,7 +32,9 @@ function AudioManager:get(path)
         end
 
         source:setVolume(self:calculateVolume(atype))
-        if atype == "music" then source:setLooping(true) end
+        if atype == "music" then 
+            source:setLooping(true) 
+        end
 
         musicCache[path] = { source = source, type = atype }
     end
@@ -69,12 +73,13 @@ end
 
 function AudioManager:updateVolumes()
     for _, entry in pairs(musicCache) do
-        entry.source:setVolume(self:calculateVolume(entry.type))
+        -- pcall на случай если source не валиден
+        pcall(function() entry.source:setVolume(self:calculateVolume(entry.type)) end)
     end
     for i = #soundInstances, 1, -1 do
         local s = soundInstances[i][1]
         if s and s.setVolume then
-            s:setVolume(self:calculateVolume("sound"))
+            pcall(function() s:setVolume(self:calculateVolume("sound")) end)
         end
         if not s or not s.isPlaying or not s:isPlaying() then
             hf.removeByIndex(soundInstances, i)
@@ -140,6 +145,51 @@ function AudioManager:isPlayingMusic(path)
 		end
 		return false
 	end
+end
+
+function AudioManager:pauseAllAudio()
+    pausedMusic = {}
+    pausedSounds = {}
+
+    for path, entry in pairs(musicCache) do
+        if entry and entry.type == "music" and entry.source and entry.source.isPlaying then
+            local ok, playing = pcall(function() return entry.source:isPlaying() end)
+            if ok and playing then
+                pausedMusic[path] = true
+                pcall(function() entry.source:pause() end)
+            end
+        end
+    end
+
+    for i = #soundInstances, 1, -1 do
+        local inst = soundInstances[i]
+        local src = inst and inst[1]
+        if src and src.isPlaying then
+            local ok, playing = pcall(function() return src:isPlaying() end)
+            if ok and playing then
+                pcall(function() src:pause() end)
+                pausedSounds[#pausedSounds + 1] = src
+            end
+        end
+    end
+end
+
+function AudioManager:resumeAllAudio()
+    for path, _ in pairs(pausedMusic) do
+        local entry = musicCache[path]
+        if entry and entry.type == "music" and entry.source and entry.source.play then
+            pcall(function() entry.source:play() end)
+        end
+    end
+    pausedMusic = {}
+
+    for i = 1, #pausedSounds do
+        local src = pausedSounds[i]
+        if src and src.play then
+            pcall(function() src:play() end)
+        end
+    end
+    pausedSounds = {}
 end
 
 return AudioManager

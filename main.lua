@@ -11,6 +11,7 @@ local Cursor = require "classes.entities.cursor"
 
 local hf = require "classes.helpers.helpfunctions"
 
+local am = require "classes.managers.audiomanager"
 local sm = require "classes.managers.savemanager"
 local slm = require "classes.managers.sniperlinesmanager"
 
@@ -125,6 +126,8 @@ function love.load()
 		pixel24 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 24),
 		pixel28 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 28),
 		pixel32 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 32),
+		pixel48 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 48),
+		pixel64 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 64),
 		pixel72 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 72),
 		pixel96 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 96),
 		pixel128 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 128),
@@ -132,8 +135,9 @@ function love.load()
 
 	love.filesystem.setIdentity(settings.NAME)
     love.graphics.setDefaultFilter("nearest", "nearest")
-    love.mouse.setVisible(false)
 	love.graphics.setFont(fonts.pixel32)
+	
+    love.mouse.setVisible(false)
 
     world = wf.newWorld(0, 0, true)
     world:setQueryDebugDrawing(true)
@@ -187,6 +191,24 @@ function love.load()
 		end
 	end
 	
+	local function wrapGamestateUpdates(states)
+		for name, state in pairs(states) do
+			local orig_update = state.update
+			if type(orig_update) == "function" then
+				state._orig_update = orig_update
+				state.update = function(...)
+					if love.window.hasFocus() then
+						return orig_update(...)
+					elseif state.state == "ui" then
+						state:loadUi()
+					end
+				end
+			end
+		end
+	end
+
+	wrapGamestateUpdates(gamestates)
+	
 	Gamestate.registerEvents()
 	Gamestate.switch(gamestates[settings.START_STATE], params)
 	
@@ -200,60 +222,61 @@ function love.load()
 	_orig_mousereleased = love.mousereleased
 
 	love.draw = function()
-		if love.window.hasFocus() then
-			recomputeScreenTransform()
-			local screenW, screenH = love.graphics.getDimensions()
-			local scale = screen_scale
-			local offsetX = screen_offset_x
-			local offsetY = screen_offset_y
+		recomputeScreenTransform()
+		local screenW, screenH = love.graphics.getDimensions()
+		local scale = screen_scale
+		local offsetX = screen_offset_x
+		local offsetY = screen_offset_y
+	
+		love.graphics.setCanvas(canvas)
+		love.graphics.clear()
 		
-			love.graphics.setCanvas(canvas)
-			love.graphics.clear()
-			
-			if settings.WEB_BUILD == 0 then
-				effect(function()
-					originalDraw()
-				end)
-			else
+		if settings.WEB_BUILD == 0 then
+			effect(function()
 				originalDraw()
-			end
+			end)
+		else
+			originalDraw()
+		end
+		
+		if settings.DEBUG == 1 or options.video.showFps == 1 then
+			local prevFont = love.graphics.getFont()
 			
-			if settings.DEBUG == 1 or options.video.showFps == 1 then
-				local prevFont = love.graphics.getFont()
+			if not (settings.DEBUG == 0 and options.video.showFps == 1 and Gamestate.current().identity == "logo") then 
 				love.graphics.setFont(fonts.pixel12)
 				love.graphics.setColor(0.5, 0.5, 0.5, 0.5)
 				
 				love.graphics.print(love.timer.getFPS(), 1, 1)
-				
-				if settings.DEBUG == 1 then
-					local buildText = "Build " .. settings.VERSION
-					local textWidth = fonts.pixel12:getWidth(buildText)
-					love.graphics.print(buildText, canvas:getWidth() - textWidth - 1, 1)
-					
-					if profiler.active then
-						love.graphics.setColor(1, 0, 0, 0.6)
-						love.graphics.circle("fill", canvas:getWidth() - 20, canvas:getHeight() - 20, 10)
-					end
-				end
-				
-				love.graphics.setFont(prevFont)
-				love.graphics.setColor(1, 1, 1)
 			end
 			
-			love.graphics.setCanvas()
-
-			love.graphics.setBlendMode("alpha", "premultiplied")
-			love.graphics.draw(canvas, offsetX, offsetY, 0, scale)
-			love.graphics.setBlendMode("alpha")
-	 
-			if options.video.fps ~= 0 then
-				local cur_time = love.timer.getTime()
-				if next_time <= cur_time then
-				   next_time = cur_time
-				   return
+			if settings.DEBUG == 1 then
+				local buildText = "Build " .. settings.VERSION
+				local textWidth = fonts.pixel12:getWidth(buildText)
+				love.graphics.print(buildText, canvas:getWidth() - textWidth - 1, 1)
+				
+				if profiler.active then
+					love.graphics.setColor(1, 0, 0, 0.6)
+					love.graphics.circle("fill", canvas:getWidth() - 20, canvas:getHeight() - 20, 10)
 				end
-				love.timer.sleep(next_time - cur_time)
 			end
+			
+			love.graphics.setFont(prevFont)
+			love.graphics.setColor(1, 1, 1)
+		end
+		
+		love.graphics.setCanvas()
+
+		love.graphics.setBlendMode("alpha", "premultiplied")
+		love.graphics.draw(canvas, offsetX, offsetY, 0, scale)
+		love.graphics.setBlendMode("alpha")
+ 
+		if options.video.fps ~= 0 then
+			local cur_time = love.timer.getTime()
+			if next_time <= cur_time then
+			   next_time = cur_time
+			   return
+			end
+			love.timer.sleep(next_time - cur_time)
 		end
     end
 	
@@ -314,8 +337,10 @@ function love.update(dt)
 	local mx, my = _orig_getPosition()
 	cached_mouse_gx, cached_mouse_gy = screenToGame(mx, my)
 
-	Timer.update(dt)
-	
+	if love.window.hasFocus() then
+		Timer.update(dt)
+	end
+		
 	profiler:update(dt)
 end
 
@@ -333,8 +358,14 @@ function love.keypressed(key, scancode)
 			else
 				profiler:start()
 			end
-		elseif key == "f2" then
-			profiler:logMemorySnapshot()
 		end
+	end
+end
+
+function love.focus(f)
+	if f then
+		am:resumeAllAudio()
+	else
+		am:pauseAllAudio()
 	end
 end

@@ -1,5 +1,7 @@
 local Display = {}
 
+local settings = require "config.settings"
+
 local function getDesktopSize(displayIndex)
     displayIndex = displayIndex or 1
     if love.window.getDesktopDimensions then
@@ -40,6 +42,7 @@ function Display.applyMode(mode, opts)
             highdpi = allowHighDPI,
             display = display,
         })
+		love.mouse.setRelativeMode(false)
     elseif mode == "desktop" or mode == "borderless" then
         love.window.setMode(desktopW, desktopH, {
             fullscreen = true,
@@ -50,6 +53,7 @@ function Display.applyMode(mode, opts)
             highdpi = allowHighDPI,
             display = display,
         })
+		love.mouse.setRelativeMode(settings.WEB_BUILD == 0)
     elseif mode == "fullscreen" or mode == "exclusive" then
         local w = clamp(targetW or desktopW, 1, desktopW)
         local h = clamp(targetH or desktopH, 1, desktopH)
@@ -62,8 +66,10 @@ function Display.applyMode(mode, opts)
             highdpi = allowHighDPI,
             display = display,
         })
+		love.mouse.setRelativeMode(settings.WEB_BUILD == 0)
     else
         Display.applyMode("windowed", opts)
+		love.mouse.setRelativeMode(settings.WEB_BUILD == 0)
     end
 
     return { mode = mode, width = love.graphics.getWidth(), height = love.graphics.getHeight(), fullscreen = love.window.getFullscreen() }

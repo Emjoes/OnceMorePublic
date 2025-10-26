@@ -26,7 +26,6 @@ function level:script()
 	wm:createWeapon("knife"):drop(2.5, 2.5)
 	
 	self:lockCamera(4, 4)
-	self:setMouse(4, 9)
 	
 	self.enemy1 = self:createEnemy(1, 4.5, 19.5, {
 		{"walk", 4.5, 10},
@@ -36,12 +35,12 @@ function level:script()
 	self.enemy1:setNewWeapon("pistol"):setUpdateBodyType(true)
 	
 	if self:isStartScene() then
-		player = self:createPlayer(2.5, 9.5)
+		self.player = self:createPlayer(2.5, 9.5)
 		self:setState("scene")
 		self:lockCamera(2, 9)
 	else
-		player = self:createPlayer(4.5, 4.5)
-		player.rotation = math.pi / 2
+		self.player = self:createPlayer(4.5, 4.5)
+		self.player.rotation = math.pi / 2
 		self:setState("level")
 		self.enemy1:manualMove(4.5, 10, "run")
 		self.enemy1:setChecking(false)
@@ -66,18 +65,21 @@ function level:script()
 		{"stay", -1},
 	})
 	
-	self:createEnemy(1, 11.5, 4.5, {
-		{"walk", 11.5, 4.5},
-		{"turn", 90},
-		{"stay", 1},
-		{"turn", 270},
-		{"stay", 0.5},
+	self:createEnemy(1, 11.5, 2.5, {
 		{"walk", 11.5, 2.5},
 		{"turn", 270},
 		{"stay", 2.5},
 		{"turn", 90},
 		{"stay", 0.5},
-	}):setNewWeapon("pistol").rotation = math.pi / 2
+		{"walk", 11.5, 5.5},
+		{"walk", 9.5, 5.5},
+		{"stay", 0.25},
+		{"turn", 90},
+		{"stay", 1.5},
+		{"turn", 180},
+		{"stay", 0.5},
+		{"walk", 11.5, 5.5},
+	}):setNewWeapon("pistol").rotation = math.pi * 3 / 2
 	
 	self:createEnemy(1, 14.5, 9.5, {
 		{"walk", 14.5, 9.5},
@@ -317,12 +319,12 @@ function level:loadScene1(wait)
 	self:createText("level_01_01_01")
 	
 	self:setCameraFollowPlayer(true)
-	player:manualMove(2.5, 4.5, 25, 0.125, wait)
-	player:manualMove(4.5, 4.5, 25, 0.125, wait)
+	self.player:manualMove(2.5, 4.5, 25, 0.125, wait)
+	self.player:manualMove(4.5, 4.5, 25, 0.125, wait)
 	
 	wait(0.25)
 	
-	player.rotation = math.pi / 2
+	self.player.rotation = math.pi / 2
 	self:setCameraFollowPlayer(false)
 	
 	self:waitText(wait)
@@ -369,12 +371,14 @@ function level:loadScene1(wait)
 	
 	self.enemy1:manualMove(4.5, 10, "run")
 	self.enemy1:setChecking(false)
+	self.enemyCooldown = nil
 	
 	self.player.isAiming = false
 	self:setState("level")
 	self:switchMusic("levels/level_01_01_01")
-	self:setMouse(4, 9)
 	self:detachLines(0.5)
+	
+	self:setMouseToPlayer()
 	
 	self:loadSceneEnd(wait)
 	
@@ -395,8 +399,8 @@ function level:skipScene1(wait)
 	
 	self.player.manualTarget = nil
 	self.player:setPosition(4.5, 4.5)
+	self.player.rotation = math.pi / 2
 	self.player:setHide(false)
-	self:setMouse(4, 9)
 	
 	cm:destroy()
 	
@@ -405,6 +409,7 @@ function level:skipScene1(wait)
 	self.enemy1:setPosition(4.5, 19.5)
 	self.enemy1:manualMove(4.5, 10, "run")
 	self.enemy1:setChecking(false)
+	self.enemyCooldown = nil
 	
 	self:detachLines(0)
 	

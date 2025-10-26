@@ -19,6 +19,8 @@ function Autodoor:new(world, ts, quad, row, col, direction, tileSize)
     self.direction = direction
     self.tileSize = tileSize or 16
 	
+	self.name = "Autodoor"
+	
 	self.openTime = 0.3
 	
     self.image = ts.image
@@ -53,6 +55,8 @@ function Autodoor:new(world, ts, quad, row, col, direction, tileSize)
     self.collider:setType("static")
     self.collider:setFixedRotation(false)
 	self.collider.owner = self
+	self.collider.width = self.width
+	self.collider.height = self.height
 	
 	self.closedX = self.x
     self.closedY = self.y

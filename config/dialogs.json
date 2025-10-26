@@ -104,7 +104,8 @@
 		"stat_boss":           "Убийство босса",
 		"stat_timebonus":      "Бонус за время",
 		"stat_total":          "Итого",
-		"stat_time":           "Время",
+		"stat_death":          "Смерти",
+		"stat_grade":          "Оценка",
 		
 		"demo_thanks":         "Спасибо за прохождение демоверсии!",
 		"demo_text":           "Я благодарен вам за то, что вы добрались до конца!
@@ -113,7 +114,7 @@
 								в комментариях. Ваш отзыв очень важен и помогает 
 								сделать игру лучше. Вы также можете подписаться
 								на меня, чтобы не пропускать будущие обновления.",
-		"demo_slogan":         "Смерть — это не конец!",
+		"demo_slogan":         "Сможете пройти все уровни на S ранг?",
 		
 		"boss_derrick":        "Деррик Майлз",
 		
@@ -451,7 +452,8 @@
 		"stat_boss":           "Boss kill",
 		"stat_timebonus":      "Bonus for time",
 		"stat_total":          "Total",
-		"stat_time":           "Time",
+		"stat_death":          "Deaths",
+		"stat_grade":          "Grade",
 		
 		"demo_thanks":         "Thank you for completing the demo!",
 		"demo_text":           "I truly appreciate that you made it to the end!
@@ -460,7 +462,7 @@
 								them in the comments. Your feedback is invaluable and 
 								helps make the game better. You also can follow me 
 								to stay updated on future releases.",
-		"demo_slogan":         "Death is not the end!",
+		"demo_slogan":         "Can you complete all levels on S rank?",
 		
 		"boss_derrick":        "Derrick Miles",
 		

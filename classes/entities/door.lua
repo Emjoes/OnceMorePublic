@@ -15,6 +15,8 @@ function Door:new(world, ts, quad, row, col, direction, tileSize)
     self.direction = direction
     self.tileSize = tileSize or 16
 	
+	self.name = "Door"
+	
 	self.limitAngle = math.rad(170)
 	
     self.image = ts.image

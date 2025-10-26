@@ -32,6 +32,7 @@ function ui:script()
 				self:reloadAllStates() 
 				self:setFadeOnLeave(true, 0.2, 1)
 				sm:set("level", 1)
+				sm:clearLevelStats(settings.LEVEL_COUNT)
 				self:setNextState("level_01_01")
 				self:switchToNextState()
 			end
@@ -91,7 +92,19 @@ function ui:script()
 		}, callback, nil, nil, name == "new_game" and sm:get("level") ~= 1 or name == "exit")
 	end
 	
-	self:createLabel({settings.NAME, {align = "center"}, 0, lmt, cx * 2}, "pixel96", true)
+	local mainName = settings.NAME
+	if sm:get("level_01_grade") == "S" and sm:get("level_02_grade") == "S" and sm:get("level_03_grade") == "S" then
+		local color = {
+			normal = {
+				fg = settings.GRADE_COLORS["S"]
+			}
+		}
+		self:createLabel({"NOOO MORE", {align = "center", color = color}, 0, lmt, cx * 2}, "pixel96", true)
+	else
+		self:createLabel({settings.NAME, {align = "center"}, 0, lmt, cx * 2}, "pixel96", true)
+	end
+	
+	
 end
 
 function ui:enter(old_state, params)

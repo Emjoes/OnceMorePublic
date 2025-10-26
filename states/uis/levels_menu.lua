@@ -21,6 +21,8 @@ function ui:script()
 	local lmt = 190
 	local bw, bh, bp, bmv = 700, 60, 20, 80
 	local totalH = curLevel * (bh + bp) - bp
+	
+	self.levelGrades = {}
 
 	for i = 1, curLevel do
 		local name = "level_" .. string.format("%02d", i) .. "_01"
@@ -37,6 +39,11 @@ function ui:script()
 			self:setNextState(name)
 			self:switchToNextState()
 		end)
+		
+		local grade = sm:get("level_" .. string.format("%02d", i) .. "_grade", "")
+		if grade ~= "" then
+			table.insert(self.levelGrades, {grade, cx - bw / 2 - 64, bmv + (i - 1) * (bh + bp) + 16, {{4, {0, 0, 0}}}})
+		end
 	end
 	
 	buttons = {

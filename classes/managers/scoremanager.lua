@@ -11,6 +11,8 @@ local function now()
     return os.time()
 end
 
+ScoreManager.timeBonusMax = 5000
+
 ScoreManager.total = 0
 ScoreManager.fixed = 0
 ScoreManager.active = {}
@@ -26,6 +28,10 @@ ScoreManager.fixedStats = nil
 ScoreManager.time = 0
 ScoreManager.fixedTime = nil
 
+ScoreManager.deaths = 0
+
+ScoreManager.levelMax = {6900, 16000, 13500}
+
 ScoreManager.config = {
     kill = {base = 100, step = 25, window = 4, boss = 10}
 }
@@ -33,8 +39,8 @@ ScoreManager.config = {
 function ScoreManager:add(tag, enemy, weapon)
     if enemy and enemy.hp and enemy.hp > (weapon and weapon.damage or 1) or (enemy and enemy.exclude) or (enemy and enemy.unscored) then return end
 
-	local curGM = Gamestate.current()
-	
+    local curGM = Gamestate.current()
+    
     local cfg = self.config[tag]
     if not cfg then return end
 
@@ -108,7 +114,7 @@ function ScoreManager:fix()
 end
 
 function ScoreManager:loadFixed()
-	local curGM = Gamestate.current()
+    local curGM = Gamestate.current()
 
     self.total = self.fixed or 0
 
@@ -157,7 +163,7 @@ function ScoreManager:getTimeSeconds()
 end
 
 function ScoreManager:update(dt)
-	local curGM = Gamestate.current()
+    local curGM = Gamestate.current()
 
     if self.lastMessage then
         self.lastMessage.timeLeft = self.lastMessage.timeLeft - dt
@@ -167,41 +173,79 @@ function ScoreManager:update(dt)
     end
 
     if curGM and curGM.state == "level" 
-			and not curGM.startName and not curGM.switchedComplete
-			and curGM.player and curGM.player:isAlive() then
+            and not curGM.startName and not curGM.switchedComplete
+            and curGM.player and curGM.player:isAlive() then
         self.time = (self.time or 0) + dt
     end
 end
 
-function ScoreManager:getStats()
+function ScoreManager:getStats(level)
     local out = {}
     local killPoints = math.floor(self.stats.kill or 0)
     local multPoints = math.floor(self.stats.multikill or 0)
-	
+    
     if killPoints > 0 then
         table.insert(out, {"stat_kill", killPoints})
     else
         table.insert(out, {"stat_kill", 0})
     end
-	
+    
     table.insert(out, {"stat_multikill", multPoints})
-	
+    
     if self.stats.boss and self.stats.boss > 0 then
         table.insert(out, {"stat_boss", math.floor(self.stats.boss)})
     end
-	
-	local timeBonus = math.max((1000 - self:getTimeSeconds()), 0)
-	
-	table.insert(out, {"stat_timebonus", timeBonus})
-    table.insert(out, {"stat_total", math.floor(self.total or 0) + timeBonus})
-	table.insert(out, {"stat_time", self:getTimeFormatted()})
-	
+    
+    local timeBonus = math.max((ScoreManager.timeBonusMax - self:getTimeSeconds() * 15), 0)
+    table.insert(out, {"stat_timebonus", timeBonus})
+
+    table.insert(out, {"stat_total", self:getTotalScore()})
+
+    table.insert(out, {"stat_death", tonumber(self.deaths or 0)})
+
     return out
 end
 
 function ScoreManager:getTotalScore()
-	local timeBonus = math.max((1000 - self:getTimeSeconds()) * 10, 0)
-	return math.floor(self.total or 0) + timeBonus
+    local timeBonus = math.max((ScoreManager.timeBonusMax - self:getTimeSeconds() * 15), 0)
+    return math.floor(self.total or 0) + timeBonus
+end
+
+function ScoreManager:countDeath()
+    self.deaths = (self.deaths or 0) + 1
+end
+
+function ScoreManager:getGrade()
+	local levelIdx = level
+    local maxForLevel = ScoreManager.levelMax[levelIdx] or ScoreManager.levelMax[1] or 1
+    local ratio = 0
+    if maxForLevel > 0 then
+        ratio = self:getTotalScore() / maxForLevel
+    end
+
+    local grade
+    if ratio >= 0.9 then
+        if (self.deaths or 0) == 0 then
+            grade = "S"
+        else
+            grade = "A"
+        end
+    elseif ratio >= 0.7 then
+        grade = "B"
+    elseif ratio >= 0.5 then
+        grade = "C"
+    else
+        grade = "D"
+    end
+	
+	return grade
+end
+
+function ScoreManager:gradeIsBetter(grade1, grade2)
+    local order = { S = 5, A = 4, B = 3, C = 2, D = 1 }
+    local v1 = order[grade1] or 0
+    local v2 = order[grade2] or 0
+    return v1 > v2
 end
 
 function ScoreManager:reload()
@@ -213,6 +257,8 @@ function ScoreManager:reload()
 
     self.time = 0
     self.fixedTime = nil
+
+    self.deaths = 0
 end
 
 function ScoreManager:reloadMults()

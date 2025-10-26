@@ -199,7 +199,7 @@ local function handleCommand(line)
 end
 
 function console:textinput(t)
-	if self.input:len() < 48 then
+	if (settings.WEB_BUILD == 0 or t ~= " ") and #self.input < 48 then
 		self.input = self.input .. t
 	end
 end
@@ -207,6 +207,13 @@ end
 function console:keypressed(key, scancode)
     if scancode == "`" or key == "escape" then
         return Gamestate.pop()
+    end
+	
+	if settings.WEB_BUILD == 1 and key == "space" then
+        if #self.input < 48 then
+            self.input = self.input .. " "
+        end
+        return
     end
 
     if key == "return" or key == "kpenter" then

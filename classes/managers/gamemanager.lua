@@ -14,6 +14,7 @@ local TileLayer = require "classes.helpers.tilelayer"
 local SimpleAnimation = require "classes.helpers.simpleanimation"
 local SpriteSheet = require "classes.helpers.spritesheet"
 local hf = require "classes.helpers.helpfunctions"
+local ga = require "classes.helpers.googleanalytics"
 local hud = require "classes.helpers.hud"
 
 local am = require "classes.managers.audiomanager"
@@ -363,10 +364,7 @@ function GameManager:defaultUpdate(dt)
     end
 
     if self.state == "ui" then
-        self:loadButtons()
-        self:loadLabels()
-        self:loadOptions()
-		self:loadStats()
+		self:loadUi()
     end
 	
 	if self.state == "scene" then
@@ -672,7 +670,7 @@ function GameManager:defaultKeypressed(key, scancode)
 						end
 					end
 				end
-			elseif key == "f" and settings.DEBUG ~= 0 and self.state == "level" and not self.startAlpha 
+			elseif key == "e" and settings.DEBUG ~= 0 and self.state == "level" and not self.startAlpha 
 					and self.player and self.player:isAlive() and self.player.weapon then
 					
 				self.player.weapon.ammo = self.player.weapon.maxAmmo
@@ -1458,11 +1456,11 @@ function GameManager:setWeaponToPlayer()
 			end
 		end
 		
+		self:setMouseToPlayer()
+		
 		if self.player.weapon and options.game.aimOnSwitch == 1 and self.player.weapon.maxAmmo ~= -1 then
 			self.player.isAiming = true
 		end
-		
-		self:setMouseToPlayer()
 	end
 end
 
@@ -1749,16 +1747,30 @@ function GameManager:switchToNextState(skipped)
 		am:stopAllSounds()
 		
 		if self.completeScene then
-			sm:set("level", math.min(sm:get("level") + 1, settings.LEVEL_COUNT + 1))
+			local lvl, stage = self.identity:match("^level_(%d+)_(%d+)$")
+			local curLevel = tonumber(lvl)
+		
+			sm:set("level", math.min(curLevel + 1, settings.LEVEL_COUNT + 1))
 			self.params.nextState = self.nextState
 			self.params.lastDayTime = self.isDay
+			self.params.lastLevel = curLevel
 			
-			if self.identity then
-				local high = self.identity:match("^(.-)_%d+$") .. "_highscore"
-				if sm:get(high, 0) < scm:getTotalScore() then
-					sm:set(high, scm:getTotalScore())
-				end
+			local high = self.identity:match("^(.-)_%d+$") .. "_highscore"
+			if sm:get(high, 0) < scm:getTotalScore() then
+				sm:set(high, scm:getTotalScore())
 			end
+			
+			local grade = self.identity:match("^(.-)_%d+$") .. "_grade"
+			local curGrade = scm:getGrade()
+			local maxGrade = sm:get(grade)
+			if not maxGrade or scm:gradeIsBetter(curGrade, maxGrade) then
+				sm:set(grade, curGrade)
+			end
+			
+			ga:send({
+				level_completed = curLevel,
+				level_grade = curGrade,
+			})
 			
 			return Gamestate.switch(self.params.gamestates.level_completed, self.params)
 		end
@@ -2154,14 +2166,18 @@ end
 
 function GameManager:setMouseToPlayer()
 	if self.player and self.player:isAlive() then
-        local step = 24
-        local rot = self.player.rotation - math.pi / 2
+		if settings.WEB_BUILD == 0 then
+			local step = 24
+			local rot = self.player.rotation - math.pi / 2
 
-        local dx = math.cos(rot) * step
-        local dy = math.sin(rot) * step
-
-        local mx, my = self.params.camera:toCameraCoords((self.player.x or 0) + dx, (self.player.y or 0) + dy)
-		love.mouse.setPosition(mx, my)
+			local dx = math.cos(rot) * step
+			local dy = math.sin(rot) * step
+			
+			local mx, my = self.params.camera:toCameraCoords((self.player.x or 0) + dx, (self.player.y or 0) + dy)
+			love.mouse.setPosition(mx, my)
+		else
+			self.player.isAiming = false
+		end
     end
 end
 
@@ -2599,6 +2615,19 @@ function GameManager:drawUi()
         self.dress:draw()
     end
     tm.drawChoice()
+
+    love.graphics.setColor(1, 1, 1)
+	
+	self:drawStats()
+
+    love.graphics.setColor(1, 1, 1)
+	
+	if self.identity == "levels_menu" and self.levelGrades then
+		for _, gr in ipairs(self.levelGrades) do
+			love.graphics.setColor(settings.GRADE_COLORS[gr[1]])
+			hf.drawLayeredOutlineText(gr[1], gr[2], gr[3], gr[4])
+		end
+	end
 
     love.graphics.setColor(1, 1, 1)
 end
@@ -3619,42 +3648,96 @@ function GameManager:loadSkipLabel()
 end
 
 function GameManager:loadStats()
-	if self.identity == "level_completed" then
-		local stats = scm:getStats()
-		if not stats or #stats == 0 then return end
+    if self.identity ~= "level_completed" then return end
+	
+	local stats = scm:getStats(self.params.lastLevel)
+	
+	if not stats or #stats == 0 then return end
 
-		local cx, cy = canvas:getWidth() / 2, canvas:getHeight() / 2
-		local mv, mh = 125, 300
-		local wh, wp = 60, 20
-		local lh = 4
+	local cx, cy = canvas:getWidth() / 2, canvas:getHeight() / 2
+	local mv, mh = 125, 300
+	local wh, wp = 60, 10
+	local lh = 4
 
-		local startY = mv
+	local startY = mv
 
-		for i, st in ipairs(stats) do
-			local key = st[1]
-			local val = st[2] or 0
-			local y = startY + (i - 1) * (wh + wp + lh)
+	for i, st in ipairs(stats) do
+		local key = st[1]
+		local val = st[2] or 0
+		local y = startY + (i - 1) * (wh + wp + lh)
 
-			self.dress:Label(
-				self:getGlobal(key),
-				{ align = "left" },
-				mh,
-				y,
-				(cx - mh) * 2,
-				wh
-			)
+		self.dress:Label(
+			self:getGlobal(key),
+			{ align = "left" },
+			mh,
+			y,
+			(cx - mh) * 2,
+			wh
+		)
 
-			self.dress:Label(
-				tostring(val),
-				{ align = "right" },
-				mh,
-				y,
-				(cx - mh) * 2,
-				wh
-			)
-		end
+		self.dress:Label(
+			tostring(val),
+			{ align = "right" },
+			mh,
+			y,
+			(cx - mh) * 2,
+			wh
+		)
 	end
 end
+
+function GameManager:drawStats()
+    if self.identity ~= "level_completed" then return end
+
+    local grade = scm:getGrade(self.params.lastLevel)
+
+    if not grade then return end
+
+    local layers = {
+        {4, {0, 0, 0}}
+    }
+	
+    local fillColor = settings.GRADE_COLORS[grade] or {1, 1, 1}
+
+    local offsetFromBottom = 210
+    local cx = self.screenW * 0.5
+    local cy = self.screenH - offsetFromBottom
+
+    local circleRadius = 72
+    local outerOutlinePad = 4 * settings.ZOOM
+    local innerStroke = 2 * settings.ZOOM
+	
+	local font = self.params.fonts.pixel64
+
+    local prevLine = love.graphics.getLineWidth()
+    local prevFont = love.graphics.getFont()
+
+    love.graphics.setLineWidth(outerOutlinePad)
+    love.graphics.setColor(0, 0, 0)
+    love.graphics.circle("line", cx, cy, circleRadius)
+
+    love.graphics.setLineWidth(innerStroke)
+    love.graphics.setColor(fillColor[1], fillColor[2], fillColor[3], 1)
+    love.graphics.circle("line", cx, cy, circleRadius)
+
+    local prevFont = love.graphics.getFont()
+	love.graphics.setFont(font)
+	
+    local textW = font:getWidth(grade)
+    local textH = font:getHeight()
+
+    local tx = cx - textW * 0.5 + 4
+    local ty = cy - textH * 0.5 + 4
+	
+    love.graphics.setColor(fillColor[1], fillColor[2], fillColor[3], 1)
+
+    hf.drawLayeredOutlineText(grade, tx, ty, layers)
+	
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.setLineWidth(prevLine)
+    love.graphics.setFont(prevFont)
+end
+
 
 function GameManager:getLowerText()
 	return self.lowerText
@@ -4000,6 +4083,13 @@ function GameManager:safeFastCameraFade(wait)
 	end
 	
 	return false
+end
+
+function GameManager:loadUi()
+	self:loadButtons()
+	self:loadLabels()
+	self:loadOptions()
+	self:loadStats()
 end
 
 return GameManager
