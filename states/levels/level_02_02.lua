@@ -196,8 +196,8 @@ end
 
 function level:update(dt)
 	if tm.dialogActive 
-			and (self.angryEnemy1 and self.angryEnemy1:isAlive() and self.angryEnemy1.wasTriggered
-			or self.angryEnemy2 and self.angryEnemy2:isAlive() and self.angryEnemy2.wasTriggered) then
+			and (not self.angryEnemy1 or not self.angryEnemy1:isAlive() or self.angryEnemy1.wasTriggered
+			or not self.angryEnemy2 or not self.angryEnemy2:isAlive() or self.angryEnemy2.wasTriggered) then
 			
 		tm.clearDialog()
 	end

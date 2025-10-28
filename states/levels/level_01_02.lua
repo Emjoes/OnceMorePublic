@@ -3,6 +3,7 @@ local Timer = require "libraries.hump.timer"
 local GameManager = require "classes.managers.gamemanager"
 local sm = require "classes.managers.savemanager"
 
+local settings = require "config.settings"
 local options = require "config.options"
 
 local level = GameManager:new("level")
@@ -86,7 +87,7 @@ function level:script()
 		{"walk", 6, 6},
 		{"walk", 6, 3},
 		{"walk", 3, 3},
-	}):setFrozen(true):setHide(true):setChecking(false))
+	}):setFrozen(true):setHide(true):setVisionAngle(25))
 	
 	table.insert(self.addEnemies, self:createEnemy(1, -8.5, 10.5, {
 		{"walk", 6, 19},
@@ -94,14 +95,14 @@ function level:script()
 		{"walk", 3, 19},
 		{"walk", 3, 13},
 		{"walk", 6, 13},
-	}):setFrozen(true):setHide(true):setChecking(false))
+	}):setFrozen(true):setHide(true):setVisionAngle(25))
 	
 	table.insert(self.addEnemies, self:createEnemy(1, -7, 9.5, {
 		{"walk", 14, 6},
 		{"walk", 14, 3},
 		{"walk", 9, 3},
 		{"walk", 9, 6},
-	}):setFrozen(true):setHide(true):setChecking(false))
+	}):setFrozen(true):setHide(true):setVisionAngle(25))
 	
 	self:setExitArrow(-1, 9.5)
 	self:setExitCollider(-2.5, 7, 2, 1)
@@ -189,8 +190,10 @@ function level:update(dt)
 	
 	if self.addEnemies then
 		for _, enemy in ipairs(self.addEnemies) do
-			if enemy:isAlive() and not enemy.frozen and enemy.noChecking and self:toCoords(enemy.y) >= 0 then
-				enemy:setChecking(true)
+			if enemy:isAlive() and not enemy.frozen and enemy.visionAngle <= math.rad(25)
+					and (self:toCoords(enemy.y) >= 0 or enemy.wasTriggered) then
+					
+				enemy:setVisionAngle(settings.ENEMY_VISION_ANGLE)
 			end
 		end
 	end

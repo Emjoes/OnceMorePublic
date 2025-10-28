@@ -67,62 +67,87 @@ function scene:drawDemo()
 	local centerX = cw * 0.5
 
 	local titleStyle = self.END_STYLE.title
-	if titleStyle and titleStyle.font then
-		local prevFont = love.graphics.getFont()
-		love.graphics.setFont(titleStyle.font)
-		local tr = titleStyle.color or {1,1,1,1}
-		love.graphics.setColor(tr)
-		local titleY = math.floor(ch * TITLE_Y_RATIO)
-		
-		hf.drawLayeredOutlineText(titleText, centerX - titleStyle.font:getWidth(titleText) / 2, titleY, {{4, {0, 0, 0}}})
-		love.graphics.setFont(prevFont)
-	end
+	local prevFont = love.graphics.getFont()
+	love.graphics.setFont(titleStyle.font)
+	local tr = titleStyle.color
+	love.graphics.setColor(tr)
+	local titleY = math.floor(ch * TITLE_Y_RATIO)
+	
+	hf.drawLayeredOutlineText(titleText, centerX - titleStyle.font:getWidth(titleText) / 2, titleY, {{4, {0, 0, 0}}})
+	love.graphics.setFont(prevFont)
 
 	local bodyStyle = self.END_STYLE.body
-	if bodyStyle and bodyStyle.font then
-		local prevFont = love.graphics.getFont()
-		love.graphics.setFont(bodyStyle.font)
-		love.graphics.setColor(bodyStyle.color or {1,1,1,1})
+	local prevFont = love.graphics.getFont()
+	love.graphics.setFont(bodyStyle.font)
+	love.graphics.setColor(bodyStyle.color)
 
-		local bodyY = math.floor(ch * BODY_Y_RATIO)
+	local bodyY = math.floor(ch * BODY_Y_RATIO)
 
-		local bodyLines = {}
-		for line in bodyText:gmatch("([^\n]*)\n?") do
-			if line ~= "" then 
-				table.insert(bodyLines, line) 
-			end
-		end
-		
-		local lineCount = #bodyLines
-		local padding = 20
-		local bodyHeight = lineCount * (bodyStyle.font:getHeight() + padding) - padding
-		
-		for i, line in ipairs(bodyLines) do
-			local cleanLine = line:match("^%s*(.-)%s*$")
-			hf.drawOutlineText(
-				cleanLine,
-				(self.screenW - bodyStyle.font:getWidth(cleanLine)) / 2,
-				(self.screenH - bodyHeight) / 2 + (i - 1) * (bodyStyle.font:getHeight() + padding),
-				3
-			)
-		end
-
-		love.graphics.setFont(prevFont)
-
-		local sloganStyle = self.END_STYLE.slogan
-		if sloganStyle and sloganStyle.font then
-			local prevFont2 = love.graphics.getFont()
-			love.graphics.setFont(sloganStyle.font)
-			love.graphics.setColor(sloganStyle.color or {1,1,1,1})
-
-			local sloganY = math.floor(self.screenH - SLOGAN_OFFSET)
-			hf.drawLayeredOutlineText(sloganText, centerX - sloganStyle.font:getWidth(sloganText) / 2, sloganY, {{4, {0, 0, 0}}})
-
-			love.graphics.setFont(prevFont2)
+	local bodyLines = {}
+	for line in bodyText:gmatch("([^\n]*)\n?") do
+		if line ~= "" then 
+			table.insert(bodyLines, line) 
 		end
 	end
+	
+	local lineCount = #bodyLines
+	local padding = 20
+	local bodyHeight = lineCount * (bodyStyle.font:getHeight() + padding) - padding
+	
+	for i, line in ipairs(bodyLines) do
+		local cleanLine = line:match("^%s*(.-)%s*$")
+		hf.drawOutlineText(
+			cleanLine,
+			(self.screenW - bodyStyle.font:getWidth(cleanLine)) / 2,
+			(self.screenH - bodyHeight) / 2 + (i - 1) * (bodyStyle.font:getHeight() + padding),
+			3
+		)
+	end
 
-	love.graphics.setColor(1,1,1,1)
+	love.graphics.setFont(prevFont)
+
+	local sloganStyle = self.END_STYLE.slogan
+	local prevFont2 = love.graphics.getFont()
+	love.graphics.setFont(sloganStyle.font)
+	love.graphics.setColor(sloganStyle.color)
+
+	local sloganY = math.floor(self.screenH - SLOGAN_OFFSET)
+
+	local pieces = nil
+	local sep = " S "
+	local startIdx = sloganText:find(sep, 1, true)
+	if startIdx then
+		local part1 = sloganText:sub(1, startIdx - 1)
+		local part2 = sloganText:sub(startIdx + #sep)
+		
+		local gradeColor = settings.GRADE_COLORS["S"]
+		local baseColor = sloganStyle.colo
+		pieces = {}
+		table.insert(pieces, { tostring(part1 or ""), baseColor })
+		table.insert(pieces, { sep, gradeColor })
+		table.insert(pieces, { tostring(part2 or ""), baseColor })
+	else
+		pieces = { tostring(sloganText) }
+	end
+
+	local font = sloganStyle.font
+	local totalW = 0
+	if type(pieces) == "table" then
+		for _, p in ipairs(pieces) do
+			local txt = (type(p) == "table") and tostring(p[1] or "") or tostring(p)
+			totalW = totalW + font:getWidth(txt)
+		end
+	else
+		totalW = font:getWidth(tostring(pieces))
+	end
+
+	local drawX = centerX - totalW / 2
+
+	hf.drawLayeredOutlineText(pieces, drawX, sloganY, {{4, {0, 0, 0}}})
+
+	love.graphics.setFont(prevFont2)
+
+	love.graphics.setColor(1, 1, 1)
 	love.graphics.pop()
 end
 

@@ -79,7 +79,6 @@ function ui:script()
 	end
 
 	local cx, cy = canvas:getWidth() / 2, canvas:getHeight() / 2
-	local lmt = 190
 	local bw, bh, bp, bmt = 480, 60, 20, 160
 	local totalH = #buttons * (bh + bp) - bp
 
@@ -92,19 +91,10 @@ function ui:script()
 		}, callback, nil, nil, name == "new_game" and sm:get("level") ~= 1 or name == "exit")
 	end
 	
-	local mainName = settings.NAME
-	if sm:get("level_01_grade") == "S" and sm:get("level_02_grade") == "S" and sm:get("level_03_grade") == "S" then
-		local color = {
-			normal = {
-				fg = settings.GRADE_COLORS["S"]
-			}
-		}
-		self:createLabel({"NOOO MORE", {align = "center", color = color}, 0, lmt, cx * 2}, "pixel96", true)
-	else
-		self:createLabel({settings.NAME, {align = "center"}, 0, lmt, cx * 2}, "pixel96", true)
-	end
-	
-	
+	self._titleScale = 1
+	self._grow = function() self.timer:tween(1.4, self, { _titleScale = 1.06 }, 'in-out-quad', self._shrink) end
+	self._shrink = function() self.timer:tween(1.4, self, { _titleScale = 1 }, 'in-out-quad', self._grow) end
+	self._grow()
 end
 
 function ui:enter(old_state, params)

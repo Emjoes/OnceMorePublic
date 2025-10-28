@@ -386,7 +386,7 @@ function Player:findClosestWeapon()
 end
 
 function Player:kill(rotation, withoutCorpse)
-	if self:isAlive() then
+	if self:isAlive() and self.gm.state == "level" then
 		cm:create(
 			self.collider.world, "players/" .. self.number, 
 			self.x, self.y, 

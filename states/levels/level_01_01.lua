@@ -339,7 +339,7 @@ function level:loadScene1(wait)
 	wait(0.5)
 	
 	self.enemy1:shoot(self.params.camera, self.params.world)
-	
+
 	wait(function() return not self:hasBullets() end)
 	
 	self.player:createCorpse(270)
@@ -353,6 +353,7 @@ function level:loadScene1(wait)
 	
 	self.enemy1.weapon.ammo = self.enemy1.weapon.maxAmmo
 	cm:destroy()
+	
 	self.player:setHide(false)
 	self:createText("level_01_01_02", wait)
 	

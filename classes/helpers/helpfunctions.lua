@@ -242,8 +242,29 @@ function HelpFunctions.drawLayeredOutlineText(text, x, y, layers, r, sx, sy, ox,
     ky = ky or 0
 
     local font = love.graphics.getFont()
-    local txt = tostring(text)
-    local lines = split_lines(txt)
+
+    local pieces = {}
+    local combined_txt = ""
+
+    if type(text) == "table" then
+        for i, entry in ipairs(text) do
+            if type(entry) == "table" then
+                local part = tostring(entry[1] or "")
+                local color = entry[2]
+                table.insert(pieces, { text = part, color = color })
+                combined_txt = combined_txt .. part
+            else
+                local part = tostring(entry)
+                table.insert(pieces, { text = part, color = nil })
+                combined_txt = combined_txt .. part
+            end
+        end
+    else
+        combined_txt = tostring(text or "")
+        pieces = { { text = combined_txt, color = nil } }
+    end
+
+    local lines = split_lines(combined_txt)
     local textW = 0
     for _, line in ipairs(lines) do
         local lw = font:getWidth(line)
@@ -276,7 +297,7 @@ function HelpFunctions.drawLayeredOutlineText(text, x, y, layers, r, sx, sy, ox,
     end
 
     local key = table.concat({
-        "lt", "|", txt, "|font", tostring(font), "|maxW", tostring(maxW), "|layers", table.concat(layers_ser, ";")
+        "lt", "|", combined_txt, "|font", tostring(font), "|maxW", tostring(maxW), "|layers", table.concat(layers_ser, ";")
     }, ":")
 
     if not HelpFunctions._outlineCache[key] then
@@ -291,15 +312,6 @@ function HelpFunctions.drawLayeredOutlineText(text, x, y, layers, r, sx, sy, ox,
         love.graphics.setCanvas(canvas)
         love.graphics.clear()
         love.graphics.setBlendMode("alpha")
-
-        local function layerAlpha(baseAlpha, layerW)
-            if baseAlpha == 1 then
-                return 1
-            else
-                local count = (2 * layerW + 1) * (2 * layerW + 1) - 1
-                return baseAlpha / count
-            end
-        end
 
         local function normalizeLayer(entry)
             if type(entry) == "table" then
@@ -321,7 +333,12 @@ function HelpFunctions.drawLayeredOutlineText(text, x, y, layers, r, sx, sy, ox,
             for dx = -layerW, layerW do
                 for dy = -layerW, layerW do
                     if dx ~= 0 or dy ~= 0 then
-                        love.graphics.print(txt, maxW + dx, maxW + dy)
+                        local startY = maxW + 0
+                        local curY = startY
+                        for _, line in ipairs(lines) do
+                            love.graphics.print(line, maxW + dx, curY + dy)
+                            curY = curY + font:getHeight()
+                        end
                     end
                 end
             end
@@ -340,8 +357,37 @@ function HelpFunctions.drawLayeredOutlineText(text, x, y, layers, r, sx, sy, ox,
 
     love.graphics.setColor(1, 1, 1, a0)
     love.graphics.draw(canvas, x, y, r, sx, sy, ox + pad, oy + pad)
+
+    local pieceLines = {}
+    local maxLines = #lines
+    for i, p in ipairs(pieces) do
+        pieceLines[i] = split_lines(tostring(p.text or ""))
+    end
+
+    local fontH = font:getHeight()
+    for lineIdx = 1, maxLines do
+        local curXoffset = 0
+        for pi, p in ipairs(pieces) do
+            local frag = pieceLines[pi][lineIdx] or ""
+            if frag ~= "" then
+                local pr, pg, pb, pa
+                if p.color then
+                    pr = p.color[1] or 1
+                    pg = p.color[2] or 1
+                    pb = p.color[3] or 1
+                    pa = p.color[4] or a0
+                else
+                    pr, pg, pb, pa = r0, g0, b0, a0
+                end
+                love.graphics.setColor(pr, pg, pb, pa)
+                love.graphics.print(frag, x + curXoffset, y + (lineIdx-1) * fontH, r, sx, sy, ox, oy, kx, ky)
+                local fragW = font:getWidth(frag) * sx
+                curXoffset = curXoffset + fragW
+            end
+        end
+    end
+
     love.graphics.setColor(r0, g0, b0, a0)
-    love.graphics.print(text, x, y, r, sx, sy, ox, oy, kx, ky)
 end
 
 function HelpFunctions.drawGrid(camera, font)

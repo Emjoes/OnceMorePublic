@@ -69,7 +69,7 @@ function love.load()
 		end
 	end
 
-	canvas = love.graphics.newCanvas(settings.BASE_WIDTH, settings.BASE_HEIGHT)
+	canvas = love.graphics.newCanvas(settings.BASE_WIDTH, settings.BASE_HEIGHT, {format = "srgba8"})
 	
 	if settings.DEBUG == 0 then
 		settings.GOD_MODE = 0
@@ -159,13 +159,10 @@ function love.load()
 	world:addCollisionClass("Enemy", { ignores = { "Exit", "Bullet", "Bullet_Player", "Bullet_Enemy", "InvWall", "EnemyShoulder", "Hole", "Anchor", "Corpse", "Enemy" } })
 	world:addCollisionClass("Player", { ignores = { "Exit", "Bullet_Player", "EnemyShoulder", "Anchor", "Corpse", "Player" } })
 
-	effect = moonshine(moonshine.effects.scanlines)
+	effect = moonshine(moonshine.effects.scanlines).chain(moonshine.effects.vignette)
 	effect.scanlines.opacity = 0.1
-	if settings.WEB_BUILD == 0 then
-		effect.chain(moonshine.effects.vignette)
-		effect.vignette.radius = 1.35
-		effect.vignette.softness = 0.3
-	end
+	effect.vignette.radius = 1.7
+	effect.vignette.softness = 0.6
 
     camera = Camera()
     camera:setFollowLerp(0.2)

@@ -194,6 +194,10 @@ function GameManager:defaultEnter(old_state, params)
 end
 
 function GameManager:defaultUpdate(dt)
+	if am and am.update then
+		am:update(dt)
+	end
+		
     local realDT = dt
     local timeScale = self.timeDelay or 1
 
@@ -1750,7 +1754,7 @@ function GameManager:switchToNextState(skipped)
 			local lvl, stage = self.identity:match("^level_(%d+)_(%d+)$")
 			local curLevel = tonumber(lvl)
 		
-			sm:set("level", math.min(curLevel + 1, settings.LEVEL_COUNT + 1))
+			sm:set("level", math.max(curLevel + 1, sm:get("level")))
 			self.params.nextState = self.nextState
 			self.params.lastDayTime = self.isDay
 			self.params.lastLevel = curLevel
@@ -2610,6 +2614,8 @@ function GameManager:drawUi()
     end
 
     self:drawBoxes()
+	
+	self:drawMainCaption()
 
     if not self.withoutSuit then
         self.dress:draw()
@@ -4090,6 +4096,52 @@ function GameManager:loadUi()
 	self:loadLabels()
 	self:loadOptions()
 	self:loadStats()
+end
+
+function GameManager:drawMainCaption()
+	if self.identity == "main_menu" then
+		local isAllS = (sm:get("level_01_grade") == "S" and sm:get("level_02_grade") == "S" and sm:get("level_03_grade") == "S")
+
+		local textToShow = "ONCE MORE"
+		local textColor = {1, 1, 1}
+
+		if isAllS then
+			textToShow = "NOOO MORE"
+			textColor = settings.GRADE_COLORS["S"]
+		end
+
+		local font = self.params.fonts.pixel96
+
+		local centerX = self.screenW * 0.5
+		local titleY = 190
+		
+		local textW = font:getWidth(textToShow)
+		local textH = font:getHeight()
+
+		local pivotX = centerX
+		local pivotY = titleY
+
+		love.graphics.push()
+
+		love.graphics.translate(pivotX, pivotY)
+		love.graphics.scale(self._titleScale or 1, self._titleScale or 1)
+
+		local drawX = -textW * 0.5
+		local drawY = -textH * 0.5
+		
+		love.graphics.setColor(textColor)
+		
+		local prevFont = love.graphics.getFont()
+		love.graphics.setFont(font)
+		
+		love.graphics.print(textToShow, drawX, drawY)
+		
+		love.graphics.setFont(prevFont)
+
+		love.graphics.setColor(1, 1, 1)
+		
+		love.graphics.pop()
+	end
 end
 
 return GameManager

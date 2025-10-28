@@ -26,7 +26,6 @@ ScoreManager.stats = {
 ScoreManager.fixedStats = nil
 
 ScoreManager.time = 0
-ScoreManager.fixedTime = nil
 
 ScoreManager.deaths = 0
 
@@ -110,7 +109,6 @@ function ScoreManager:fix()
         multikill = self.stats.multikill,
         boss = self.stats.boss
     }
-    self.fixedTime = self.time
 end
 
 function ScoreManager:loadFixed()
@@ -131,12 +129,6 @@ function ScoreManager:loadFixed()
     if curGM.state ~= "ui" then
         self.active = {}
         self.lastMessage = nil
-    end
-
-    if self.fixedTime then
-        self.time = self.fixedTime
-    else
-        self.time = 0
     end
 end
 
@@ -174,7 +166,9 @@ function ScoreManager:update(dt)
 
     if curGM and curGM.state == "level" 
             and not curGM.startName and not curGM.switchedComplete
-            and curGM.player and curGM.player:isAlive() then
+            and curGM.player and curGM.player:isAlive()
+			and not curGM.leaving and not curGM.isStartFading then
+		
         self.time = (self.time or 0) + dt
     end
 end
@@ -256,7 +250,6 @@ function ScoreManager:reload()
     self.fixedStats = nil
 
     self.time = 0
-    self.fixedTime = nil
 
     self.deaths = 0
 end
