@@ -152,6 +152,11 @@ function level:update(dt)
 				self:setHint("hint_aim")
 				self:goHintProgress()
 			end
+			
+			if self:getHint() == "hint_slow" and self:getHintProgress() == 4 and self.slow.maxTime - self.slow.timeLeft >= 0.5 then
+				self:setHint()
+				self:goHintProgress()
+			end
 		end
 	end
 	
@@ -205,9 +210,13 @@ end
 
 function level:mousepressed(x, y, button)
 	if sm:get("level") == 1 and not self.wasTutorial then
+		if self:getHint() == "hint_aim" and self:getHintProgress() == 2 and button == 2 then
+			self:setHint("hint_shoot")
+			self:goHintProgress()
+		end
+		
 		if self:getHint() == "hint_shoot" and self:getHintProgress() == 3 and button == 1 then
-			self.wasTutorial = true
-			self:setHint()
+			self:setHint("hint_slow")
 			self:goHintProgress()
 		end
 	end
@@ -220,13 +229,6 @@ function level:mousereleased(x, y, button)
 end
 
 function level:keypressed(key, scancode)
-	if sm:get("level") == 1 and not self.wasTutorial then
-		if self:getHint() == "hint_aim" and self:getHintProgress() == 2 and key == options.controls.aim then
-			self:setHint("hint_shoot")
-			self:goHintProgress()
-		end
-	end
-
 	if key == options.controls.skip 
 			and (self:getProgress() == 3 
 			or self:getProgress() == 6 and options.game.skipSeen == 0) then

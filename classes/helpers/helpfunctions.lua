@@ -58,7 +58,7 @@ end
 function HelpFunctions.deepcopy(orig)
     if type(orig) ~= "table" then return orig end
     local copy = {}
-    for k, v in pairs(orig) do copy[k] = deepcopy(v) end
+    for k, v in pairs(orig) do copy[k] = HelpFunctions.deepcopy(v) end
     return copy
 end
 

@@ -7,14 +7,18 @@ local options = {}
 
 local defaultSettings = {
     controls = {
+		move        = "wasd",        -- Just helper
         up          = "w",           -- Move up
         down        = "s",           -- Move down
         left        = "a",           -- Move left
         right       = "d",           -- Move right
+		shoot       = "lmb",         -- Shoot with weapon
+		aim         = "rmb",         -- Weapon aim
+		pick        = "e",           -- Pick/drop weapon
+		slow        = "space",       -- Use slowmotion
+		perk        = "lshift",      -- Use perk
         restart     = "r",           -- Restart level
-		aim         = "lshift",      -- Weapon aim
-		perk        = "space",       -- Use perk
-        skip        = "space",         -- Skip scene
+        skip        = "space",       -- Skip scene
     },
     video = {
 		window      = "1920 x 1080", -- Window size
@@ -38,13 +42,13 @@ local defaultSettings = {
 
 local description = {
     controls = {
-        { "up", { type = "Control" } },
-        { "left", { type = "Control" } },
-        { "down", { type = "Control" } },
-        { "right", { type = "Control" } },
-        { "restart", { type = "Control" } },
+        { "move", { type = "Control" } },
+        { "shoot", { type = "Control" } },
         { "aim", { type = "Control" } },
+        { "pick", { type = "Control" } },
+        { "restart", { type = "Control" } },
         { "perk", { type = "Control" } },
+        { "slow", { type = "Control" } },
         { "skip", { type = "Control" } },
     },
     video = {

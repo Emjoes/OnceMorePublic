@@ -1,6 +1,6 @@
 return {
 	NAME = "Once More",                       -- game name
-	VERSION = "0.0.5.3",                      -- game version
+	VERSION = "0.0.5.4",                      -- game version
 	
 	DEBUG = 0,                                -- 0 - standard game
 	                                          -- 1 - features for debug can be turned on
@@ -48,7 +48,7 @@ return {
 	PLAYER_DASH_DISTANCE = 60,
 	PLAYER_DASH_TIME = 0.135,
 	PLAYER_DASH_COOLDOWN = 1,
-	PLAYER_DASH_TRAIL_COUNT = 6,
+	PLAYER_DASH_TRAIL_COUNT = 5,
 	PLAYER_DASH_TRAIL_LIFE = 0.2,
 
     ENEMY_HITBOX_RADIUS = 5,

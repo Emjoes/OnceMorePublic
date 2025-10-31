@@ -70,14 +70,18 @@
 		"audio_music":         "Громкость музыки",   
 		"audio_sound":         "Громкость звуков",
 
+		"controls_move":       "Двигаться",
+		"controls_shoot":      "Стрелять",
+		"controls_aim":        "Прицелиться",
+		"controls_restart":    "Перезапустить уровня",
+		"controls_pick":       "Взять оружие",
+		"controls_perk":       "Использовать навык",
+		"controls_slow":       "Использовать замедление",
+		"controls_skip":       "Пропустить кат-сцену",
 		"controls_up":         "Движение вверх",
 		"controls_down":       "Движение вниз",	
 		"controls_left":       "Движение влево",
-		"controls_right":      "Движение вправо",
-		"controls_restart":    "Перезапуск уровня",
-		"controls_aim":        "Прицелиться",
-		"controls_perk":       "Использовать навык",
-		"controls_skip":       "Пропуск кат-сцен",		
+		"controls_right":      "Движение вправо",	
 		
         "big_end":             "Конец",
 		
@@ -93,11 +97,12 @@
         "skip":                "Нажмите %s, чтобы пропустить",
 		
 		"hint_move":           "<up><left><down><right> - двигаться",
-		"hint_pick":           "<b2> - взять",
+		"hint_pick":           "<pick> - взять",
 		"hint_throw":          "<b1> - кинуть",
 		"hint_shoot":          "<b1> - стрелять",
-		"hint_aim":            "<aim> - прицелиться",
-		"hint_perk":           "<perk> - использовать навык",
+		"hint_aim":            "<b2> - прицелиться",
+		"hint_perk":           "<perk> - использовать рывок",
+		"hint_slow":           "Удерживать <slow> - замедление",
 		
 		"stat_kill":           "Убийства врагов",
 		"stat_multikill":      "Бонус за серии",
@@ -418,14 +423,18 @@
 		"audio_music":         "Music volume",   
 		"audio_sound":         "Sounds volume",   
 		
+		"controls_move":       "Move",
+		"controls_shoot":      "Shoot",
+		"controls_aim":        "Take aim",
+		"controls_restart":    "Restart level",
+		"controls_pick":       "Pick weapon",
+		"controls_perk":       "Use perk",
+		"controls_slow":       "Use slow motion",
+		"controls_skip":       "Skip cutscene",
 		"controls_up":         "Move up",
 		"controls_down":       "Move down",
 		"controls_left":       "Move left",
 		"controls_right":      "Move right",
-		"controls_restart":    "Restart level",
-		"controls_aim":        "Take aim",
-		"controls_perk":       "Use perk",
-		"controls_skip":       "Skip cutscenes"
 		
         "big_end":             "The End",
 		
@@ -441,11 +450,12 @@
         "skip":                "Press %s to skip",
 		
 		"hint_move":           "<up><left><down><right> - move",
-		"hint_pick":           "<b2> - pick",
+		"hint_pick":           "<pick> - pick",
 		"hint_throw":          "<b1> - throw",
 		"hint_shoot":          "<b1> - shoot",
-		"hint_aim":            "<aim> - take aim",
-		"hint_perk":           "<perk> - use perk",
+		"hint_aim":            "<b2> - take aim",
+		"hint_perk":           "<perk> - use dash",
+		"hint_slow":           "Hold <slow> - slow motion",
 		
 		"stat_kill":           "Enemy kills",
 		"stat_multikill":      "Bonus for combo",

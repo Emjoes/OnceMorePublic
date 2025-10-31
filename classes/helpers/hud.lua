@@ -21,7 +21,7 @@ function Hud:new(gm)
     return self
 end
 
-function Hud:drawLowerText()
+function Hud:drawUpperText()
 	local text = self.gm:getLowerText() or self.gm:getHintText()
 
 	if text then
@@ -31,7 +31,7 @@ function Hud:drawLowerText()
 		
 		love.graphics.setColor(1, 1, 1)
 
-		hf.drawLayeredOutlineText(text, (self.gm.screenW - textW) / 2, self.gm.screenH - textH - self.marginY, {
+		hf.drawLayeredOutlineText(text, (self.gm.screenW - textW) / 2, self.marginY, {
 			{6, wm.dropColor},
 			{3, {0, 0, 0}},
 		})
@@ -249,6 +249,117 @@ function Hud:drawTimer()
 	})
 end
 
+function Hud:drawSlow()
+	if not self.gm or not self.gm.slow then return end
+
+	local slow = self.gm.slow
+	local maxTime = slow.maxTime
+	local timeLeft = slow.timeLeft
+	local tickTimeBig = slow.tickTimeBig
+	local tickTime = slow.tickTime
+	local gap = 10
+
+	local mainBarW = 30 * maxTime
+	local mainBarH = 24
+	local border = 3
+
+	local groups = {}
+	local t = 0
+	local eps = 1e-9
+	while t < maxTime - eps do
+		local dur = math.min(tickTimeBig, maxTime - t)
+		table.insert(groups, { start = t, dur = dur })
+		t = t + dur
+	end
+
+	local n = #groups
+	if n == 0 then return end
+
+	local blockWidths = {}
+	local totalW = 0
+	for i, g in ipairs(groups) do
+		local w = math.floor(mainBarW * (g.dur / tickTimeBig))
+		if w < 6 then w = 6 end
+		blockWidths[i] = w
+		totalW = totalW + w
+	end
+	totalW = totalW + gap * (n - 1)
+
+	local startX = (self.gm.screenW - totalW) / 2
+	local y = self.gm.screenH - self.marginY - mainBarH - 8
+
+	local emptyR, emptyG, emptyB, emptyA = 0.2, 0.2, 0.2, 1
+	local function drawStyledBar(px, py, pw, ph, fillFrac)
+	
+		love.graphics.setColor(wm.dropColor)
+		love.graphics.rectangle("fill", px - border * 2, py - border * 2, pw + border * 4, ph + border * 4, 6, 6)
+		
+		love.graphics.setColor(0, 0, 0)
+		love.graphics.rectangle("fill", px - border, py - border, pw + border * 2, ph + border * 2, 6, 6)
+		
+		love.graphics.setColor(emptyR, emptyG, emptyB, emptyA)
+		love.graphics.rectangle("fill", px, py, pw, ph, 4, 4)
+		
+		if fillFrac and fillFrac > 0 then
+			local fw = math.floor(pw * math.max(0, math.min(1, fillFrac)))
+			if fw > 0 then
+				love.graphics.setColor(1, 1, 1)
+				love.graphics.rectangle("fill", px, py, fw, ph, 4, 4)
+				local innerPad = 2
+				if fw - innerPad * 2 > 0 then
+					love.graphics.setColor(wm.dropColor)
+					love.graphics.rectangle("fill", px + innerPad, py + innerPad, math.max(0, fw - innerPad * 2), math.max(0, ph - innerPad * 2), 3, 3)
+				end
+			end
+		end
+	end
+
+	love.graphics.push()
+	
+	local curX = startX
+	for i, g in ipairs(groups) do
+		local bw = blockWidths[i]
+
+		local covered = math.max(0, math.min(g.dur, timeLeft - g.start))
+		local localFill = (g.dur > 0) and (math.max(0, math.min(1, covered / g.dur))) or 0
+
+		drawStyledBar(curX, y, bw, mainBarH, localFill)
+
+		local smallW = 2
+		local smallH = math.max(2, math.floor(mainBarH * 0.45))
+		love.graphics.setColor(0, 0, 0, 1)
+
+		local k = 1
+		while true do
+			local tpos = g.start + k * tickTime
+			
+			if tpos > g.start + eps then
+				if tpos >= g.start + g.dur - eps then
+					break
+				end
+				
+				local rel = (tpos - g.start) / g.dur
+				local px = curX + rel * bw
+				local drawX = math.floor(px) + 0.5 - (smallW / 2)
+				local drawY = y + math.floor((mainBarH - smallH) / 2)
+				
+				if drawX >= curX - 1 and drawX <= curX + bw - 1 then
+					love.graphics.rectangle("fill", drawX, drawY, smallW, smallH)
+				end
+			end
+			
+			k = k + 1
+		end
+
+		curX = curX + bw
+		if i < n then curX = curX + gap end
+	end
+	
+	love.graphics.pop()
+
+	love.graphics.setColor(1, 1, 1)
+end
+
 function Hud:drawEnemyMarks()
 	if not self.gm then return end
 	
@@ -259,25 +370,26 @@ end
 
 function Hud:draw()
 	self:drawEnemyMarks()
-
-	self:drawBossBar()
 	
 	local prevFont = love.graphics.getFont()
 	love.graphics.setFont(self.gm.params.fonts.pixel28)
 	
-	self:drawLowerText()
+	self:drawUpperText()
 	
 	if self.gm.player and self.gm.player:isAlive() then
+		self:drawBossBar()
+	
 		hf.timeDelayEffect(function()
 			self:drawWeapon()
-		end, self.gm.identity == "level_02_03" and self.gm.timeDelay ~= 1 and (1 - self.gm.timeDelay) or 0)
+		end, self.gm:getTimeRate("hud_weapon"))
 		
 		self:drawPerk()
 		
 		hf.timeDelayEffect(function()
 			self:drawTimer()
 			self:drawScore()
-		end, 1 - self.gm.timeDelay)
+			self:drawSlow()
+		end, self.gm:getTimeRate("hud_counts"))
 	end
 	
 	love.graphics.setFont(prevFont)

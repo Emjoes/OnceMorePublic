@@ -16,6 +16,7 @@ local SpriteSheet = require "classes.helpers.spritesheet"
 local hf = require "classes.helpers.helpfunctions"
 local ga = require "classes.helpers.googleanalytics"
 local hud = require "classes.helpers.hud"
+local slow = require "classes.helpers.slowmotion"
 
 local am = require "classes.managers.audiomanager"
 local bm = require "classes.managers.bulletmanager"
@@ -41,6 +42,7 @@ function GameManager:new(state)
 	self.timer = Timer.new()
 	self.globTimer = Timer.new()
 	self.holeTimer = Timer.new()
+	self.slowTimer = Timer.new()
 	
 	self:setState(state)
 	self.startState = state
@@ -138,6 +140,12 @@ function GameManager:defaultEnter(old_state, params)
 	if self.state ~= "ui" then
 		scm:loadFixed()
 	end
+	
+	self.slow = slow:new(self, { 
+		minDelay = 0.25, 
+		tweenTime = 0.2, 
+		maxTime = 6.0 + 2.0 * math.floor((sm:get("level") - 1) / 2)
+	})
 
 	self.leaving = false
 	
@@ -194,16 +202,34 @@ function GameManager:defaultEnter(old_state, params)
 end
 
 function GameManager:defaultUpdate(dt)
-	if am and am.update then
-		am:update(dt)
-	end
-		
     local realDT = dt
-    local timeScale = self.timeDelay or 1
+	local timeDelay = self.timeDelay or 1
+	local slowDelay = self.slow and self.slow:getDelay() or 1
+    local timeScale = timeDelay == 0 and 1 or slowDelay 
 
     self._fixed_dt = self._fixed_dt or (1 / 120)
     self._max_steps = self._max_steps or 5
     self._accumulator = self._accumulator or 0
+	
+	if am and am.update then
+		am:update(realDT)
+	end
+	
+	if self.slow then
+		if self.player and self.player:isAlive()
+				and timeDelay == 1 and self.state == "level" and not self.startAlpha
+				and not self.leaving and not self.isStartFading and not self.cantSlowPlayer then
+				
+			if love.keyboard.isDown(options.controls.slow) then
+				self.slow:applyChange(1)
+			else
+				self.slow:applyChange(-1)
+			end
+			self.slow:update(realDT)
+		else
+			self.slow:setDelayImmediate(1)
+		end
+	end
 
     if self.identity ~= "console" then
         self.params.cursor:update(realDT * timeScale)
@@ -212,7 +238,8 @@ function GameManager:defaultUpdate(dt)
     if not self.isStartWaiting then
 		self.timer:update(realDT * timeScale)
 		self.globTimer:update(realDT * timeScale)
-		self.holeTimer:update(realDT)
+		self.holeTimer:update(timeDelay == 0 and realDT * self.slow.minDelay or realDT * timeScale)
+		self.slowTimer:update(realDT)
 	end
 
     if not self.isStartWaiting then
@@ -220,7 +247,7 @@ function GameManager:defaultUpdate(dt)
             if self.player and not self.player.weapon and self.player.isAiming then
                 self.player.isAiming = false
             end
-
+			
             if self.state == "level" and self.startAlpha then
                 if self.startAlpha == 1 then
                     self.blinkTimer = self.blinkTimer + realDT * timeScale
@@ -239,9 +266,8 @@ function GameManager:defaultUpdate(dt)
 
         if not self.isStartWaiting then
             if self.state ~= "ui" then
-				
-                if not self._checkkk and self.params and self.params.world and self.params.world.update then
-                    self.params.world:update(stepDt)
+                if self.params and self.params.world and self.params.world.update then
+                    self.params.world:update(stepDt * timeScale)
                 end
 				
                 if cm and cm.update then
@@ -257,7 +283,7 @@ function GameManager:defaultUpdate(dt)
                 end
 
                 if pm and pm.update then
-                    pm:update(stepDt * timeScale)
+                    pm:update(stepDt * math.min(timeScale * 2, 1))
                 end
 				
                 if slm and slm.update then
@@ -275,18 +301,18 @@ function GameManager:defaultUpdate(dt)
 							if enemy:isKilled() then
 								hf.removeByIndex(self.enemies, i)
 							else
-								enemy:update(self.player, self.params, self.state, self.startName, stepDt * timeScale)
+								enemy:update(self.player, self.params, self.state, self.startName, timeDelay == 0 and 0 or stepDt * timeScale)
 							end
 						end
 					end
 
 					if self.player then
-						self.player:update(self.params.camera, self.params.world, self.state, self.startName, stepDt)
+						self.player:update(self.params.camera, self.params.world, self.state, self.startName, stepDt, timeScale)
 					end
 
 					if self.doors then
 						for _, door in ipairs(self.doors) do
-							door:update(stepDt, timeScale)
+							door:update(stepDt, timeDelay)
 						end
 					end
 
@@ -383,8 +409,6 @@ function GameManager:defaultUpdate(dt)
 end
 
 function GameManager:defaultDraw()
-	local rate = 1 - self.timeDelay
-
     self.camX = self.params.camera.x - self.screenW / self.zoom / 2
 	self.camY = self.params.camera.y - self.screenH / self.zoom / 2
 	
@@ -394,7 +418,7 @@ function GameManager:defaultDraw()
 				love.graphics.setColor(self.fillColor or self.fill or settings.FILL_COLOR_DAY)
 				love.graphics.rectangle("fill", 0, 0, canvas:getWidth(), canvas:getHeight())
 				love.graphics.setColor(1, 1, 1)
-			end, rate)
+			end, self:getTimeRate())
 			
 			if self.state ~= "ui" then
 				self.params.camera:attach(2)
@@ -403,27 +427,31 @@ function GameManager:defaultDraw()
 					self:drawDown(self.params.camera)
 					
 					self:drawObjects(self.params.camera, "lower")
-				end, rate)
+				end, self:getTimeRate())
 				
-				if self.timeDelay ~= 1 then
-					hf.drawTimeGrid(self.params.camera, 0.075)
+				if self:getTimeRate() ~= 0 then
+					hf.drawTimeGrid(self.params.camera, 0.05 * self:getTimeRate())
 				end
 					
 				hf.timeDelayEffect(function()
 					cm:draw(self.params.camera)
-				end, rate)
+				end, self:getTimeRate())
 					
 				self.params.camera:detach(2)
 				
-				self:drawDroppedWeapons(self.params.camera, false)
-					
-				self:drawDroppedWeapons(self.params.camera, true)
+				hf.timeDelayEffect(function()
+					self:drawDroppedWeapons(self.params.camera, false)
+				end, self:getTimeRate("dropped_weapons"))
+						
+				hf.timeDelayEffect(function()
+					self:drawDroppedWeapons(self.params.camera, true)
+				end, self:getTimeRate("thrown_weapons"))
 				
 				self.params.camera:attach(2)
 						
 				hf.timeDelayEffect(function()
 					self:drawEntities(self.params.camera)
-				end, rate)
+				end, self:getTimeRate())
 				
 				self:drawHoleWarnings()
 				
@@ -433,7 +461,7 @@ function GameManager:defaultDraw()
 					
 				hf.timeDelayEffect(function()
 					self:drawEnemiesLegs(self.params.camera, false)
-				end, rate)
+				end, self:getTimeRate("enemies"))
 					
 				self:drawEnemiesLegs(self.params.camera, true)
 					
@@ -441,11 +469,13 @@ function GameManager:defaultDraw()
 					self:drawGlasses(self.params.camera, true)
 					
 					self:drawObjects(self.params.camera, "middle")
+				end, self:getTimeRate())
 					
-					bm:draw(self.params.camera)
+				bm:draw(self.params.camera)
 					
+				hf.timeDelayEffect(function()
 					self:drawEnemiesBodies(self.params.camera, false)
-				end, rate)
+				end, self:getTimeRate("enemies"))
 						
 				self:drawEnemiesBodies(self.params.camera, true)
 					
@@ -456,22 +486,20 @@ function GameManager:defaultDraw()
 				if self.player then
 					self.player:drawBody(self.params.camera)
 				end
-				
-				if self.state == "level" then
-					slm.draw(self.params.camera, true)
-				end
 					
 				hf.timeDelayEffect(function()
-					if self.state == "level" then
-						slm.draw(self.params.camera, false)
-					end
-					
 					self:drawBlackFogsLower(self.params.camera)
 					
 					self:drawDoors(self.params.camera)
 					
 					self:drawGlasses(self.params.camera, false)
+				end, self:getTimeRate())
+				
+				if self.state == "level" then
+					slm.draw(self.params.camera)
+				end
 					
+				hf.timeDelayEffect(function()
 					self:drawObjects(self.params.camera, "upper")
 						
 					self:drawUp(self.params.camera)
@@ -483,7 +511,7 @@ function GameManager:defaultDraw()
 					end
 
 					self:drawExit(self.params.camera)
-				end, rate)
+				end, self:getTimeRate())
 				
 				self.params.camera:detach(2)
 				
@@ -635,18 +663,15 @@ function GameManager:defaultMousereleased(x, y, button)
 end
 
 function GameManager:defaultKeypressed(key, scancode)
-	if key == "z" then
-		self._checkkk = not self._checkkk
-	end
-
-	if key == options.controls.perk
-			and self.state == "level" and not self.startName and not self.leaving
-			and self:isActiveSelectedPerk("dash") then
-		
-		if self.player and self.player:isAlive() and not self.player.isFalling and self.player:tryDash() then
+	if self.state == "level" and not self.startName and not self.leaving
+			and self.player and self.player:isAlive() and not self.player.isFalling then
+			
+		if key == options.controls.perk and self:isActiveSelectedPerk("dash") and self.player:tryDash() then
 			self:playSound("perks/dash")
 			pm:usePerk(settings.PLAYER_DASH_COOLDOWN)
 		end
+		
+		self.player:keypressed(key, scancode)
 	end
 
 	if not self.isStartFading then
@@ -655,7 +680,7 @@ function GameManager:defaultKeypressed(key, scancode)
 				return Gamestate.push(self.params.gamestates.pause_menu, self.params)
 			elseif scancode == "`" and (not self.startAlpha or self.startAlpha == 1) then
 				return Gamestate.push(self.params.gamestates.console, self.params)
-			elseif key == "q" and settings.DEBUG ~= 0 and self.state == "level" and not self.startAlpha then
+			elseif key == "z" and settings.DEBUG ~= 0 and self.state == "level" and not self.startAlpha then
 				local countFrozen = 0
 				for _, enemy in ipairs(self.enemies) do
 					if enemy.frozen then
@@ -674,10 +699,11 @@ function GameManager:defaultKeypressed(key, scancode)
 						end
 					end
 				end
-			elseif key == "e" and settings.DEBUG ~= 0 and self.state == "level" and not self.startAlpha 
+			elseif key == "x" and settings.DEBUG ~= 0 and self.state == "level" and not self.startAlpha 
 					and self.player and self.player:isAlive() and self.player.weapon then
 					
 				self.player.weapon.ammo = self.player.weapon.maxAmmo
+				self.slow:addTime(self.slow.maxTime)
 			end
 		end
 		
@@ -716,22 +742,11 @@ function GameManager:defaultKeyreleased(key)
 			
 		self:updateSkipAlpha()
 	end
-	
-	if key == options.controls.aim 
-			and self.state == "level" 
-			and not self.startName
-			and self.player
-			and self.player:isAlive()
-			and self.player.weapon
-			and self.player.weapon.maxAmmo ~= -1
-			and not self.cantAimPlayer then
-		
-		self.player.isAiming = not self.player.isAiming
-	end
 end
 
 function GameManager:defaultLeave()
 	self.timer:clear()
+	self.slowTimer:clear()
 	self:cancelGlobalTimer()
 	
 	self:clearExits()
@@ -1772,8 +1787,8 @@ function GameManager:switchToNextState(skipped)
 			end
 			
 			ga:send({
-				level_completed = curLevel,
-				level_grade = curGrade,
+				level = curLevel,
+				grade = curGrade,
 			})
 			
 			return Gamestate.switch(self.params.gamestates.level_completed, self.params)
@@ -1904,7 +1919,7 @@ function GameManager:stopMusic()
 end
 
 function GameManager:setNextState(state)
-	self.nextState = self.params.gamestates[state]
+	self.nextState = type(state) == "string" and self.params.gamestates[state] or state
 end
 
 function GameManager:loadNextState()
@@ -2705,162 +2720,223 @@ function GameManager:loadStartChoose()
 	end
 end
 
+function GameManager:drawNewText(drawX, drawY)
+    local newText = tostring(self:getGlobal("new"))
+
+    local prevFont = love.graphics.getFont()
+    local font = self.params and self.params.fonts and self.params.fonts.pixel16 or love.graphics.getFont()
+
+    local textWidth = font:getWidth(newText)
+    local textHeight = font:getHeight()
+
+    love.graphics.setFont(font)
+
+    if pl and pl.setColor then
+        pl:setColor(4, 6, self.startAlpha or 1)
+    end
+
+    hf.drawLayeredOutlineText(newText, math.ceil(drawX - textWidth / 2), math.ceil(drawY - textHeight / 2), {
+        {6, wm.dropColor},
+        {3, {0, 0, 0}},
+    })
+
+    love.graphics.setFont(prevFont)
+    love.graphics.setColor(1, 1, 1)
+end
+
+function GameManager:drawWeaponIcon(index, drawX, drawY, locked)
+    if not index or not settings.LEVEL_WEAPONS[index] then return nil end
+
+    local scale = 3
+    local weaponName = settings.LEVEL_WEAPONS[index][1]
+    local row, col, rotation = nil, nil, 0
+
+    -- защитно получаем иконку
+    if wm and wm.weaponIcons and wm.weaponIcons[weaponName] then
+        row, col, rotation = wm.weaponIcons[weaponName][1], wm.weaponIcons[weaponName][2], wm.weaponIcons[weaponName][3] or 0
+    else
+        row, col, rotation = 1, 1, 0
+    end
+
+    -- safety fallback для тайлов
+    if not (wm and wm.weaponSheet and wm.weaponSheet.tiles and wm.weaponSheet.tiles[row] and wm.weaponSheet.tiles[row][col]) then
+        row, col = 1, 1
+    end
+
+    local alpha = self.startAlpha or 1
+
+    local colorLocked = { 0.25, 0.25, 0.25, alpha }
+    local colorUnlocked = { wm.dropColor[1], wm.dropColor[2], wm.dropColor[3], alpha }
+
+    local drawColor = locked and colorLocked or colorUnlocked
+
+    local _, _, quadW, quadH = wm.weaponSheet.tiles[row][col]:getViewport()
+    local bounds = hf.getQuadBounds(wm.weaponSheet.imageData, wm.weaponSheet.tiles[row][col])
+
+    -- outline / image: when locked -> no image (withImage = false), outline width 0; otherwise show image + outline
+    hf.drawOutlineImage(
+        wm.weaponSheet.image,
+        wm.weaponSheet.tiles[row][col],
+        math.ceil(drawX), math.ceil(drawY),
+        {
+            width = locked and 0 or 1,
+            color = drawColor,
+            rotation = math.rad(rotation),
+            sx = scale,
+            sy = scale,
+            ox = quadW / 2,
+            oy = quadH / 2,
+            withImage = not locked,
+        }
+    )
+
+    -- если locked, рисуем замок (как раньше). если hudLock не задан — пропускаем.
+    if locked then
+        love.graphics.setColor(1, 1, 1, alpha)
+        if self.hudLock then
+            love.graphics.draw(self.hudLock, drawX, drawY, 0, scale, scale, quadW / 2, quadW / 2)
+        end
+        love.graphics.setColor(1, 1, 1)
+    end
+
+    return bounds
+end
+
+function GameManager:drawPerkIcon(index, drawX, drawY, locked)
+    if not index or not settings.LEVEL_PERKS[index] then return nil end
+
+    local scale = 3
+    local perkName = settings.LEVEL_PERKS[index][1]
+
+    local row, col = nil, nil
+    if pm and pm.perkIcons and pm.perkIcons[perkName] then
+        row, col = pm.perkIcons[perkName][1], pm.perkIcons[perkName][2]
+    else
+        row, col = 1, 1
+    end
+
+    if not (pm and pm.perkSheet and pm.perkSheet.tiles and pm.perkSheet.tiles[row] and pm.perkSheet.tiles[row][col]) then
+        row, col = 1, 1
+    end
+
+    local alpha = self.startAlpha or 1
+    local colorLocked = { 0.25, 0.25, 0.25, alpha }
+    local colorUnlocked = { wm.dropColor[1], wm.dropColor[2], wm.dropColor[3], alpha }
+    local drawColor = locked and colorLocked or colorUnlocked
+
+    local ww = (wm and wm.weaponSheet and wm.weaponSheet.tileWidth) or 16
+    local bounds = hf.getQuadBounds(pm.perkSheet.imageData, pm.perkSheet.tiles[row][col])
+
+    hf.drawOutlineImage(
+        pm.perkSheet.image,
+        pm.perkSheet.tiles[row][col],
+        math.ceil(drawX), math.ceil(drawY),
+        {
+            width = locked and 0 or 1,
+            color = drawColor,
+            rotation = 0,
+            sx = scale,
+            sy = scale,
+            ox = ww / 2,
+            oy = ww / 2,
+            withImage = not locked,
+        }
+    )
+
+    if locked then
+        love.graphics.setColor(1, 1, 1, alpha)
+        if self.hudLock then
+            love.graphics.draw(self.hudLock, drawX, drawY, 0, scale, scale, ww / 2, ww / 2)
+        end
+        love.graphics.setColor(1, 1, 1)
+    end
+
+    return bounds
+end
+
 function GameManager:drawStartChoice()
-	local function drawNewText(drawX, drawY)
-		local newText = tostring(self:getGlobal("new"))
-		
-		local prevFont = love.graphics.getFont()
-		local font = self.params.fonts.pixel16
+    if self.startAlpha and self.selectedStartWeapon and self.identity ~= "level_01_01" then
+        local scale = 3
+        local cw, ch = canvas:getWidth(), canvas:getHeight()
+        local rectH = 250
+        local blackPaddingY = 5
+        local bw, bh, bmh, bp = 60, 100, 200, 125
+        local ww = wm.weaponSheet.tileWidth
 
-		local textWidth = font:getWidth(newText)
-		local textHeight = font:getHeight()
-		
-		love.graphics.setFont(font)
+        if self.identity == "level_02_01" then
+            bmh = cw / 2 - ww / 2 - bp - bw
+        end
 
-		pl:setColor(4, 6, self.startAlpha or 1)
+        local drawX = bmh + bw + bp + ww / 2
+        local drawY = (ch / 2 - rectH / 2 - blackPaddingY) / 2
 
-		hf.drawLayeredOutlineText(newText, math.ceil(drawX - textWidth / 2), math.ceil(drawY - textHeight / 2), {
-			{6, wm.dropColor},
-			{3, {0, 0, 0}},
-		})
+        local curLevel = sm:get("level")
 
-		love.graphics.setFont(prevFont)
-		love.graphics.setColor(1, 1, 1)
-	end
-		
-	if self.startAlpha and self.selectedStartWeapon and self.identity ~= "level_01_01" then
-		local scale = 3
-		local cw, ch = canvas:getWidth(), canvas:getHeight()
-		local rectH = 250
-		local blackPaddingY = 5
-		local bw, bh, bmh, bp = 60, 100, 200, 125
-		local ww = wm.weaponSheet.tileWidth
-		
-		if self.identity == "level_02_01" then
-			bmh = cw / 2 - ww / 2 - bp - bw
-		end
-	
-		local weaponName = settings.LEVEL_WEAPONS[self.selectedStartWeapon][1]
-		local row, col, rotation = wm.weaponIcons[weaponName][1], wm.weaponIcons[weaponName][2], wm.weaponIcons[weaponName][3] or 0
+        love.graphics.setColor(0, 0, 0, self.startAlpha)
 
-		local drawX = bmh + bw + bp + ww / 2
-		local drawY = (ch / 2 - rectH / 2 - blackPaddingY) / 2
-		
-		local curLevel = sm:get("level")
-		local color
-		if curLevel > settings.LEVEL_WEAPONS[self.selectedStartWeapon][2] then
-			color = { wm.dropColor[1], wm.dropColor[2], wm.dropColor[3], self.startAlpha }
-		else
-			color = { 0.25, 0.25, 0.25, self.startAlpha }
-		end
-		
-		love.graphics.setColor(0, 0, 0, self.startAlpha)
-		
-		love.graphics.rectangle(
-			"fill", 
-			bmh + bw + bp * 2 + ww - blackPaddingY, 
-			(ch / 2 - rectH / 2 - blackPaddingY) / 2 - bh / 2 - blackPaddingY,
-			bw + blackPaddingY * 2, 
-			bh + blackPaddingY * 2,
-			self.dress.theme.cornerRadius
-		)
-		
-		love.graphics.rectangle(
-			"fill", 
-			bmh - blackPaddingY, 
-			(ch / 2 - rectH / 2 - blackPaddingY) / 2 - bh / 2 - blackPaddingY, 
-			bw + blackPaddingY * 2, 
-			bh + blackPaddingY * 2,
-			self.dress.theme.cornerRadius
-		)
-		
-		local _, _, quadW, quadH = wm.weaponSheet.tiles[row][col]:getViewport()
-		local bounds = hf.getQuadBounds(wm.weaponSheet.imageData, wm.weaponSheet.tiles[row][col])
-		
-		hf.drawOutlineImage(
-			wm.weaponSheet.image,
-			wm.weaponSheet.tiles[row][col],
-			math.ceil(drawX), math.ceil(drawY),
-			{
-				width = curLevel > settings.LEVEL_WEAPONS[self.selectedStartWeapon][2] and 1 or 0,
-				color = color,
-				rotation = math.rad(rotation),
-				sx = scale,
-				sy = scale,
-				ox = quadW / 2,
-				oy = quadH / 2,
-				withImage = curLevel > settings.LEVEL_WEAPONS[self.selectedStartWeapon][2],
-			}
-		)
-		
-		if curLevel <= settings.LEVEL_WEAPONS[self.selectedStartWeapon][2] then
-			love.graphics.setColor(1, 1, 1, self.startAlpha)
-			love.graphics.draw(self.hudLock, drawX, drawY, 0, scale, scale, ww / 2, ww / 2)
-			love.graphics.setColor(1, 1, 1)
-		elseif curLevel == settings.LEVEL_WEAPONS[self.selectedStartWeapon][2] + 1 then
-			drawNewText(drawX, drawY + bounds.height / 2 * scale + 8 * scale)
-		end
-		
-		if self.selectedStartPerk and self.identity ~= "level_02_01" then
-			local perkName = settings.LEVEL_PERKS[self.selectedStartPerk][1]
-			row, col = pm.perkIcons[perkName][1], pm.perkIcons[perkName][2]
-			bounds = hf.getQuadBounds(pm.perkSheet.imageData, pm.perkSheet.tiles[row][col])
-		
-			local lastbmh = bmh
-			bmh = cw - (bmh + bw * 2 + bp * 2 + ww)
-			drawX = drawX - lastbmh + bmh
-			
-			if curLevel > settings.LEVEL_PERKS[self.selectedStartPerk][2] then
-				color = { wm.dropColor[1], wm.dropColor[2], wm.dropColor[3], self.startAlpha }
-			else
-				color = { 0.25, 0.25, 0.25, self.startAlpha }
-			end
-			
-			love.graphics.setColor(0, 0, 0, self.startAlpha)
-		
-			love.graphics.rectangle(
-				"fill", 
-				bmh + bw + bp * 2 + ww - blackPaddingY, 
-				(ch / 2 - rectH / 2 - blackPaddingY) / 2 - bh / 2 - blackPaddingY,
-				bw + blackPaddingY * 2, 
-				bh + blackPaddingY * 2,
-				self.dress.theme.cornerRadius
-			)
-			
-			love.graphics.rectangle(
-				"fill", 
-				bmh - blackPaddingY, 
-				(ch / 2 - rectH / 2 - blackPaddingY) / 2 - bh / 2 - blackPaddingY, 
-				bw + blackPaddingY * 2, 
-				bh + blackPaddingY * 2,
-				self.dress.theme.cornerRadius
-			)
-		
-			hf.drawOutlineImage(
-				pm.perkSheet.image,
-				pm.perkSheet.tiles[row][col],
-				math.ceil(drawX), math.ceil(drawY),
-				{
-					width = curLevel > settings.LEVEL_PERKS[self.selectedStartPerk][2] and 1 or 0,
-					color = color,
-					rotation = math.rad(rotation),
-					sx = scale,
-					sy = scale,
-					ox = ww / 2,
-					oy = ww / 2,
-					withImage = curLevel > settings.LEVEL_PERKS[self.selectedStartPerk][2],
-				}
-			)
-		
-			if curLevel <= settings.LEVEL_PERKS[self.selectedStartPerk][2] then
-				love.graphics.setColor(1, 1, 1, self.startAlpha)
-				love.graphics.draw(self.hudLock, drawX, drawY, 0, scale, scale, ww / 2, ww / 2)
-				love.graphics.setColor(1, 1, 1)
-			elseif curLevel == settings.LEVEL_PERKS[self.selectedStartPerk][2] + 1 then
-				drawNewText(drawX, drawY + bounds.height / 2 * scale + 8 * scale)
-			end
-		end
-	end
+        love.graphics.rectangle(
+            "fill",
+            bmh + bw + bp * 2 + ww - blackPaddingY,
+            (ch / 2 - rectH / 2 - blackPaddingY) / 2 - bh / 2 - blackPaddingY,
+            bw + blackPaddingY * 2,
+            bh + blackPaddingY * 2,
+            self.dress.theme.cornerRadius
+        )
+
+        love.graphics.rectangle(
+            "fill",
+            bmh - blackPaddingY,
+            (ch / 2 - rectH / 2 - blackPaddingY) / 2 - bh / 2 - blackPaddingY,
+            bw + blackPaddingY * 2,
+            bh + blackPaddingY * 2,
+            self.dress.theme.cornerRadius
+        )
+
+        -- Определяем locked в StartChoice (логика остаётся здесь)
+        local weaponUnlockLevel = settings.LEVEL_WEAPONS[self.selectedStartWeapon][2] or 0
+        local weaponLocked = (curLevel <= weaponUnlockLevel)
+        local bounds = self:drawWeaponIcon(self.selectedStartWeapon, math.ceil(drawX), math.ceil(drawY), weaponLocked)
+
+        -- если именно следующая ступень (curLevel == unlock+1) — показываем NEW
+        if curLevel == weaponUnlockLevel + 1 then
+            -- NEW рисуем здесь (поскольку логика проверки осталась в StartChoice)
+            self:drawNewText(math.ceil(drawX), math.ceil(drawY + (bounds and bounds.height or 16) / 2 * scale + 8 * scale))
+        end
+
+        if self.selectedStartPerk and self.identity ~= "level_02_01" then
+            local lastbmh = bmh
+            bmh = cw - (bmh + bw * 2 + bp * 2 + ww)
+            drawX = drawX - lastbmh + bmh
+
+            love.graphics.setColor(0, 0, 0, self.startAlpha)
+
+            love.graphics.rectangle(
+                "fill",
+                bmh + bw + bp * 2 + ww - blackPaddingY,
+                (ch / 2 - rectH / 2 - blackPaddingY) / 2 - bh / 2 - blackPaddingY,
+                bw + blackPaddingY * 2,
+                bh + blackPaddingY * 2,
+                self.dress.theme.cornerRadius
+            )
+
+            love.graphics.rectangle(
+                "fill",
+                bmh - blackPaddingY,
+                (ch / 2 - rectH / 2 - blackPaddingY) / 2 - bh / 2 - blackPaddingY,
+                bw + blackPaddingY * 2,
+                bh + blackPaddingY * 2,
+                self.dress.theme.cornerRadius
+            )
+
+            local perkUnlockLevel = settings.LEVEL_PERKS[self.selectedStartPerk][2] or 0
+            local perkLocked = (curLevel <= perkUnlockLevel)
+            local bounds2 = self:drawPerkIcon(self.selectedStartPerk, math.ceil(drawX), math.ceil(drawY), perkLocked)
+
+            if curLevel == perkUnlockLevel + 1 then
+                self:drawNewText(math.ceil(drawX), math.ceil(drawY + (bounds2 and bounds2.height or 16) / 2 * scale + 8 * scale))
+            end
+        end
+    end
 end
 
 function GameManager:getDroppedWeapon()
@@ -3173,7 +3249,7 @@ function GameManager:isActivePerk()
 	return pm:isActive()
 end
 
-function GameManager:addSniperLine(orientation, a1, a2, b, dir, time, timeExclude)
+function GameManager:addSniperLine(orientation, a1, a2, b, dir, time)
 	local tileW = self.tileset and self.tileset.tileWidth or self.spriteset and self.spriteset.tileWidth or 16
 	local tileH = self.tileset and self.tileset.tileHeight or self.spriteset and self.spriteset.tileHeight or 16
 	
@@ -3196,7 +3272,7 @@ function GameManager:addSniperLine(orientation, a1, a2, b, dir, time, timeExclud
         local x2 = (col2 - 0.5) * tileW
         local y  = (row  - 0.5) * tileH
 
-        return slm.add(x1, x2, y, "horizontal", dirn, timen, timeExclude, self)
+        return slm.add(x1, x2, y, "horizontal", dirn, timen, self)
     else
         local row1 = a1n
         local row2 = a2n
@@ -3206,7 +3282,7 @@ function GameManager:addSniperLine(orientation, a1, a2, b, dir, time, timeExclud
         local y2 = (row2 - 0.5) * tileH
         local x  = (col  - 0.5) * tileW
 
-        return slm.add(y1, y2, x, "vertical", dirn, timen, timeExclude, self)
+        return slm.add(y1, y2, x, "vertical", dirn, timen, self)
     end
 end
 
@@ -3742,8 +3818,9 @@ function GameManager:drawStats()
     love.graphics.setColor(1, 1, 1)
     love.graphics.setLineWidth(prevLine)
     love.graphics.setFont(prevFont)
+	
+	self:drawUnlocks()
 end
-
 
 function GameManager:getLowerText()
 	return self.lowerText
@@ -4141,6 +4218,88 @@ function GameManager:drawMainCaption()
 		love.graphics.setColor(1, 1, 1)
 		
 		love.graphics.pop()
+	end
+end
+
+function GameManager:getTimeRate(tag)
+	local timeDelay = self.timeDelay or 1
+	local slowScale = self.slow and self.slow:getDelay() or 1
+	local slowRate = 1 - (math.max(slowScale - self.slow.minDelay, 0) / (1 - self.slow.minDelay))
+	
+	if not tag then
+		if timeDelay == 0 then
+			return 1
+		end
+		return slowRate
+	end
+	
+	if tag == "hud_weapon" then
+		if timeDelay == 0 then	
+			return (self.identity == "level_02_03" or self.identity == "level_03_01") and 1 or 0
+		end
+		return 0
+	end
+	
+	if tag == "hud_counts" then
+		return 1 - timeDelay	
+	end
+	
+	if tag == "dropped_weapons" then
+		if timeDelay == 0 then
+			return self.identity == "level_01_01" and 0 or 1
+		end
+		return slowRate
+	end
+	
+	if tag == "thrown_weapons" then
+		return 0
+	end
+	
+	if tag == "enemies" then
+		return 1 - timeDelay
+	end
+end
+
+function GameManager:drawUnlocks()
+    if self.identity ~= "level_completed" then return end
+	
+	local lvl = self.params.lastLevel or 3
+	
+	if sm:get("level_" .. string.format("%02d", lvl + 1) .. "_grade", "") ~= "" then return end
+	
+	local padX, padY = 400, 230
+	local newY = 70
+	
+	local wid
+	for i, w in ipairs(settings.LEVEL_WEAPONS) do
+		if w[2] == lvl then
+			wid = i
+			break
+		end
+	end
+	
+	if wid then
+		self:drawWeaponIcon(wid, padX, self.screenH - padY)
+		self:drawNewText(padX, self.screenH - padY + newY)
+	end
+	
+	if lvl ~= 1 then
+		if lvl % 2 ~= 0 then
+			local pid
+			for i, p in ipairs(settings.LEVEL_PERKS) do
+				if p[2] == lvl then
+					pid = i
+					break
+				end
+			end
+			
+			if pid then
+				self:drawPerkIcon(pid, self.screenW - padX, self.screenH - padY)
+				self:drawNewText(self.screenW - padX, self.screenH - padY + newY)
+			end
+		else
+			
+		end
 	end
 end
 

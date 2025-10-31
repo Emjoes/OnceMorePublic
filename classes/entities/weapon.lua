@@ -87,6 +87,7 @@ function Weapon:update(dt, world, camera)
 				if hitCol.collision_class == "EnemyShoulder" then
 					am:play("assets/sfx/sounds/weapons/knife.ogg")
 					scm:add("kill", hitCol.owner)
+					hitCol.owner.gm.slow:addBonusTime()
 					hitCol.owner:kill(math.atan2(self.throwVY, self.throwVX))
 				elseif hitCol.collision_class == "Glass" and hitCol.owner and not hitCol.owner.broken then
 					am:play("assets/sfx/sounds/entities/glass.ogg")
@@ -382,6 +383,7 @@ function Weapon:shoot(camera, world, frendlyFire)
 		
 		for _, h in ipairs(hits) do
 			scm:add("kill", h.owner, self)
+			h.owner.gm.slow:addBonusTime()
 			h.owner:kill(rotation, self)
 		end
 

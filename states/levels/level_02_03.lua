@@ -62,6 +62,9 @@ function level:script()
 	
 	self.firstTutorialHole = nil
 	self.selectedStartPerk = self.wasTutorial and 1 or nil
+
+	self._spawnCounter = 0
+	self._wavePhase = 1
 	
 	if self:isStartScene() then
 		self:setGlobalTimer(function(wait) self:loadScene1(wait) end)
@@ -237,7 +240,7 @@ function level:skipScene1(wait)
 	end
 	
 	if self._sweepColsTimer then
-		self.timer:cancel(self._sweepColsTimer)
+		self.holeTimer:cancel(self._sweepColsTimer)
 	end
 	
 	local rows = { 2,  4,  6,  8, 10, 12, 14, 16}
@@ -278,7 +281,7 @@ function level:sweepColsOnRow(rows, cols, idx, opts)
 		}
 	)
 
-	self._sweepColsTimer = self.timer:after(opts and opts.instant and 0 or 0.25, function()
+	self._sweepColsTimer = self.holeTimer:after(opts and opts.instant and 0 or 0.25, function()
 		self:sweepColsOnRow(rows, cols, idx + 1, opts)
 	end)
 end
@@ -363,7 +366,7 @@ function level:makeAttackOnLevel0203()
 	local bossAttackInterval = 3.0
 	local delayBetweenGroups = 3.0
 
-	local tutOpts = { warnDuration = 3.0, makeHole = false }
+	local tutOpts = { warnDuration = 1.0, makeHole = false }
 	
 	local quickOpts = { warnDuration = 0.7, makeHole = false }
 	local quickSizeDefault = { w = 4, h = 4 }
@@ -389,18 +392,15 @@ function level:makeAttackOnLevel0203()
 
 	self._waveHandles = self._waveHandles or {}
 	local handles = self._waveHandles
-
-	self._spawnCounter = 0
-	self._wavePhase = 1
 	
 	if not self.wasTutorial then
 		initialDelay = 0.75
 	end
 
 	local function cancelAllWaveTimers()
-		if handles.bossAttackHandle then pcall(function() self.timer:cancel(handles.bossAttackHandle) end); handles.bossAttackHandle = nil end
-		if handles.groupRunnerHandle then pcall(function() self.timer:cancel(handles.groupRunnerHandle) end); handles.groupRunnerHandle = nil end
-		if handles.spawnIntervalHandle then pcall(function() self.timer:cancel(handles.spawnIntervalHandle) end); handles.spawnIntervalHandle = nil end
+		if handles.bossAttackHandle then pcall(function() self.holeTimer:cancel(handles.bossAttackHandle) end); handles.bossAttackHandle = nil end
+		if handles.groupRunnerHandle then pcall(function() self.holeTimer:cancel(handles.groupRunnerHandle) end); handles.groupRunnerHandle = nil end
+		if handles.spawnIntervalHandle then pcall(function() self.holeTimer:cancel(handles.spawnIntervalHandle) end); handles.spawnIntervalHandle = nil end
 
 		handles.spawnDone = false
 		self._spawnCounter = 0
@@ -453,12 +453,12 @@ function level:makeAttackOnLevel0203()
 			local enemyCount = 0
 			if self.enemies then enemyCount = #self.enemies end
 			if handles.spawnDone and enemyCount == 1 and self.enemies[1] == self.boss then
-				if handles.bossAttackHandle then pcall(function() self.timer:cancel(handles.bossAttackHandle) end); handles.bossAttackHandle = nil end
+				if handles.bossAttackHandle then pcall(function() self.holeTimer:cancel(handles.bossAttackHandle) end); handles.bossAttackHandle = nil end
 
 				if not self.player or not self.player:isAlive() then cancelAllWaveTimers(); return end
 				
 				local function onStrongDone()
-					self.timer:after(delayBetweenGroups, function()
+					self.holeTimer:after(delayBetweenGroups, function()
 						if not self.player or not self.player:isAlive() then cancelAllWaveTimers(); return end
 						if runNextGroupFn then runNextGroupFn() end
 					end)
@@ -532,12 +532,12 @@ function level:makeAttackOnLevel0203()
 			self:createHole(topR, leftC, holeW, holeH, opts)
 		end
 
-		handles.bossAttackHandle = self.timer:every(bossAttackInterval, attackFn)
+		handles.bossAttackHandle = self.holeTimer:every(bossAttackInterval, attackFn)
 		attackFn()
 	end
 
 	local function stopBossQuickAttacks()
-		if handles.bossAttackHandle then pcall(function() self.timer:cancel(handles.bossAttackHandle) end); handles.bossAttackHandle = nil end
+		if handles.bossAttackHandle then pcall(function() self.holeTimer:cancel(handles.bossAttackHandle) end); handles.bossAttackHandle = nil end
 	end
 
 	local function spawnFromNextOrigin()
@@ -570,7 +570,7 @@ function level:makeAttackOnLevel0203()
 		local curCount = seq[((self._spawnCounter - 1) % 4) + 1]
 		
 		self:setBlackFogVisible(curCount, false, 0.25)
-		self.timer:after(0.5, function()
+		self.holeTimer:after(0.5, function()
 			e.behavior = {
 				{"walk", pick[1], pick[2]},
 				{"turn", turnAngle},
@@ -578,7 +578,7 @@ function level:makeAttackOnLevel0203()
 			}
 			e:manualTrigger(pick[1], pick[2], "Player")
 			
-			self.timer:after(1, function()
+			self.holeTimer:after(1, function()
 				self:setBlackFogVisible(curCount, true, 0.25)
 			end)
 		end)
@@ -590,7 +590,7 @@ function level:makeAttackOnLevel0203()
 
 		local function doStrongAttackForPhase(phase, doneCallback)
 			if phase == 1 then
-				self.timer:script(function(wait)
+				self.holeTimer:script(function(wait)
 					local rows  = { 2,  4,  6,  8, 10, 12, 14, 16}
 					local cols  = {21, 21, 21, 21, 21, 21, 21, 21}
 					self._madeHoleRows = false
@@ -616,7 +616,7 @@ function level:makeAttackOnLevel0203()
 					isDashable = true,
 				})
 					
-				self.timer:after(1.2, function() if doneCallback then doneCallback() end end)
+				self.holeTimer:after(1.2, function() if doneCallback then doneCallback() end end)
 			elseif doneCallback then 
 				doneCallback()
 			end
@@ -643,11 +643,11 @@ function level:makeAttackOnLevel0203()
 			local function spawnWavesSequence(onDone)
 				local spawned = 0
 				local handle
-				handle = self.timer:every(waveDelay - (self._wavePhase - 1) * 0.25, function()
-					if not self.player or not self.player:isAlive() then pcall(function() self.timer:cancel(handle) end); if onDone then onDone() end; return end
+				handle = self.holeTimer:every(waveDelay - (self._wavePhase - 1) * 0.25, function()
+					if not self.player or not self.player:isAlive() then pcall(function() self.holeTimer:cancel(handle) end); if onDone then onDone() end; return end
 					spawnFromNextOrigin()
 					spawned = spawned + 1
-					if spawned >= wavesPerGroup then pcall(function() self.timer:cancel(handle) end); if onDone then onDone() end end
+					if spawned >= wavesPerGroup then pcall(function() self.holeTimer:cancel(handle) end); if onDone then onDone() end end
 				end)
 
 				handles.spawnIntervalHandle = handle
@@ -665,7 +665,7 @@ function level:makeAttackOnLevel0203()
 	end
 
 	cancelAllWaveTimers()
-	self.timer:after(initialDelay, function()
+	self.holeTimer:after(initialDelay, function()
 		if not self.player or not self.player:isAlive() then return end
 		runGroups()
 	end)
@@ -907,93 +907,5 @@ function level:createLayout()
 	self:createObject("weaponBox", 2.25, 26.5)
 	self:createObject("weaponBox", 18.75, 26.5)
 end
-
--- function level:loadScene_(wait)
-	-- self:attachLines(0)
-	
-	-- self.boss:setPosition(10.5, 49)
-	-- self.boss.rotation = math.pi * 3 / 2
-	
-	-- self:setBlackFogVisible(1, true)
-	
-	-- self:lockCamera(10, 48.5)
-	
-	-- wait(1)
-	
-	-- self:createText("level_02_03_01", wait)
-	
-	-- wait(0.5)
-	
-	-- self.enemy1:manualMove(6.5, 45.5, "run")
-	
-	-- wait(0.25)
-	
-	-- self.enemy2:manualMove(14.5, 45.5, "run")
-	
-	-- wait(function() return self.enemy1.manualTarget == nil end)
-	
-	-- self.enemy1:manualMove(6.5, 36, "run")
-	
-	-- wait(function() return self.enemy2.manualTarget == nil end)
-	
-	-- self.enemy2:manualMove(14.5, 36, "run", nil, wait)
-	
-	-- wait(0.5)
-	
-	-- self.boss.rotation = math.pi / 2
-	
-	-- wait(0.25)
-	
-	-- self:createText("level_02_03_02", wait)
-	
-	-- wait(0.5)
-	
-	-- self:fadeCamera("in", 0.2, wait, true)
-	-- wait(0.1)
-	
-	-- self:lockCamera(self.player.x, self.player.y, 0, true)
-	
-	-- self.enemy1:setPosition(10.5, 19.5)
-	-- self.enemy2:setPosition(10.5, 33.5)
-	
-	-- wait(0.1)
-	-- self:fadeCamera("out", 0.2, wait, true)
-	
-	-- wait(0.75)
-	
-	-- self:setBlackFogVisible(1, false, 0.25, wait)
-	
-	-- wait(0.5)
-	
-	-- self.player.isAiming = false
-	-- self.boss:setPosition(1000, 1000)
-	-- self:setState("level")
-	-- self:detachLines(0.5)
-	
-	-- self:loadSceneEnd(wait)
-		
-	-- self:goProgress()
--- end
-
--- function level:skipScene_(wait)
-	-- self:skipSceneStart(wait)
-	
-	-- self.player.isAiming = false
-	-- self:setState("level")
-	
-	-- self.enemy1.manualTarget = nil
-	-- self.enemy2.manualTarget = nil
-	
-	-- self.enemy1:setPosition(10.5, 19.5)
-	-- self.enemy2:setPosition(10.5, 33.5)
-	
-	-- self:setBlackFogVisible(1, false, 0)
-	
-	-- self.boss:setPosition(1000, 1000)
-	
-	-- self:detachLines(0)
-	
-	-- self:skipSceneEnd(wait)
--- end
 
 return level

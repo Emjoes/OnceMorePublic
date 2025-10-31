@@ -62,7 +62,7 @@ function SniperLinesManager.init(world, blockersFunc)
     timer = Timer.new()
 end
 
-function SniperLinesManager.add(x1, x2, fixed, orientation, dir, time, timeExclude, gm)
+function SniperLinesManager.add(x1, x2, fixed, orientation, dir, time, gm)
     local a, b = x1, x2
 
     local beamDir = (dir == -1) and -1 or 1
@@ -82,7 +82,6 @@ function SniperLinesManager.add(x1, x2, fixed, orientation, dir, time, timeExclu
         shootCooldown = shootCooldown or 0.5,
         tween = nil,
         stopped = false,
-        timeExclude = timeExclude,
     }
 
     if x1 ~= x2 then
@@ -230,7 +229,7 @@ function SniperLinesManager.update(dt, gm)
 	end
 end
 
-function SniperLinesManager.draw(camera, timeExclude)
+function SniperLinesManager.draw(camera)
     camera:attach()
 
     love.graphics.push()
@@ -241,34 +240,27 @@ function SniperLinesManager.draw(camera, timeExclude)
         local line = lines[i]
 		
         if line and line.active then
-			local timeEx = false
-			if line.timeExclude then
-				timeEx = true
+			local sx, sy
+			if line.orientation == "horizontal" then
+				sx = line.pos
+				sy = line.fixed
+			else
+				sx = line.fixed
+				sy = line.pos
 			end
 
-			if timeEx == timeExclude then
-				local sx, sy
+			local hx = line.hitX
+			local hy = line.hitY
+
+			if not hx or not hy then
 				if line.orientation == "horizontal" then
-					sx = line.pos
-					sy = line.fixed
+					if line.beamDir >= 0 then hx, hy = sx, sy + line.maxRange else hx, hy = sx, sy - line.maxRange end
 				else
-					sx = line.fixed
-					sy = line.pos
+					if line.beamDir >= 0 then hx, hy = sx + line.maxRange, sy else hx, hy = sx - line.maxRange, sy end
 				end
-
-				local hx = line.hitX
-				local hy = line.hitY
-
-				if not hx or not hy then
-					if line.orientation == "horizontal" then
-						if line.beamDir >= 0 then hx, hy = sx, sy + line.maxRange else hx, hy = sx, sy - line.maxRange end
-					else
-						if line.beamDir >= 0 then hx, hy = sx + line.maxRange, sy else hx, hy = sx - line.maxRange, sy end
-					end
-				end
-
-				love.graphics.line(sx, sy, hx, hy)
 			end
+
+			love.graphics.line(sx, sy, hx, hy)
         end
     end
 

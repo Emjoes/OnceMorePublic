@@ -113,6 +113,11 @@ end
 function level:update(dt)
 	self.timeDelay = 1
 	self.cantMovePlayer = false
+	self.cantSlowPlayer = true
+	
+	if sm:get("level") ~= 1 or self.wasTutorial or self:getHintProgress() > 6 then
+		self.cantSlowPlayer = false
+	end
 	
 	if self.enemy1 and self.enemy1:isAlive() then
 		if not self.wasTutorial and sm:get("level") == 1 and self.player and self.player:isAlive() then
@@ -227,6 +232,13 @@ function level:update(dt)
 				self:setHint("hint_shoot")
 			end
 		end
+		
+		if self:getHintProgress() == 7 then
+			if self:getHint() == "hint_slow" and self.slow.maxTime - self.slow.timeLeft >= 0.5 then
+				self:setHint()
+				self:goHintProgress()
+			end
+		end
 	end
 end
 
@@ -236,33 +248,15 @@ end
 
 function level:mousepressed(x, y, button)
 	if sm:get("level") == 1 and not self.wasTutorial then
-		if self:getHintProgress() == 3 then
-			local weapon = self.player:findClosestWeapon()
-			if button == 2 and weapon and weapon.name == "knife" then
-				self:setHint("hint_throw")
-				self:goHintProgress()
-				self.cantDropWeapon = true
-			end
-		end
-		
 		if self:getHintProgress() == 4 and self.player.weapon and self.player.weapon.name == "knife" and button == 1 then
 			self:setHint()
 			self:goHintProgress()
 			self.cantDropWeapon = false
 		end
 		
-		if self:getHintProgress() == 5 then
-			local weapon = self.player:findClosestWeapon()
-			if button == 2 and weapon and weapon.name == "pistol" then
-				self:setHint("hint_shoot")
-				self:goHintProgress()
-			end
-		end
-		
 		if self:getHintProgress() == 6 and self.player.weapon and self.player.weapon.name == "pistol" and button == 1 then
-			self:setHint()
+			self:setHint("hint_slow")
 			self:goHintProgress()
-			self.wasTutorial = true
 		end
 	end
 
@@ -277,6 +271,30 @@ function level:keypressed(key, scancode)
 	
 		self:setGlobalTimer(function(wait) self:skipScene1(wait) end)
 	end
+	
+	if sm:get("level") == 1 and not self.wasTutorial then
+		if self:getHintProgress() == 3 then
+			local weapon = self.player:findClosestWeapon()
+			if key == options.controls.pick and weapon and weapon.name == "knife" then
+				self:setHint("hint_throw")
+				self:goHintProgress()
+				self.cantDropWeapon = true
+			end
+		end
+		
+		if self:getHintProgress() == 5 then
+			local weapon = self.player:findClosestWeapon()
+			if key == options.controls.pick and weapon and weapon.name == "pistol" then
+				self:setHint("hint_shoot")
+				self:goHintProgress()
+			end
+		end
+		
+		if self:getHintProgress() == 7 and key == options.controls.aim then
+			self:setHint()
+			self:goHintProgress()
+		end
+	end
 
 	self:defaultKeypressed(key, scancode)
 end
@@ -286,13 +304,6 @@ function level:mousereleased(x, y, button)
 end
 
 function level:keyreleased(key)
-	if sm:get("level") == 1 and not self.wasTutorial then
-		if self:getHintProgress() == 7 and key == options.controls.aim then
-			self:setHint()
-			self:goHintProgress()
-		end
-	end
-	
 	self:defaultKeyreleased(key)
 end
 
@@ -374,7 +385,6 @@ function level:loadScene1(wait)
 	self.enemy1:setChecking(false)
 	self.enemyCooldown = nil
 	
-	self.player.isAiming = false
 	self:setState("level")
 	self:switchMusic("levels/level_01_01_01")
 	self:detachLines(0.5)
@@ -389,7 +399,6 @@ end
 function level:skipScene1(wait)
 	self:skipSceneStart(wait)
 	
-	self.player.isAiming = false
 	self:setState("level")
 	
 	self:setHideEnemies(false)

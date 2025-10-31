@@ -59,41 +59,68 @@ function ui:script()
 		end
 	end
 	
-	buttons = {
-		{ "restore", function()
-			self:setFadeOnLeave(false)
-			self:setMusicContinue(true)
-			self.params.confirmYesFuncSound = false
-			self:switchToConfirmMenu("restore_confirm", function()
-				options.reset(true)
+	if self.fromIdentity == "main_menu" then
+		buttons = {
+			{ "restore", function()
 				self:setFadeOnLeave(false)
 				self:setMusicContinue(true)
-				self:setNextState("options_menu")
+				self.params.confirmYesFuncSound = false
+				self:switchToConfirmMenu("restore_confirm", function()
+					options.reset(true)
+					self:setFadeOnLeave(false)
+					self:setMusicContinue(true)
+					self:setNextState("options_menu")
+					self:switchToNextState()
+				end)
+			end },
+			{ "back", function()
+				if self.fromIdentity == "pause_menu" then
+					self:setFadeOnLeave(false)
+				elseif self.fromIdentity == "main_menu" then
+					self:setFadeOnLeave(true, 0.2, 0.1)
+				end
+				
+				self:setMusicContinue(true)
+				self:setNextState(self.fromIdentity)
 				self:switchToNextState()
-			end)
-		end },
-		{ "back", function()
-			if self.fromIdentity == "pause_menu" then
-				self:setFadeOnLeave(false)
-			elseif self.fromIdentity == "main_menu" then
-				self:setFadeOnLeave(true, 0.2, 0.1)
-			end
-			
-			self:setMusicContinue(true)
-			self:setNextState(self.fromIdentity)
-			self:switchToNextState()
-		end },
-	}
-	
-	local bw, bh, bp, bmv, bmh = 450, 60, 20, 35, 40
+			end },
+		}
+		
+		local bw, bh, bp, bmv, bmh = 450, 60, 20, 35, 40
 
-	for i, btn in ipairs(buttons) do
-		local name, callback = btn[1], btn[2]
-		self:createButton({
-			self:getGlobal(name),
-			i ~= 1 and cx * 2 - bw - bmh or bmh, cy * 2 - bh - bmv,
-			bw, bh
-		}, callback, nil, nil, i == 1)
+		for i, btn in ipairs(buttons) do
+			local name, callback = btn[1], btn[2]
+			self:createButton({
+				self:getGlobal(name),
+				i ~= 1 and cx * 2 - bw - bmh or bmh, cy * 2 - bh - bmv,
+				bw, bh
+			}, callback, nil, nil, i == 1)
+		end
+	else
+		buttons = {
+			{ "back", function()
+				if self.fromIdentity == "pause_menu" then
+					self:setFadeOnLeave(false)
+				elseif self.fromIdentity == "main_menu" then
+					self:setFadeOnLeave(true, 0.2, 0.1)
+				end
+				
+				self:setMusicContinue(true)
+				self:setNextState(self.fromIdentity)
+				self:switchToNextState()
+			end },
+		}
+		
+		local bw, bh, bp, bmv, bmh = 450, 60, 20, 35, 40
+
+		for i, btn in ipairs(buttons) do
+			local name, callback = btn[1], btn[2]
+			self:createButton({
+				self:getGlobal(name),
+				cx * 2 - bw - bmh, cy * 2 - bh - bmv,
+				bw, bh
+			}, callback, nil, nil, i == 1)
+		end
 	end
 end
 

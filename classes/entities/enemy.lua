@@ -1228,6 +1228,7 @@ function Enemy:killPlayer(camera)
 		if settings.GOD_MODE == 1 or settings.GOD_MODE == 3 or self.cantKill then
 			local dx, dy = self.x - player.x, self.y - player.y
 			scm:add("kill", self)
+			self.gm.slow:addBonusTime()
 			return self:kill(math.atan2(dy, dx))
 		elseif player:isAlive() then
 			local dx, dy = player.x - self.x, player.y - self.y
@@ -1546,20 +1547,19 @@ function Enemy:setHearingRadius(radius)
 	return self
 end
 
--- Draws off-screen marker pointing to enemy
+-- Draws off-screen marker pointing to enemy (around player)
 function Enemy:drawMark()
     if not self.gm or not self.gm.player or not self.gm.player:isAlive() then return end
-	if not (self.triggerPos and not self.triggerReachedTime and self.goToTriggerDelay <= 0) and not self.alwaysShowMark then return end
-	
+    if not (self.triggerPos and not self.triggerReachedTime and self.goToTriggerDelay <= 0) and not self.alwaysShowMark then return end
+
     local camera = self.gm.params.camera
     local zoom = settings.ZOOM
 
     local buffer_world = 24
     local pad_px = 24
     local drawScale = 3
-	local clampX = 256
-	local clampY = 192
-	
+    local radius_world = 32
+
     if not Enemy._markImage then
         Enemy._markImage = love.graphics.newImage("assets/gfx/imgs/hud/enemy_mark.png")
     end
@@ -1581,97 +1581,30 @@ function Enemy:drawMark()
 
     local pad_world = pad_px / zoom
 
-    local left   = camX - halfW + pad_world
-    local right  = camX + halfW - pad_world
-    local top    = camY - halfH + pad_world
-    local bottom = camY + halfH - pad_world
+    local px, py = self.gm.player.x, self.gm.player.y
 
-    local dx = ex - camX
-    local dy = ey - camY
+    local dx = ex - px
+    local dy = ey - py
     local ang = math.atan2(dy, dx)
     local cosA = math.cos(ang)
     local sinA = math.sin(ang)
 
-    local candidates = {}
-
-    local function tryVertical(X)
-        if math.abs(cosA) < 1e-6 then return end
-        local t = (X - camX) / cosA
-        if t <= 0 then return end
-        local y = camY + sinA * t
-        if y >= top and y <= bottom then
-            table.insert(candidates, {t = t, x = X, y = y})
-        end
-    end
-	
-    local function tryHorizontal(Y)
-        if math.abs(sinA) < 1e-6 then return end
-        local t = (Y - camY) / sinA
-        if t <= 0 then return end
-        local x = camX + cosA * t
-        if x >= left and x <= right then
-            table.insert(candidates, {t = t, x = x, y = Y})
-        end
-    end
-
-    tryVertical(left)
-    tryVertical(right)
-    tryHorizontal(top)
-    tryHorizontal(bottom)
-
-    local posX, posY
-    if #candidates > 0 then
-        table.sort(candidates, function(a,b) return a.t < b.t end)
-        posX = candidates[1].x
-        posY = candidates[1].y
-    else
-        posX = math.max(left, math.min(right, ex))
-        posY = math.max(top, math.min(bottom, ey))
-    end
-
-    local distLeft   = math.abs(posX - left)
-    local distRight  = math.abs(posX - right)
-    local distTop    = math.abs(posY - top)
-    local distBottom = math.abs(posY - bottom)
-    local minD = math.min(distLeft, distRight, distTop, distBottom)
-
-    local rotationCardinal
-    local eps = 1e-6
-    if distLeft <= minD + eps then
-        rotationCardinal = math.pi
-    elseif distRight <= minD + eps then
-        rotationCardinal = 0
-    elseif distTop <= minD + eps then
-        rotationCardinal = -math.pi / 2
-    else
-        rotationCardinal = math.pi / 2
-    end
-
-	local function clamp(x, mn, mx)
-		return math.min(math.max(x, mn), mx)
-	end
+    local markWX = px + cosA * radius_world
+    local markWY = py + sinA * radius_world
 
     local screenCx = screenW * 0.5
     local screenCy = screenH * 0.5
 
-    local screenX = screenCx + (posX - camX) * zoom
-	if rotationCardinal == -math.pi / 2 or rotationCardinal == math.pi / 2 then
-		screenX = clamp(screenX, clampX, screenW - clampX)
-	end
-
-    local screenY = screenCy + (posY - camY) * zoom
-	if rotationCardinal == math.pi or rotationCardinal == 0 then
-		screenY = clamp(screenY, clampY, screenH - clampY)
-	end
+    local screenX = screenCx + (markWX - camX) * zoom
+    local screenY = screenCy + (markWY - camY) * zoom
 
     love.graphics.push()
     love.graphics.origin()
 
     local mw, mh = marker:getWidth(), marker:getHeight()
-    local rotation = rotationCardinal
+    local rotation = ang - math.pi
 
-    local alpha = 1
-    love.graphics.setColor(1, 1, 1, alpha)
+    love.graphics.setColor(1, 1, 1, 1)
     love.graphics.draw(marker, screenX, screenY, rotation, drawScale, drawScale, mw * 0.5, mh * 0.5)
     love.graphics.setColor(1, 1, 1, 1)
 

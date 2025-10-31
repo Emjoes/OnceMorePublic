@@ -70,13 +70,22 @@ function Player:new(world, x, y)
 				self._startFalling = true
 			end
 			contact:setEnabled(false)
+		elseif col1.collision_class == "Player" and 
+				(col2.collision_class == "Object"
+				or col2.collision_class == "InvWall"
+				or col2.collision_class == "Wall"
+				or col2.collision_class == "Door"
+				or col2.collision_class == "Enemy") then
+				
+			self.isDashing = false
+			self.canDash = true
 		end
 	end)
 
     return self
 end
 
-function Player:update(camera, world, state, start, dt)
+function Player:update(camera, world, state, start, dt, timeScale)
 	if self._startFalling then
 		self:startFalling()
 	end
@@ -90,7 +99,7 @@ function Player:update(camera, world, state, start, dt)
 
 		for i = #self.trails, 1, -1 do
 			local tr = self.trails[i]
-			tr.age = tr.age + dt
+			tr.age = tr.age + dt * timeScale
 			tr.alpha = 1 - (tr.age / tr.life)
 			if tr.alpha <= 0 then
 				hf.removeByIndex(self.trails, i)
@@ -100,7 +109,7 @@ function Player:update(camera, world, state, start, dt)
 		if self.isFalling then return end
 
 		if self.isDashing then
-			self:checkWeapon(dt, state, world, camera)
+			self:checkWeapon(dt * math.min(timeScale * 2, 1), state, world, camera)
 		
 			local mx, my = love.mouse.getPosition()
 			local worldX, worldY = camera:toWorldCoords(mx, my)
@@ -108,6 +117,8 @@ function Player:update(camera, world, state, start, dt)
 			if not self.fixedRotation then
 				self.rotation = math.atan2(worldY - self.y, worldX - self.x) + math.pi / 2 + self:getCorrectionAngle()
 			end
+			
+			self:checkDashing()
 			
 			return
 		end
@@ -132,7 +143,7 @@ function Player:update(camera, world, state, start, dt)
 				moveX = moveX / length
 				moveY = moveY / length
 				self.legsRotation = math.atan2(moveY, moveX) + math.pi / 2
-				self.legsAnimation:update(dt)
+				self.legsAnimation:update(dt * timeScale * ((1 - timeScale) / 3 * 2 + 1))
 			else
 				self.legsAnimation.currentFrame = 1
 				self.legsAnimation.timer = 0
@@ -140,7 +151,7 @@ function Player:update(camera, world, state, start, dt)
 
 			local speed = self:getSpeed()
 			local vx, vy = moveX * speed, moveY * speed
-			self.collider:setLinearVelocity(vx, vy)
+			self.collider:setLinearVelocity(vx * ((1 - timeScale) / 3 * 2 + 1), vy * ((1 - timeScale) / 3 * 2 + 1))
 
 			local mx, my = love.mouse.getPosition()
 			local worldX, worldY = camera:toWorldCoords(mx, my)
@@ -149,8 +160,8 @@ function Player:update(camera, world, state, start, dt)
 				self.rotation = math.atan2(worldY - self.y, worldX - self.x) + math.pi / 2 + self:getCorrectionAngle()
 			end
 		end
-			
-		self:checkWeapon(dt, state, world, camera)
+		
+		self:checkWeapon(dt * math.min(timeScale * 2, 1), state, world, camera)
 	end
 end
 
@@ -346,19 +357,12 @@ function Player:mousepressed(x, y, button, gm)
 		
 			if self.weapon and self.weapon.isAutomatic == false then
 				self:tryShoot(gm.params.camera, gm.params.world)
-			end
-		elseif button == 2 then
-			local closestWeapon = self:findClosestWeapon()
-
-			if closestWeapon then
-				closestWeapon:pick(self)
+			end 
+		elseif button == 2 and not gm.cantAimPlayer then
+			if gm.state == "level" and not gm.startName
+					and gm.player.weapon and gm.player.weapon.maxAmmo ~= -1 then
 				
-				if options.game.aimOnPick == 1 then
-					self.isAiming = closestWeapon.maxAmmo ~= -1
-				end
-			elseif self.weapon and not gm.cantDropWeapon then
-				self.weapon:drop()
-				self:setWeapon(nil)
+				self.isAiming = not self.isAiming
 			end
 		end
 	end
@@ -479,12 +483,7 @@ end
 function Player:_spawnTrail()
 	if not self.bodyPos then return end
 	
-	local maxTrails = settings.PLAYER_DASH_TRAIL_COUNT
 	table.insert(self.trails, 1, { x = self.x, y = self.y, rot = self.rotation, age = 0, life = self.trailLife, alpha = 1 })
-	
-	while #self.trails > maxTrails do
-		hf.removeByIndex(self.trails, #self.trails)
-	end
 end
 
 function Player:tryDash()
@@ -521,49 +520,91 @@ function Player:tryDash()
 
 	local dist = settings.PLAYER_DASH_DISTANCE
 	local t = settings.PLAYER_DASH_TIME
-	local desiredSpeed = dist / t
-	
-	self.collider:setType("dynamic")
+	local desiredSpeed = dist / math.max(0.0001, t)
 
-	local mass = self.collider:getMass()
+	local function getBodyPos()
+		local bx, by
+		if self.collider.getPosition then
+			pcall(function() bx, by = self.collider:getPosition() end)
+		end
+		if (not bx or not by) and self.collider.getX then
+			pcall(function() bx, by = self.collider:getX(), self.collider:getY() end)
+		end
+		if (not bx or not by) and self.x and self.y then
+			bx, by = self.x, self.y
+		end
+		return bx or 0, by or 0
+	end
 
-	local curVx, curVy = self.collider:getLinearVelocity()
-	
-	local impulseX = mass * (dirX * desiredSpeed - curVx)
-	local impulseY = mass * (dirY * desiredSpeed - curVy)
-	
-	self.collider:applyLinearImpulse(impulseX, impulseY)
+	local startX, startY = getBodyPos()
+
+	local targetX = startX + dirX * dist
+	local targetY = startY + dirY * dist
+
+	if self.collider.setType then
+		self.collider:setType("dynamic")
+	end
+
+	if self.collider.setLinearVelocity then
+		pcall(function()
+			self.collider:setLinearVelocity(dirX * desiredSpeed, dirY * desiredSpeed)
+		end)
+	else
+		local mass = 1
+		if self.collider.getMass then
+			pcall(function() mass = self.collider:getMass() end)
+		end
+		local curVx, curVy = 0, 0
+		if self.collider.getLinearVelocity then
+			pcall(function() curVx, curVy = self.collider:getLinearVelocity() end)
+		end
+		local impulseX = mass * (dirX * desiredSpeed - curVx)
+		local impulseY = mass * (dirY * desiredSpeed - curVy)
+		if self.collider.applyLinearImpulse then
+			pcall(function() self.collider:applyLinearImpulse(impulseX, impulseY) end)
+		end
+	end
 
 	self.isDashing = true
 	self.canDash = false
-	
+
+	self.dash_start_x = startX
+	self.dash_start_y = startY
+	self.dash_target_x = targetX
+	self.dash_target_y = targetY
+	self.dash_dir_x = dirX
+	self.dash_dir_y = dirY
+	self.dash_dist = dist
+	self.dash_desired_speed = desiredSpeed
+
+	local trailCount = settings.PLAYER_DASH_TRAIL_COUNT
+	self._dash_trail_count = trailCount
+	self._dash_trail_spacing = dist / trailCount
+	self._dash_last_trail_at = 0
+
 	self.legsAnimation.currentFrame = 4
 	self.legsRotation = self.rotation
 
-	self:_spawnTrail()
-	local trailCount = math.max(1, settings.PLAYER_DASH_TRAIL or 5)
-	local interval = (t / trailCount)
-	self.trailTimer = Timer.every(interval, function() self:_spawnTrail() end)
+	self._dash_cooldown_timer_obj = (self.gm and self.gm.slowTimer) or Timer
+	self._dash_cooldown_handle = nil
 
-	Timer.after(t, function()
-		if not self:isAlive() then return end
-		
-		self.isDashing = false
-		if self.trailTimer then Timer.cancel(self.trailTimer); self.trailTimer = nil end
-		if self.collider and not self.collider:isDestroyed() then
-			self.collider:setLinearVelocity(0, 0)
-		end
-		
-		local cd = settings.PLAYER_DASH_COOLDOWN
-		Timer.after(cd, function() self.canDash = true end)
-	end)
-	
 	return true
 end
 
 function Player:keypressed(key, scancode)
-	if key == options.controls.perk then
-		self:tryDash()
+	if key == options.controls.pick then
+		local closestWeapon = self:findClosestWeapon()
+
+		if closestWeapon then
+			closestWeapon:pick(self)
+			
+			if options.game.aimOnPick == 1 then
+				self.isAiming = closestWeapon.maxAmmo ~= -1
+			end
+		elseif self.weapon and not self.gm.cantDropWeapon then
+			self.weapon:drop()
+			self:setWeapon(nil)
+		end
 	end
 end
 
@@ -665,6 +706,87 @@ function Player:getCorrectionAngle()
 	while diff <= -math.pi do diff = diff + 2 * math.pi end
 
 	return -diff
+end
+
+function Player:getSlowCompensation()
+	local slow = 1
+	if self.gm and self.gm.slow and type(self.gm.slow.getDelay) == "function" then
+		slow = tonumber(self.gm.slow:getDelay()) or 1
+	end
+	if slow <= 0 then slow = 1 end
+	local compensation = 1
+	if slow < 1 then
+		compensation = 1 / slow
+	end
+	return compensation
+end
+
+function Player:checkDashing()
+	local bx, by
+	if self.collider.getPosition then
+		pcall(function() bx, by = self.collider:getPosition() end)
+	end
+	if (not bx or not by) and self.collider.getX then
+		pcall(function() bx, by = self.collider:getX(), self.collider:getY() end)
+	end
+	if (not bx or not by) and self.x and self.y then
+		bx, by = self.x, self.y
+	end
+
+	bx = bx or 0; by = by or 0
+
+	local dx = bx - (self.dash_start_x or 0)
+	local dy = by - (self.dash_start_y or 0)
+	local traveled = math.sqrt(dx*dx + dy*dy)
+
+	if self._dash_trail_spacing and self._dash_trail_spacing > 0 then
+		local shouldHave = math.floor(traveled / self._dash_trail_spacing)
+		while (self._dash_last_trail_at or 0) < shouldHave do
+			if type(self._spawnTrail) == "function" then
+				pcall(function() self:_spawnTrail() end)
+			end
+			self._dash_last_trail_at = (self._dash_last_trail_at or 0) + 1
+		end
+	end
+
+	if self.collider.setLinearVelocity and self.dash_dir_x and self.dash_dir_y and self.dash_desired_speed then
+		pcall(function()
+			self.collider:setLinearVelocity(self.dash_dir_x * self.dash_desired_speed, self.dash_dir_y * self.dash_desired_speed)
+		end)
+	end
+
+	if traveled >= (self.dash_dist or 0) then
+		self.isDashing = false
+
+		if self.collider.setLinearVelocity then
+			pcall(function() self.collider:setLinearVelocity(0, 0) end)
+		else
+			if self.collider.setLinearVelocity then
+				pcall(function() self.collider:setLinearVelocity(0,0) end)
+			end
+		end
+
+		self.dash_start_x = nil
+		self.dash_start_y = nil
+		self.dash_target_x = nil
+		self.dash_target_y = nil
+		self.dash_dir_x = nil
+		self.dash_dir_y = nil
+		self.dash_dist = nil
+		self.dash_desired_speed = nil
+		self._dash_last_trail_at = nil
+		self._dash_trail_spacing = nil
+
+		local cd = settings.PLAYER_DASH_COOLDOWN or 1
+		local timerObj = self._dash_cooldown_timer_obj or Timer
+		pcall(function()
+			if timerObj.after then
+				self._dash_cooldown_handle = timerObj:after(cd, function() self.canDash = true end)
+			else
+				self.canDash = true
+			end
+		end)
+	end
 end
 
 return Player

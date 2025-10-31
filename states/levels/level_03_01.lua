@@ -110,17 +110,17 @@ function level:update(dt)
 	
 	if sm:get("level") == 3 and not self.wasTutorial then
 		if self:getHintProgress() == 1 then
-			if not self.startAlpha then
-				self.timeDelay = 0
-			end
 			self.cantShootPlayer = true
 			self.cantDropWeapon = true
 			self.cantMovePlayer = true
+			if not self.startAlpha then
+				self.timeDelay = 0
+			end
 		end
 	end
 	
 	if sm:get("level") == 3 and not self.startName and not slm.hasLines() then
-		self:addSniperLine("v", 31.5, 31.5, -25, 1, 0, true)
+		self:addSniperLine("v", 31.5, 31.5, -25, 1, 0)
 	end
 	
 	self:defaultUpdate(dt)

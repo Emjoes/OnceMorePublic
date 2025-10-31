@@ -106,7 +106,7 @@ function Door:update(dt, timeDelay)
 
     local torqueDesired = I * alpha
 
-    local s = (self.gm and self.gm.timeDelay) or 1
+    local s = 1
     torqueDesired = torqueDesired * s
 
     local torqueClamped = math.max(-maxTorqueGlobal, math.min(maxTorqueGlobal, torqueDesired))

@@ -84,40 +84,6 @@ local function handleCommand(line)
     if #parts == 0 then return end
     local cmd = parts[1]:lower()
 
-    if cmd == "set" and parts[2] and parts[2]:lower() == "weapon" then
-        local name = parts[3]
-        if not name or name == "" then
-            addLog("Usage: set weapon <NAME>", "err")
-            return
-        end
-        name = name:lower()
-
-        local player = console.old_state and console.old_state.player
-
-        if not player then
-            addLog("Player not found (no player in old_state or global)", "err")
-            return
-        end
-
-        if not wm.weaponPresets or not wm.weaponPresets[name] then
-            addLog(("Weapon preset '%s' not found"):format(name), "err")
-            return
-        end
-
-        local ok, weapon = pcall(function() return wm:createWeapon(name) end)
-        if not ok or not weapon then
-            addLog(("Failed to create weapon '%s'"):format(name), "err")
-            return
-        end
-
-        player.weapon = weapon
-        player.currentWeapon = weapon
-        if weapon.owner == nil then weapon.owner = player end
-
-        addLog(("Set weapon to %s"):format(name), "ok")
-        return
-    end
-
     if cmd == "help" then
         addLog("Commands: set <OPTION> <VALUE> | get <OPTION> | debug ON / OFF | list", "info")
         addLog("Allowed OPTIONS:", "info")
@@ -153,6 +119,41 @@ local function handleCommand(line)
             addLog("Cannot set options. Use 'debug ON' to enable.", "err")
             return
         end
+		
+		if parts[2] and parts[2]:lower() == "weapon" then
+			local name = parts[3]
+			if not name or name == "" then
+				addLog("Usage: set weapon <NAME>", "err")
+				return
+			end
+			name = name:lower()
+
+			local player = console.old_state and console.old_state.player
+
+			if not player then
+				addLog("Player not found (no player in old_state or global)", "err")
+				return
+			end
+
+			if not wm.weaponPresets or not wm.weaponPresets[name] then
+				addLog(("Weapon preset '%s' not found"):format(name), "err")
+				return
+			end
+
+			local ok, weapon = pcall(function() return wm:createWeapon(name) end)
+			if not ok or not weapon then
+				addLog(("Failed to create weapon '%s'"):format(name), "err")
+				return
+			end
+
+			player.weapon = weapon
+			player.currentWeapon = weapon
+			if weapon.owner == nil then weapon.owner = player end
+
+			addLog(("Set weapon to %s"):format(name), "ok")
+			return
+		end
+		
         if not parts[2] then addLog("Usage: set <OPTION> <VALUE>", "err"); return end
         local opt = parts[2]:upper()
         local valueStr = ""

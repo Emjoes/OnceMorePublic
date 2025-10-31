@@ -50,7 +50,7 @@ function ScoreManager:add(tag, enemy, weapon)
         self.active[tag] = act
     end
 
-    if t - act.last <= cfg.window then
+    if self.lastMessage and self.lastMessage.timeLeft > 0 then
         act.count = act.count + 1
 
         if tag == "kill" and curGM and curGM.state == "level" and not curGM.startName
@@ -163,11 +163,11 @@ function ScoreManager:update(dt)
             self.lastMessage = nil
         end
     end
-
+	
     if curGM and curGM.state == "level" 
             and not curGM.startName and not curGM.switchedComplete
             and curGM.player and curGM.player:isAlive()
-			and not curGM.leaving and not curGM.isStartFading then
+			and not curGM.leaving and not curGM.isStartFading and curGM.timeDelay ~= 0 then
 		
         self.time = (self.time or 0) + dt
     end
