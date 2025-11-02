@@ -26,11 +26,8 @@ function AudioManager:get(path)
     if not musicCache[path] then
         local atype = self:getTypeFromPath(path)
         local mode = atype == "music" and "stream" or "static"
-
-        local success, source = pcall(love.audio.newSource, path, mode)
-        if not success or not source then
-            return nil
-        end
+		
+        local source = audios[path]
 
         source:setVolume(self:calculateVolume(atype))
         if atype == "music" then

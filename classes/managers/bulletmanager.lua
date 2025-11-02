@@ -6,7 +6,7 @@ local settings = require "config.settings"
 
 local BulletManager = {
     bullets = {},
-    bulletImage = love.graphics.newImage("assets/gfx/imgs/entities/bullet.png")
+    bulletImage = imgs["assets/gfx/imgs/entities/bullet.png"]
 }
 BulletManager.__index = BulletManager
 

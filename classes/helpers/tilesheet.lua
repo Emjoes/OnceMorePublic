@@ -3,9 +3,9 @@ TileSheet.__index = TileSheet
 
 function TileSheet:new(imagePath, tileWidth, tileHeight)
     local self = setmetatable({}, TileSheet)
-	
-    self.image = love.graphics.newImage(imagePath)
-	self.imageData = love.image.newImageData(imagePath)
+
+    self.image = imgs[imagePath]
+	self.imageData = imgsdata[imagePath]
 	
     self.tileWidth = tileWidth or 16
     self.tileHeight = tileHeight or 16

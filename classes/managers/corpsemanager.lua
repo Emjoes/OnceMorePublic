@@ -62,8 +62,8 @@ end
 function CorpseManager:create(world, name, x, y, angle, inplace, speed)
     if not self.corpseImages[name] then
         local path = "assets/gfx/imgs/entities/" .. name .. "_bodies.png"
-        self.corpseImages[name] = love.graphics.newImage(path)
-        self.corpseImageDatas[name] = love.image.newImageData(path)
+        self.corpseImages[name] = imgs[path]
+        self.corpseImageDatas[name] = imgsdata[path]
     end
 
     if not self.corpseQuads[name] then

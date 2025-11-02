@@ -29,7 +29,7 @@ function scene:draw()
 end
 
 function scene:leave()
-	self:defaultLeave()
+	
 end
 
 return scene

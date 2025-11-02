@@ -22,7 +22,7 @@ function ui:load()
 end
 
 function ui:script()
-    self.logoImg = love.graphics.newImage("assets/gfx/imgs/logos/logo.png")
+    self.logoImg = imgs["assets/gfx/imgs/logos/logo.png"]
 	self.logoImg:setFilter("linear", "linear")
 
     self.time = 0

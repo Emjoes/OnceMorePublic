@@ -71,6 +71,9 @@ function love.load()
 
 	canvas = love.graphics.newCanvas(settings.BASE_WIDTH, settings.BASE_HEIGHT, {format = "srgba8"})
 	
+	imgs, imgsdata = scanImages("assets/gfx/imgs")
+	audios = scanAudio("assets/sfx")
+	
 	if settings.DEBUG == 0 then
 		settings.GOD_MODE = 0
 		settings.START_STATE = "logo"
@@ -178,7 +181,7 @@ function love.load()
 		world = world, 
 		cursor = cursor,
 		gamestates = gamestates,
-		fonts = fonts
+		fonts = fonts,
 	}
 	
 	for _, state in pairs(gamestates) do
@@ -365,4 +368,207 @@ function love.focus(f)
 	else
 		am:pauseAllAudio()
 	end
+end
+
+function scanImages(rootDir, opts)
+    opts = opts or {}
+    local incremental = opts.incremental or false
+    local filesPerTick = opts.filesPerTick or 6
+    local validExt = { png=true, jpg=true, jpeg=true, webp=true, bmp=true }
+
+    local imgs = {}
+    local imgsdata = {}
+
+    local function isImageFile(name)
+        local ext = name:match("%.([^%.]+)$")
+        if not ext then return false end
+        return validExt[ext:lower()] == true
+    end
+
+    local fileList = {}
+    local function collect(dir)
+        for _, item in ipairs(love.filesystem.getDirectoryItems(dir)) do
+            local full = dir .. "/" .. item
+            local info = love.filesystem.getInfo(full)
+            if info and info.type == "directory" then
+                collect(full)
+            else
+                if isImageFile(item) then
+                    table.insert(fileList, full)
+                end
+            end
+        end
+    end
+
+    collect(rootDir)
+
+    local function loadSync()
+        for _, full in ipairs(fileList) do
+            local ok, data = pcall(love.image.newImageData, full)
+            if ok and data then
+                imgsdata[full] = data
+                local ok2, img = pcall(love.graphics.newImage, data)
+                if ok2 and img then
+                    imgs[full] = img
+                else
+                    local ok3, img2 = pcall(love.graphics.newImage, full)
+                    if ok3 and img2 then imgs[full] = img2 end
+                end
+            else
+                local ok4, img = pcall(love.graphics.newImage, full)
+                if ok4 and img then
+                    imgs[full] = img
+                    local ok5, data2 = pcall(function() return img:getData() end)
+                    if ok5 and data2 then imgsdata[full] = data2 end
+                end
+            end
+        end
+        return imgs, imgsdata
+    end
+
+    local function loadIncremental(doneCallback)
+        local i = 1
+        local total = #fileList
+        Timer.every(0, function(t)
+            local count = 0
+            while i <= total and count < filesPerTick do
+                local full = fileList[i]
+                local ok, data = pcall(love.image.newImageData, full)
+                if ok and data then
+                    imgsdata[full] = data
+                    local ok2, img = pcall(love.graphics.newImage, data)
+                    if ok2 and img then imgs[full] = img end
+                else
+                    local ok3, img2 = pcall(love.graphics.newImage, full)
+                    if ok3 and img2 then
+                        imgs[full] = img2
+                        local ok4, d = pcall(function() return img2:getData() end)
+                        if ok4 and d then imgsdata[full] = d end
+                    end
+                end
+                i = i + 1
+                count = count + 1
+            end
+
+            if i > total then
+                if type(doneCallback) == "function" then doneCallback(imgs, imgsdata) end
+                return false
+            end
+        end)
+    end
+
+    if incremental then
+        return loadIncremental, fileList
+    else
+        return loadSync()
+    end
+end
+
+function scanAudio(rootDir, opts)
+    opts = opts or {}
+    local incremental = opts.incremental or false
+    local filesPerTick = opts.filesPerTick or 6
+    local defaultMode = opts.defaultMode or "static"
+    local validExt = { ogg = true, wav = true, mp3 = true, aac = true }
+
+    local sfx = {}
+
+    local function isAudioFile(name)
+        local ext = name:match("%.([^%.]+)$")
+        if not ext then return false end
+        return validExt[ext:lower()] == true
+    end
+
+    local fileList = {}
+    local function collect(dir)
+        for _, item in ipairs(love.filesystem.getDirectoryItems(dir)) do
+            local full = dir .. "/" .. item
+            local info = love.filesystem.getInfo(full)
+            if info and info.type == "directory" then
+                collect(full)
+            else
+                if isAudioFile(item) then
+                    table.insert(fileList, full)
+                end
+            end
+        end
+    end
+    collect(rootDir)
+
+    local function modeForPath(full)
+        local path = full:gsub("\\", "/"):lower()
+        if path:find("/musics/") or path:find("/music/") then
+            return "stream"
+        elseif path:find("/sounds/") or path:find("/sfx/") then
+            return "static"
+        else
+            return defaultMode
+        end
+    end
+
+    local function relKey(full)
+        local prefix = rootDir
+        local normFull = full:gsub("\\", "/")
+        local normPrefix = prefix:gsub("\\", "/")
+        if normFull:sub(1, #normPrefix) == normPrefix then
+            local k = normFull:sub(#normPrefix + 2)
+            return k
+        else
+            return normFull
+        end
+    end
+
+    local function loadSync()
+        for _, full in ipairs(fileList) do
+            local mode = modeForPath(full)
+            local key = relKey(full)
+            local ok, src = pcall(love.audio.newSource, full, mode)
+            if ok and src then
+                sfx[full] = src
+            else
+                local alt = (mode == "static") and "stream" or "static"
+                local ok2, src2 = pcall(love.audio.newSource, full, alt)
+                if ok2 and src2 then
+                    sfx[full] = src2
+                end
+            end
+        end
+        return sfx
+    end
+
+    local function loadIncremental(doneCallback)
+        local i = 1
+        local total = #fileList
+        Timer.every(0, function(t)
+            local count = 0
+            while i <= total and count < filesPerTick do
+                local full = fileList[i]
+                local key = relKey(full)
+                local mode = modeForPath(full)
+                local ok, src = pcall(love.audio.newSource, full, mode)
+                if ok and src then
+                    sfx[key] = src
+                else
+                    local alt = (mode == "static") and "stream" or "static"
+                    local ok2, src2 = pcall(love.audio.newSource, full, alt)
+                    if ok2 and src2 then
+                        sfx[key] = src2
+                    end
+                end
+                i = i + 1
+                count = count + 1
+            end
+
+            if i > total then
+                if type(doneCallback) == "function" then doneCallback(sfx) end
+                return false
+            end
+        end)
+    end
+
+    if incremental then
+        return loadIncremental, fileList
+    else
+        return loadSync()
+    end
 end

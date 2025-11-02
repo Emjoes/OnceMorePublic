@@ -249,17 +249,21 @@ function Hud:drawTimer()
 	})
 end
 
-function Hud:drawSlow()
-	if not self.gm or not self.gm.slow then return end
-
-	local slow = self.gm.slow
-	local maxTime = slow.maxTime
-	local timeLeft = slow.timeLeft
-	local tickTimeBig = slow.tickTimeBig
-	local tickTime = slow.tickTime
+function Hud:drawSlow(unlock, drawX, drawY)
+	if not unlock and (not self.gm or not self.gm.slow) then return end
+	
+	local slow
+	if not unlock then
+		slow = self.gm.slow
+	end
+	
+	local maxTime = unlock and 1 or slow.maxTime
+	local timeLeft = unlock and 1 or slow.timeLeft
+	local tickTimeBig = unlock and 1 or slow.tickTimeBig
+	local tickTime = unlock and 1 or slow.tickTime
 	local gap = 10
 
-	local mainBarW = 30 * maxTime
+	local mainBarW = 80 * (tickTimeBig / tickTime)
 	local mainBarH = 24
 	local border = 3
 
@@ -285,12 +289,11 @@ function Hud:drawSlow()
 	end
 	totalW = totalW + gap * (n - 1)
 
-	local startX = (self.gm.screenW - totalW) / 2
-	local y = self.gm.screenH - self.marginY - mainBarH - 8
+	local startX = unlock and drawX - totalW / 2 or (self.gm.screenW - totalW) / 2
+	local y = unlock and drawY + 12 or self.gm.screenH - self.marginY - mainBarH - 8
 
 	local emptyR, emptyG, emptyB, emptyA = 0.2, 0.2, 0.2, 1
 	local function drawStyledBar(px, py, pw, ph, fillFrac)
-	
 		love.graphics.setColor(wm.dropColor)
 		love.graphics.rectangle("fill", px - border * 2, py - border * 2, pw + border * 4, ph + border * 4, 6, 6)
 		
@@ -353,6 +356,15 @@ function Hud:drawSlow()
 
 		curX = curX + bw
 		if i < n then curX = curX + gap end
+	end
+
+	love.graphics.setColor(1, 1, 1)
+	
+	if unlock then
+		hf.drawLayeredOutlineText("+1", drawX - 32, drawY - 36, {
+			{6, wm.dropColor},
+			{3, {0, 0, 0}},
+		})
 	end
 	
 	love.graphics.pop()

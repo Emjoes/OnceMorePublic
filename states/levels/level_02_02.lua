@@ -18,10 +18,10 @@ end
 function level:script()
 	self:setBlockSkipping(true)
 	self:setDayTime(false)
-
+	
 	self:createLayout()
 	
-	player = self:createPlayer(18.5, 45)
+	self.player = self:createPlayer(18.5, 45)
 	
 	self:closeDoor(2)
 	

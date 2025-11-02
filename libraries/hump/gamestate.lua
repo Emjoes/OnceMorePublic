@@ -74,6 +74,10 @@ function GS.current()
 	return stack[#stack]
 end
 
+function GS.previous()
+	return #stack > 0 and stack[#stack - 1]
+end
+
 -- XXX: don't overwrite love.errorhandler by default:
 --      this callback is different than the other callbacks
 --      (see http://love2d.org/wiki/love.errorhandler)

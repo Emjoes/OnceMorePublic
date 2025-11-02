@@ -89,6 +89,11 @@ function Enemy:new(world, number, r, c, behavior, isNpc, cycle, rotation, tileWi
     return self
 end
 
+-- Loads enemy animations and images
+function Enemy:loadStatic()
+
+end
+
 -- Finds path between enemy position and goal points
 function Enemy:computePathTo(goal)
 	if not self:existsPath(goal) then
@@ -1561,7 +1566,7 @@ function Enemy:drawMark()
     local radius_world = 32
 
     if not Enemy._markImage then
-        Enemy._markImage = love.graphics.newImage("assets/gfx/imgs/hud/enemy_mark.png")
+        Enemy._markImage = imgs["assets/gfx/imgs/hud/enemy_mark.png"]
     end
     local marker = Enemy._markImage
     if not marker then return end

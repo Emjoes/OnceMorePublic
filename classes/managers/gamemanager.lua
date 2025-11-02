@@ -47,10 +47,10 @@ function GameManager:new(state)
 	self:setState(state)
 	self.startState = state
 	
-	self.hudArrowLeft = love.graphics.newImage("assets/gfx/imgs/hud/arrow_left.png")
-	self.hudArrowRight = love.graphics.newImage("assets/gfx/imgs/hud/arrow_right.png")
-	self.hudLock = love.graphics.newImage("assets/gfx/imgs/hud/lock.png")
-	self.playerIcon = love.graphics.newImage("assets/gfx/imgs/hud/player_icon.png")
+	self.hudArrowLeft = imgs["assets/gfx/imgs/hud/arrow_left.png"]
+	self.hudArrowRight = imgs["assets/gfx/imgs/hud/arrow_right.png"]
+	self.hudLock = imgs["assets/gfx/imgs/hud/lock.png"]
+	self.playerIcon = imgs["assets/gfx/imgs/hud/player_icon.png"]
 	self.objectset = SpriteSheet:new("assets/gfx/imgs/entities/objects.png", 64, 64)
 	self.om = om:new()
 	self.om:setObjectSet(self.objectset)
@@ -144,7 +144,7 @@ function GameManager:defaultEnter(old_state, params)
 	self.slow = slow:new(self, { 
 		minDelay = 0.25, 
 		tweenTime = 0.2, 
-		maxTime = 6.0 + 2.0 * math.floor((sm:get("level") - 1) / 2)
+		maxTime = 6.0 + 2.0 * (math.floor((sm:get("level") - 1) / 2) + (sm:get("level") > 1 and 1 or 0))
 	})
 
 	self.leaving = false
@@ -1513,6 +1513,7 @@ end
 function GameManager:createEnemy(image, r, c, behavior)
 	local enemy = Enemy:new(self.params.world, image, r, c, behavior)
 	enemy.gm = self
+	enemy:loadStatic()
 	table.insert(self.enemies, enemy)
 	return enemy
 end
@@ -2751,14 +2752,12 @@ function GameManager:drawWeaponIcon(index, drawX, drawY, locked)
     local weaponName = settings.LEVEL_WEAPONS[index][1]
     local row, col, rotation = nil, nil, 0
 
-    -- защитно получаем иконку
     if wm and wm.weaponIcons and wm.weaponIcons[weaponName] then
         row, col, rotation = wm.weaponIcons[weaponName][1], wm.weaponIcons[weaponName][2], wm.weaponIcons[weaponName][3] or 0
     else
         row, col, rotation = 1, 1, 0
     end
 
-    -- safety fallback для тайлов
     if not (wm and wm.weaponSheet and wm.weaponSheet.tiles and wm.weaponSheet.tiles[row] and wm.weaponSheet.tiles[row][col]) then
         row, col = 1, 1
     end
@@ -2773,7 +2772,6 @@ function GameManager:drawWeaponIcon(index, drawX, drawY, locked)
     local _, _, quadW, quadH = wm.weaponSheet.tiles[row][col]:getViewport()
     local bounds = hf.getQuadBounds(wm.weaponSheet.imageData, wm.weaponSheet.tiles[row][col])
 
-    -- outline / image: when locked -> no image (withImage = false), outline width 0; otherwise show image + outline
     hf.drawOutlineImage(
         wm.weaponSheet.image,
         wm.weaponSheet.tiles[row][col],
@@ -2790,11 +2788,10 @@ function GameManager:drawWeaponIcon(index, drawX, drawY, locked)
         }
     )
 
-    -- если locked, рисуем замок (как раньше). если hudLock не задан — пропускаем.
     if locked then
         love.graphics.setColor(1, 1, 1, alpha)
         if self.hudLock then
-            love.graphics.draw(self.hudLock, drawX, drawY, 0, scale, scale, quadW / 2, quadW / 2)
+            love.graphics.draw(self.hudLock, drawX, drawY, 0, scale, scale, self.hudLock:getWidth() / 2, self.hudLock:getHeight() / 2)
         end
         love.graphics.setColor(1, 1, 1)
     end
@@ -2892,14 +2889,11 @@ function GameManager:drawStartChoice()
             self.dress.theme.cornerRadius
         )
 
-        -- Определяем locked в StartChoice (логика остаётся здесь)
         local weaponUnlockLevel = settings.LEVEL_WEAPONS[self.selectedStartWeapon][2] or 0
         local weaponLocked = (curLevel <= weaponUnlockLevel)
         local bounds = self:drawWeaponIcon(self.selectedStartWeapon, math.ceil(drawX), math.ceil(drawY), weaponLocked)
 
-        -- если именно следующая ступень (curLevel == unlock+1) — показываем NEW
         if curLevel == weaponUnlockLevel + 1 then
-            -- NEW рисуем здесь (поскольку логика проверки осталась в StartChoice)
             self:drawNewText(math.ceil(drawX), math.ceil(drawY + (bounds and bounds.height or 16) / 2 * scale + 8 * scale))
         end
 
@@ -4263,12 +4257,18 @@ end
 function GameManager:drawUnlocks()
     if self.identity ~= "level_completed" then return end
 	
-	local lvl = self.params.lastLevel or 3
+	local lvl = self.params.lastLevel
 	
-	if sm:get("level_" .. string.format("%02d", lvl + 1) .. "_grade", "") ~= "" then return end
+	if not lvl or sm:get("level_" .. string.format("%02d", lvl + 1) .. "_grade", "") ~= "" then return end
 	
 	local padX, padY = 400, 230
 	local newY = 70
+	
+	local drawX1 = padX
+	local drawY1 = self.screenH - padY
+	
+	local drawX2 = self.screenW - padX
+	local drawY2 = self.screenH - padY
 	
 	local wid
 	for i, w in ipairs(settings.LEVEL_WEAPONS) do
@@ -4279,27 +4279,26 @@ function GameManager:drawUnlocks()
 	end
 	
 	if wid then
-		self:drawWeaponIcon(wid, padX, self.screenH - padY)
-		self:drawNewText(padX, self.screenH - padY + newY)
+		self:drawWeaponIcon(wid, drawX1, drawY1)
+		self:drawNewText(drawX1, drawY1 + newY)
 	end
 	
-	if lvl ~= 1 then
-		if lvl % 2 ~= 0 then
-			local pid
-			for i, p in ipairs(settings.LEVEL_PERKS) do
-				if p[2] == lvl then
-					pid = i
-					break
-				end
+	if lvl % 2 ~= 0 and lvl ~= 1 then
+		local pid
+		for i, p in ipairs(settings.LEVEL_PERKS) do
+			if p[2] == lvl then
+				pid = i
+				break
 			end
-			
-			if pid then
-				self:drawPerkIcon(pid, self.screenW - padX, self.screenH - padY)
-				self:drawNewText(self.screenW - padX, self.screenH - padY + newY)
-			end
-		else
-			
 		end
+		
+		if pid then
+			self:drawPerkIcon(pid, drawX2, drawY2)
+			self:drawNewText(drawX2, drawY2 + newY)
+		end
+	else
+		hud:drawSlow(true, drawX2, drawY2)
+		self:drawNewText(drawX2, drawY2 + newY)
 	end
 end
 
