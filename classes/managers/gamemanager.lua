@@ -43,6 +43,7 @@ function GameManager:new(state)
 	self.globTimer = Timer.new()
 	self.holeTimer = Timer.new()
 	self.slowTimer = Timer.new()
+	self.warningTimer = Timer.new()
 	
 	self:setState(state)
 	self.startState = state
@@ -144,7 +145,9 @@ function GameManager:defaultEnter(old_state, params)
 	self.slow = slow:new(self, { 
 		minDelay = 0.25, 
 		tweenTime = 0.2, 
-		maxTime = 6.0 + 2.0 * (math.floor((sm:get("level") - 1) / 2) + (sm:get("level") > 1 and 1 or 0))
+		maxTime = 3.0 + 1.0 * (math.floor((sm:get("level") - 1) / 2) + (sm:get("level") > 1 and 1 or 0)),
+		tickTime = 1.0,
+		tickTimeBig = 3.0,
 	})
 
 	self.leaving = false
@@ -220,7 +223,9 @@ function GameManager:defaultUpdate(dt)
 				and timeDelay == 1 and self.state == "level" and not self.startAlpha
 				and not self.leaving and not self.isStartFading and not self.cantSlowPlayer then
 				
-			if love.keyboard.isDown(options.controls.slow) then
+			if love.keyboard.isDown(options.controls.slow) 
+					and ((self.slow._regenActiveTimer or 0) <= 0 or self.slow.timeLeft > 0.25) then
+				
 				self.slow:applyChange(1)
 			else
 				self.slow:applyChange(-1)
@@ -240,6 +245,7 @@ function GameManager:defaultUpdate(dt)
 		self.globTimer:update(realDT * timeScale)
 		self.holeTimer:update(timeDelay == 0 and realDT * self.slow.minDelay or realDT * timeScale)
 		self.slowTimer:update(realDT)
+		self.warningTimer:update(realDT)
 	end
 
     if not self.isStartWaiting then
@@ -666,9 +672,13 @@ function GameManager:defaultKeypressed(key, scancode)
 	if self.state == "level" and not self.startName and not self.leaving
 			and self.player and self.player:isAlive() and not self.player.isFalling then
 			
-		if key == options.controls.perk and self:isActiveSelectedPerk("dash") and self.player:tryDash() then
-			self:playSound("perks/dash")
-			pm:usePerk(settings.PLAYER_DASH_COOLDOWN)
+		if key == options.controls.perk then
+			if self:isActiveSelectedPerk("dash") and self.player:tryDash() then
+				self:playSound("perks/dash")
+				pm:usePerk(settings.PLAYER_DASH_COOLDOWN)
+			else
+				self:setWarningText("no_dash")
+			end
 		end
 		
 		self.player:keypressed(key, scancode)
@@ -676,8 +686,18 @@ function GameManager:defaultKeypressed(key, scancode)
 
 	if not self.isStartFading then
 		if not self.leaving then
-			if key == "escape" and self.state == "level" and not self.startAlpha then
-				return Gamestate.push(self.params.gamestates.pause_menu, self.params)
+			if self.state == "level" and not self.startAlpha
+					and (key == "escape" or key == options.controls.slow) then
+				
+				if key == "escape" then
+					return Gamestate.push(self.params.gamestates.pause_menu, self.params)
+				elseif key == options.controls.slow
+						and self.player and self.player:isAlive()
+						and self.timeDelay == 1 and not self.cantSlowPlayer
+						and self.slow and self.slow.timeLeft <= 0 then
+					
+					self:setWarningText("no_slow")
+				end
 			elseif scancode == "`" and (not self.startAlpha or self.startAlpha == 1) then
 				return Gamestate.push(self.params.gamestates.console, self.params)
 			elseif key == "z" and settings.DEBUG ~= 0 and self.state == "level" and not self.startAlpha then
@@ -747,6 +767,8 @@ end
 function GameManager:defaultLeave()
 	self.timer:clear()
 	self.slowTimer:clear()
+	self.warningTimer:clear()
+	self.warningText = nil
 	self:cancelGlobalTimer()
 	
 	self:clearExits()
@@ -2369,9 +2391,13 @@ function GameManager:drawBuildVersion()
 		love.graphics.setFont(self.params.fonts.pixel12)
 		love.graphics.setColor(0.5, 0.5, 0.5, 0.5)
 		
-		local buildText = "Build " .. settings.VERSION
-		local textWidth = self.params.fonts.pixel12:getWidth(buildText)
-		love.graphics.print(buildText, canvas:getWidth() - textWidth - 10, 10)
+		local versionText = "Version " .. settings.VERSION
+		local versionTextWidth = self.params.fonts.pixel12:getWidth(versionText)
+		love.graphics.print(versionText, self.screenW - versionTextWidth - 10, 10)
+		
+		local buildText = settings.WEB_BUILD == 1 and "Web build" or "Desktop build"
+		local buildTextWidth = self.params.fonts.pixel12:getWidth(buildText)
+		love.graphics.print(buildText, self.screenW - buildTextWidth - 10, 25)
 		
 		love.graphics.setFont(prevFont)
 		love.graphics.setColor(1, 1, 1)
@@ -2745,8 +2771,12 @@ function GameManager:drawNewText(drawX, drawY)
     love.graphics.setColor(1, 1, 1)
 end
 
-function GameManager:drawWeaponIcon(index, drawX, drawY, locked)
+function GameManager:drawWeaponIcon(index, drawX, drawY, opts)
     if not index or not settings.LEVEL_WEAPONS[index] then return nil end
+    opts = opts or {}
+    local locked = opts.locked or false
+    local alignh = opts.alignh or "center"
+    local alignv = opts.alignv or "center"
 
     local scale = 3
     local weaponName = settings.LEVEL_WEAPONS[index][1]
@@ -2765,17 +2795,40 @@ function GameManager:drawWeaponIcon(index, drawX, drawY, locked)
     local alpha = self.startAlpha or 1
 
     local colorLocked = { 0.25, 0.25, 0.25, alpha }
-    local colorUnlocked = { wm.dropColor[1], wm.dropColor[2], wm.dropColor[3], alpha }
+    local colorUnlocked = { wm and wm.dropColor and wm.dropColor[1] or 1,
+                            wm and wm.dropColor and wm.dropColor[2] or 1,
+                            wm and wm.dropColor and wm.dropColor[3] or 1,
+                            alpha }
 
     local drawColor = locked and colorLocked or colorUnlocked
 
-    local _, _, quadW, quadH = wm.weaponSheet.tiles[row][col]:getViewport()
-    local bounds = hf.getQuadBounds(wm.weaponSheet.imageData, wm.weaponSheet.tiles[row][col])
+    local quad = wm.weaponSheet.tiles[row][col]
+    local _, _, quadW, quadH = quad:getViewport()
+	
+    local bounds = hf.getQuadBounds(wm.weaponSheet.imageData, quad)
+
+    local scaledW = bounds.width * scale
+    local scaledH = bounds.height * scale
+
+    local centerX = drawX
+    local centerY = drawY
+
+    if alignh == "start" then
+        centerX = drawX + scaledW * 0.5
+    elseif alignh == "end" then
+        centerX = drawX - scaledW * 0.5
+    end
+
+    if alignv == "start" then
+        centerY = drawY + scaledH * 0.5
+    elseif alignv == "end" then
+        centerY = drawY - scaledH * 0.5
+    end
 
     hf.drawOutlineImage(
         wm.weaponSheet.image,
-        wm.weaponSheet.tiles[row][col],
-        math.ceil(drawX), math.ceil(drawY),
+        quad,
+        math.ceil(centerX), math.ceil(centerY),
         {
             width = locked and 0 or 1,
             color = drawColor,
@@ -2791,16 +2844,20 @@ function GameManager:drawWeaponIcon(index, drawX, drawY, locked)
     if locked then
         love.graphics.setColor(1, 1, 1, alpha)
         if self.hudLock then
-            love.graphics.draw(self.hudLock, drawX, drawY, 0, scale, scale, self.hudLock:getWidth() / 2, self.hudLock:getHeight() / 2)
+            love.graphics.draw(self.hudLock, math.ceil(centerX), math.ceil(centerY), 0, scale, scale, self.hudLock:getWidth() / 2, self.hudLock:getHeight() / 2)
         end
         love.graphics.setColor(1, 1, 1)
     end
 
-    return bounds
+    return bounds, centerX, centerY
 end
 
-function GameManager:drawPerkIcon(index, drawX, drawY, locked)
+function GameManager:drawPerkIcon(index, drawX, drawY, opts)
     if not index or not settings.LEVEL_PERKS[index] then return nil end
+    opts = opts or {}
+    local locked = opts.locked or false
+    local alignh = opts.alignh or "center"
+    local alignv = opts.alignv or "center"
 
     local scale = 3
     local perkName = settings.LEVEL_PERKS[index][1]
@@ -2818,24 +2875,47 @@ function GameManager:drawPerkIcon(index, drawX, drawY, locked)
 
     local alpha = self.startAlpha or 1
     local colorLocked = { 0.25, 0.25, 0.25, alpha }
-    local colorUnlocked = { wm.dropColor[1], wm.dropColor[2], wm.dropColor[3], alpha }
+    local colorUnlocked = { wm and wm.dropColor and wm.dropColor[1] or 1,
+                            wm and wm.dropColor and wm.dropColor[2] or 1,
+                            wm and wm.dropColor and wm.dropColor[3] or 1,
+                            alpha }
     local drawColor = locked and colorLocked or colorUnlocked
 
-    local ww = (wm and wm.weaponSheet and wm.weaponSheet.tileWidth) or 16
-    local bounds = hf.getQuadBounds(pm.perkSheet.imageData, pm.perkSheet.tiles[row][col])
+    local tileW = (wm and wm.weaponSheet and wm.weaponSheet.tileWidth) or 16
+    local quad = pm.perkSheet.tiles[row][col]
+	
+    local bounds = hf.getQuadBounds(pm.perkSheet.imageData, quad)
+
+    local scaledW = bounds.width * scale
+    local scaledH = bounds.height * scale
+
+    local centerX = drawX
+    local centerY = drawY
+
+    if alignh == "start" then
+        centerX = drawX + scaledW * 0.5
+    elseif alignh == "end" then
+        centerX = drawX - scaledW * 0.5
+    end
+
+    if alignv == "start" then
+        centerY = drawY + scaledH * 0.5
+    elseif alignv == "end" then
+        centerY = drawY - scaledH * 0.5
+    end
 
     hf.drawOutlineImage(
         pm.perkSheet.image,
-        pm.perkSheet.tiles[row][col],
-        math.ceil(drawX), math.ceil(drawY),
+        quad,
+        math.ceil(centerX), math.ceil(centerY),
         {
             width = locked and 0 or 1,
             color = drawColor,
             rotation = 0,
             sx = scale,
             sy = scale,
-            ox = ww / 2,
-            oy = ww / 2,
+            ox = tileW / 2,
+            oy = tileW / 2,
             withImage = not locked,
         }
     )
@@ -2843,12 +2923,12 @@ function GameManager:drawPerkIcon(index, drawX, drawY, locked)
     if locked then
         love.graphics.setColor(1, 1, 1, alpha)
         if self.hudLock then
-            love.graphics.draw(self.hudLock, drawX, drawY, 0, scale, scale, ww / 2, ww / 2)
+            love.graphics.draw(self.hudLock, math.ceil(centerX), math.ceil(centerY), 0, scale, scale, tileW / 2, tileW / 2)
         end
         love.graphics.setColor(1, 1, 1)
     end
 
-    return bounds
+    return bounds, centerX, centerY
 end
 
 function GameManager:drawStartChoice()
@@ -2891,7 +2971,7 @@ function GameManager:drawStartChoice()
 
         local weaponUnlockLevel = settings.LEVEL_WEAPONS[self.selectedStartWeapon][2] or 0
         local weaponLocked = (curLevel <= weaponUnlockLevel)
-        local bounds = self:drawWeaponIcon(self.selectedStartWeapon, math.ceil(drawX), math.ceil(drawY), weaponLocked)
+        local bounds, _, _ = self:drawWeaponIcon(self.selectedStartWeapon, math.ceil(drawX), math.ceil(drawY), { locked = weaponLocked })
 
         if curLevel == weaponUnlockLevel + 1 then
             self:drawNewText(math.ceil(drawX), math.ceil(drawY + (bounds and bounds.height or 16) / 2 * scale + 8 * scale))
@@ -2924,7 +3004,7 @@ function GameManager:drawStartChoice()
 
             local perkUnlockLevel = settings.LEVEL_PERKS[self.selectedStartPerk][2] or 0
             local perkLocked = (curLevel <= perkUnlockLevel)
-            local bounds2 = self:drawPerkIcon(self.selectedStartPerk, math.ceil(drawX), math.ceil(drawY), perkLocked)
+            local bounds2, _, _ = self:drawPerkIcon(self.selectedStartPerk, math.ceil(drawX), math.ceil(drawY), { locked = perkLocked })
 
             if curLevel == perkUnlockLevel + 1 then
                 self:drawNewText(math.ceil(drawX), math.ceil(drawY + (bounds2 and bounds2.height or 16) / 2 * scale + 8 * scale))
@@ -3768,16 +3848,17 @@ function GameManager:drawStats()
     local grade = scm:getGrade(self.params.lastLevel)
 
     if not grade then return end
+	
+	local hasUnlocks = self:drawUnlocks()
 
     local layers = {
-        {4, {0, 0, 0}}
+        {4, {0, 0, 0}},
     }
 	
     local fillColor = settings.GRADE_COLORS[grade] or {1, 1, 1}
 
-    local offsetFromBottom = 210
-    local cx = self.screenW * 0.5
-    local cy = self.screenH - offsetFromBottom
+    local cx = hasUnlocks and self.screenW - 380 or self.screenW * 0.5
+    local cy = self.screenH - 215
 
     local circleRadius = 72
     local outerOutlinePad = 4 * settings.ZOOM
@@ -3812,8 +3893,6 @@ function GameManager:drawStats()
     love.graphics.setColor(1, 1, 1)
     love.graphics.setLineWidth(prevLine)
     love.graphics.setFont(prevFont)
-	
-	self:drawUnlocks()
 end
 
 function GameManager:getLowerText()
@@ -4255,20 +4334,20 @@ function GameManager:getTimeRate(tag)
 end
 
 function GameManager:drawUnlocks()
-    if self.identity ~= "level_completed" then return end
+    if self.identity ~= "level_completed" then return false end
 	
 	local lvl = self.params.lastLevel
 	
-	if not lvl or sm:get("level_" .. string.format("%02d", lvl + 1) .. "_grade", "") ~= "" then return end
+	if not lvl or sm:get("level_" .. string.format("%02d", lvl + 1) .. "_grade", "") ~= "" then return false end
 	
-	local padX, padY = 400, 230
-	local newY = 70
+	local padX, padY = 303, 230
+	local barPadX = 350
+	local newY = 75
+	local gap = 80
+	local scale = 3
 	
-	local drawX1 = padX
-	local drawY1 = self.screenH - padY
-	
-	local drawX2 = self.screenW - padX
-	local drawY2 = self.screenH - padY
+	local drawX = padX
+	local drawY = self.screenH - padY
 	
 	local wid
 	for i, w in ipairs(settings.LEVEL_WEAPONS) do
@@ -4279,11 +4358,12 @@ function GameManager:drawUnlocks()
 	end
 	
 	if wid then
-		self:drawWeaponIcon(wid, drawX1, drawY1)
-		self:drawNewText(drawX1, drawY1 + newY)
+		local b, wx, wy = self:drawWeaponIcon(wid, drawX, drawY, { alignh = "start" })
+		self:drawNewText(wx, wy + newY)
+		drawX = drawX + b.width * 3 + gap
 	end
 	
-	if lvl % 2 ~= 0 and lvl ~= 1 then
+	if (lvl == 2 or lvl % 2 ~= 0) and lvl ~= 1 then
 		local pid
 		for i, p in ipairs(settings.LEVEL_PERKS) do
 			if p[2] == lvl then
@@ -4293,13 +4373,35 @@ function GameManager:drawUnlocks()
 		end
 		
 		if pid then
-			self:drawPerkIcon(pid, drawX2, drawY2)
-			self:drawNewText(drawX2, drawY2 + newY)
+			local b, px, py = self:drawPerkIcon(pid, drawX, drawY, { alignh = "start" })
+			self:drawNewText(px, py + newY)
+			drawX = drawX + b.width * 3 + gap
 		end
-	else
-		hud:drawSlow(true, drawX2, drawY2)
-		self:drawNewText(drawX2, drawY2 + newY)
 	end
+	
+	if lvl % 2 == 0 or lvl == 1 then
+		local sx, sy = hud:drawSlow(true, drawX, drawY)
+		self:drawNewText(sx, sy + newY)
+	end
+	
+	return true
+end
+
+function GameManager:setWarningText(tag)
+	self.warningText = self:getGlobal(tag)
+	self:playSound("other/warning")
+	
+	if self._warningRemove then
+		self.warningTimer:cancel(self._warningRemove)
+	end
+	
+	self._warningRemove = self.warningTimer:after(1.75, function()
+		self.warningText = nil
+	end)
+end
+
+function GameManager:getWarningText()
+	return self.warningText ~= nil and tostring(self.warningText) or nil
 end
 
 return GameManager

@@ -1233,7 +1233,7 @@ function Enemy:killPlayer(camera)
 		if settings.GOD_MODE == 1 or settings.GOD_MODE == 3 or self.cantKill then
 			local dx, dy = self.x - player.x, self.y - player.y
 			scm:add("kill", self)
-			self.gm.slow:addBonusTime()
+			self.gm.slow:addBonusTime(self)
 			return self:kill(math.atan2(dy, dx))
 		elseif player:isAlive() then
 			local dx, dy = player.x - self.x, player.y - self.y
@@ -1567,6 +1567,7 @@ function Enemy:drawMark()
 
     if not Enemy._markImage then
         Enemy._markImage = imgs["assets/gfx/imgs/hud/enemy_mark.png"]
+		Enemy._markImage:setFilter("nearest", "nearest")
     end
     local marker = Enemy._markImage
     if not marker then return end

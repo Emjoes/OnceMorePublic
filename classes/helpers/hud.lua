@@ -38,6 +38,29 @@ function Hud:drawUpperText()
 	end
 end
 
+function Hud:drawWarningText()
+	local text = self.gm:getWarningText()
+
+	if text then
+		local prevFont = love.graphics.getFont()
+		
+		local font = self.gm.params.fonts.pixel16
+		love.graphics.setFont(font)
+		
+		local textW = font:getWidth(text)
+		local textH = font:getHeight()
+		
+		love.graphics.setColor(1, 1, 1)
+
+		hf.drawLayeredOutlineText(text, (self.gm.screenW - textW) / 2, self.gm.screenH - textH - self.marginY - 48, {
+			{6, wm.dropColor},
+			{3, {0, 0, 0}},
+		})
+		
+		love.graphics.setFont(prevFont)
+	end
+end
+
 function Hud:drawWeapon()
     if self.gm.player.weapon then
 		local weapon = self.gm.player.weapon
@@ -171,70 +194,97 @@ function Hud:drawBossBar()
 			or not self.gm.boss.hp or not self.gm.boss.maxHp or self.gm.boss.hp == 0
 			or not self.gm.boss.bossName or not self.gm.boss.bossColor
 			or self.gm.state ~= "level" then
-			
 		return
 	end
 
 	local boss = self.gm.boss
 	local font = self.gm.params.fonts.pixel20
 
-	local barW = 720
-	local barH = 18
-	local x = (self.gm.screenW - barW) / 2
-	local y = 25
+	local barW = boss.barLength or 640
+	local barH = boss.barH or 24
+	local x = boss.barX or (self.gm.screenW - barW) / 2
+	local y = boss.barY or 25
 	local border = 3
+	local gap = boss.barGap or 10
 
 	local hp = math.max(0, boss.hp or 0)
 	local maxHp = math.max(1, boss.maxHp or 1)
 	local frac = math.min(1, hp / maxHp)
 
-	local bgR, bgG, bgB, bgA = 0, 0, 0, 1
-	local emptyR, emptyG, emptyB, emptyA = 0.2, 0.2, 0.2, 1
+	local innerColor = boss.barColor or boss.bossColor or {1, 1, 1}
 
-	local nameColor = boss.bossColor or {1, 1, 1, 1}
-	local fillColor = boss.bossColor or {1, 1, 1, 1}
-	local fr, fg, fb, fa = fillColor[1] or 1, fillColor[2] or 1, fillColor[3] or 1, fillColor[4] or 1
+	local function drawStyledBar(px, py, pw, ph, fillFrac)
+		love.graphics.setColor(wm.dropColor)
+		love.graphics.rectangle("fill", px - border * 2, py - border * 2, pw + border * 4, ph + border * 4, 6, 6)
 
-	love.graphics.push()
-	
-	love.graphics.setColor(wm.dropColor)
-	love.graphics.rectangle("fill", x - border * 2, y - border * 2, barW + border * 4, barH + border * 4, 4, 4)
-	
-	love.graphics.setColor(0, 0, 0)
-	love.graphics.rectangle("fill", x - border, y - border, barW + border * 2, barH + border * 2, 4, 4)
+		love.graphics.setColor(0, 0, 0)
+		love.graphics.rectangle("fill", px - border, py - border, pw + border * 2, ph + border * 2, 6, 6)
 
-	love.graphics.setColor(emptyR, emptyG, emptyB, emptyA)
-	love.graphics.rectangle("fill", x, y, barW, barH, 3, 3)
+		love.graphics.setColor(0.2, 0.2, 0.2, 1)
+		love.graphics.rectangle("fill", px, py, pw, ph, 4, 4)
 
-	local fillW = math.max(0, math.floor(barW * frac))
-	if fillW > 0 then
-		love.graphics.setColor(fr, fg, fb, fa)
-		love.graphics.rectangle("fill", x, y, fillW, barH, 3, 3)
+		if fillFrac and fillFrac > 0 then
+			local fw = math.floor(pw * math.max(0, math.min(1, fillFrac)))
+			if fw > 0 then
+				love.graphics.setColor(1, 1, 1)
+				love.graphics.rectangle("fill", px, py, fw, ph, 4, 4)
+
+				local innerPad = 2
+				if fw - innerPad * 2 > 0 then
+					love.graphics.setColor(innerColor[1], innerColor[2], innerColor[3], innerColor[4] or 1)
+					love.graphics.rectangle("fill", px + innerPad, py + innerPad,
+						math.max(0, fw - innerPad * 2), math.max(0, ph - innerPad * 2), 3, 3)
+				end
+			end
+		end
 	end
 
-	love.graphics.setColor(0, 0, 0, 0.08)
-	love.graphics.rectangle("fill", x + fillW, y, barW - fillW, barH, 3, 3)
-	
-	love.graphics.setColor(0, 0, 0)
-	love.graphics.rectangle("fill", x + barW / 2 - border / 2, y, border, barH)
+	love.graphics.push()
 
-	local nameText = tostring(boss.bossName)
+	local halfW = math.floor((barW - gap) / 2)
+	local combinedW = halfW * 2 + gap
+	local startX = x + math.floor((barW - combinedW) / 2)
+	local leftX = startX
+	local rightX = startX + halfW + gap
+
+	local totalFillPixels = math.floor(barW * frac)
+	local leftFillPixels = math.min(barW / 2, totalFillPixels)
+	local rightFillPixels = math.max(0, math.min(barW / 2, totalFillPixels - leftFillPixels))
+
+	drawStyledBar(leftX, y, halfW, barH, leftFillPixels / math.max(1, barW / 2))
+	drawStyledBar(rightX, y, halfW, barH, rightFillPixels / math.max(1, barW / 2))
+
+	local numTicks = 3
+	local smallW = 2
+	local smallH = 10
+	local centerY = y + math.floor((barH - smallH) / 2)
+
+	local function drawTicksForHalf(px, pw, n)
+		if pw <= 0 or n <= 0 then return end
+		local step = pw / (n + 1)
+		for i = 1, n do
+			local cx = px + step * i
+			local drawX = math.floor(cx - smallW / 2) + 0.5
+			love.graphics.rectangle("fill", drawX, centerY, smallW, smallH)
+		end
+	end
+
+	love.graphics.setColor(0, 0, 0, 1)
+	drawTicksForHalf(leftX, halfW, numTicks)
+	drawTicksForHalf(rightX, halfW, numTicks)
+
+	local nameText = tostring(boss.bossName or "")
 	local nameW = font and font:getWidth(nameText) or 0
-	local nameH = font and font:getHeight() or 0
-	local nameX = (boss.gm.screenW - nameW) / 2
 	local nameY = y + barH + 20
-
-	love.graphics.setColor(nameColor[1] or 1, nameColor[2] or 1, nameColor[3] or 1, nameColor[4] or 1)
+	love.graphics.setColor(innerColor[1] or 1, innerColor[2] or 1, innerColor[3] or 1, innerColor[4] or 1)
 	local prevFont = love.graphics.getFont()
 	love.graphics.setFont(font)
-	
-	hf.drawLayeredOutlineText(nameText, nameX, nameY, {
+	hf.drawLayeredOutlineText(nameText, (self.gm.screenW - nameW) / 2, nameY, {
 		{6, wm.dropColor},
 		{3, {0, 0, 0}},
 	})
-
 	love.graphics.setFont(prevFont)
-	
+
 	love.graphics.pop()
 end
 
@@ -288,9 +338,13 @@ function Hud:drawSlow(unlock, drawX, drawY)
 		totalW = totalW + w
 	end
 	totalW = totalW + gap * (n - 1)
+	
+	if unlock then
+		drawX = drawX + totalW / 2
+	end
 
 	local startX = unlock and drawX - totalW / 2 or (self.gm.screenW - totalW) / 2
-	local y = unlock and drawY + 12 or self.gm.screenH - self.marginY - mainBarH - 8
+	local y = unlock and drawY + 12 or self.gm.screenH - self.marginY - mainBarH - 2
 
 	local emptyR, emptyG, emptyB, emptyA = 0.2, 0.2, 0.2, 1
 	local function drawStyledBar(px, py, pw, ph, fillFrac)
@@ -329,7 +383,7 @@ function Hud:drawSlow(unlock, drawX, drawY)
 		drawStyledBar(curX, y, bw, mainBarH, localFill)
 
 		local smallW = 2
-		local smallH = math.max(2, math.floor(mainBarH * 0.45))
+		local smallH = 10
 		love.graphics.setColor(0, 0, 0, 1)
 
 		local k = 1
@@ -370,6 +424,8 @@ function Hud:drawSlow(unlock, drawX, drawY)
 	love.graphics.pop()
 
 	love.graphics.setColor(1, 1, 1)
+	
+	return drawX, drawY
 end
 
 function Hud:drawEnemyMarks()
@@ -389,6 +445,8 @@ function Hud:draw()
 	self:drawUpperText()
 	
 	if self.gm.player and self.gm.player:isAlive() then
+		self:drawWarningText()
+		
 		self:drawBossBar()
 	
 		hf.timeDelayEffect(function()

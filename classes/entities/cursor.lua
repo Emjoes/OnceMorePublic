@@ -6,6 +6,7 @@ Cursor.__index = Cursor
 function Cursor:new()
     local self = setmetatable({}, Cursor)
     self.image = imgs["assets/gfx/imgs/hud/cursor.png"]
+	self.image:setFilter("nearest", "nearest")
     self.offsetX = self.image:getWidth() / 2
     self.offsetY = self.image:getHeight() / 2
     return self

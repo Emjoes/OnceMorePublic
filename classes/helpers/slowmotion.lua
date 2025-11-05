@@ -20,8 +20,8 @@ function SlowMotion:new(gm, opts)
     if self.timeLeft > self.maxTime then self.timeLeft = self.maxTime end
     if self.timeLeft < 0 then self.timeLeft = 0 end
 	
-	self.tickTime = 2.0
-	self.tickTimeBig = 6.0
+	self.tickTime = opts.tickTime or 2.0
+	self.tickTimeBig = opts.tickTimeBig or 6.0
 
     self.regenDelay = tonumber(opts.regenDelay) or 3.0
     self.regenRate = tonumber(opts.regenRate) or 0.75
@@ -163,8 +163,8 @@ function SlowMotion:addTime(seconds)
     self.timeLeft = math.min(self.maxTime, self.timeLeft + seconds)
 end
 
-function SlowMotion:addBonusTime()
-	if scm.lastMessage and scm.lastMessage.count then
+function SlowMotion:addBonusTime(enemy)
+	if scm.lastMessage and scm.lastMessage.count and not enemy.hp then
 		self:addTime(self.addBonus + self.addBonusScale * scm.lastMessage.count)
 	end
 end

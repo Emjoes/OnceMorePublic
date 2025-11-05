@@ -49,7 +49,7 @@ options.load()
 
 function love.load()
     next_time = love.timer.getTime()
-	
+	love.window.setVSync(1)
 	local w, h = tostring(options.video.window):match("^(%d+)%s*[xX]%s*(%d+)$")
 	if w and h then
 		w = tonumber(w)
@@ -70,7 +70,6 @@ function love.load()
 	end
 
 	canvas = love.graphics.newCanvas(settings.BASE_WIDTH, settings.BASE_HEIGHT, {format = "srgba8"})
-	
 	imgs, imgsdata = scanImages("assets/gfx/imgs")
 	audios = scanAudio("assets/sfx")
 	
@@ -222,7 +221,6 @@ function love.load()
 	_orig_mousereleased = love.mousereleased
 
 	love.draw = function()
-		recomputeScreenTransform()
 		local screenW, screenH = love.graphics.getDimensions()
 		local scale = screen_scale
 		local offsetX = screen_offset_x
@@ -250,7 +248,7 @@ function love.load()
 			end
 			
 			if settings.DEBUG == 1 then
-				local buildText = "Build " .. settings.VERSION
+				local buildText = "Version " .. settings.VERSION
 				local textWidth = fonts.pixel12:getWidth(buildText)
 				love.graphics.print(buildText, canvas:getWidth() - textWidth - 1, 1)
 				
@@ -323,10 +321,6 @@ function love.load()
 	end
 end
 
-function love.resize(w, h)
-	recomputeScreenTransform()
-end
-
 function love.update(dt)
 	recomputeScreenTransform()
 	
@@ -351,15 +345,15 @@ function love.wheelmoved(x, y)
 end
 
 function love.keypressed(key, scancode)
-	if settings.DEBUG == 1 then
-		if key == "f1" then
-			if profiler.active then
-				profiler:stopAndWriteReport()
-			else
-				profiler:start()
-			end
-		end
-	end
+	-- if settings.DEBUG == 1 and settings.WEB_BUILD == 0 then
+		-- if key == "f1" then
+			-- if profiler.active then
+				-- profiler:stopAndWriteReport()
+			-- else
+				-- profiler:start()
+			-- end
+		-- end
+	-- end
 end
 
 function love.focus(f)

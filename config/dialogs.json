@@ -112,6 +112,10 @@
 		"stat_death":          "Смерти",
 		"stat_grade":          "Оценка",
 		
+		"no_ammo":             "нет патронов",
+		"no_dash":             "рывок еще не готов",
+		"no_slow":             "нет зарядов замедления",
+		
 		"demo_thanks":         "Спасибо за прохождение демоверсии!",
 		"demo_text":           "Я благодарен вам за то, что вы добрались до конца!
 		                        Вы действительно крутой игрок! Если у вас есть мысли,
@@ -464,6 +468,10 @@
 		"stat_total":          "Total",
 		"stat_death":          "Deaths",
 		"stat_grade":          "Grade",
+		
+		"no_ammo":             "out of ammo",
+		"no_dash":             "dash is recharging",
+		"no_slow":             "no slow charge",
 		
 		"demo_thanks":         "Thank you for completing the demo!",
 		"demo_text":           "I truly appreciate that you made it to the end!

@@ -89,7 +89,6 @@ function Profiler:update(dt)
     if not self.active then return end
     local now = love and love.timer.getTime() or os.time()
     if now >= self.nextLog then
-        self:logMemorySnapshot()
         self.nextLog = now + self.logInterval
     end
 end

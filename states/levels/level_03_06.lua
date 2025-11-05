@@ -68,7 +68,7 @@ function level:script()
 		{"walk", 6, 30.5},
 		{"turn", 180},
 		{"stay", -1},
-	}):setNewWeapon("minigun"):setAlwaysTriggered():setRotation(180):setRadius(500):setBoss(self:getBoss("derrick", 30))
+	}):setNewWeapon("minigun"):setAlwaysTriggered():setRotation(180):setRadius(500):setBoss(self:getBoss("derrick", 40))
 	self.boss.weapon.cooldown = 1.75
 	
 	self:closeDoors(3, 4, true)
@@ -96,7 +96,7 @@ end
 
 function level:update(dt)
 	if self.player and self.player:isAlive() and self.boss then
-		if self.boss:isAlive() and self.boss.hp > 0 and self.boss.hp <= 15 and not slm.hasLines() then
+		if self.boss:isAlive() and self.boss.hp > 0 and self.boss.hp <= 20 and not slm.hasLines() then
 			self:addSniperLine("h", 20, 29, -25, 1, 4)
 			self:addSniperLine("h", 32, 41, -25, 1, 4)
 		elseif self.boss.bossName and self.boss.hp == 0 and self:getProgress() < 4 then

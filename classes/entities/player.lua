@@ -355,8 +355,13 @@ function Player:mousepressed(x, y, button, gm)
 				return
 			end
 		
-			if self.weapon and self.weapon.isAutomatic == false then
-				self:tryShoot(gm.params.camera, gm.params.world)
+			if self.weapon then
+				if self.weapon.ammo == 0 then
+					self.gm:setWarningText("no_ammo")
+				end
+				if self.weapon.isAutomatic == false then
+					self:tryShoot(gm.params.camera, gm.params.world)
+				end
 			end 
 		elseif button == 2 and not gm.cantAimPlayer then
 			if gm.state == "level" and not gm.startName
@@ -683,7 +688,7 @@ function Player:startFalling()
 end
 
 function Player:getCorrectionAngle()
-	if not self.weapon then return 0 end
+	if not self.weapon or self.gm.state ~= "level" then return 0 end
 
 	local ax, ay = self.x, self.y
 	local dx, dy = self.gm.params.camera:getMousePosition()
