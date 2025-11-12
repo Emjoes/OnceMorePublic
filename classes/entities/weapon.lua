@@ -1,12 +1,3 @@
-local hf = require "classes.helpers.helpfunctions"
-
-local am = require "classes.managers.audiomanager"
-local bm = require "classes.managers.bulletmanager"
-local scm = require "classes.managers.scoremanager"
-
-local settings = require "config.settings"
-local options = require "config.options"
-
 local Weapon = {}
 Weapon.__index = Weapon
 

@@ -1,8 +1,3 @@
-local am = require "classes.managers.audiomanager"
-
-local hf = require "classes.helpers.helpfunctions"
-local settings = require "config.settings"
-
 local Glass = {}
 Glass.__index = Glass
 

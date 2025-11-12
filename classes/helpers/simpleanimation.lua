@@ -1,7 +1,3 @@
-local TileSheet = require "classes.helpers.tilesheet"
-
-local settings = require "config.settings"
-
 local SimpleAnimation = {}
 SimpleAnimation.__index = SimpleAnimation
 

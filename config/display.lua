@@ -1,7 +1,5 @@
 local Display = {}
 
-local settings = require "config.settings"
-
 local function getDesktopSize(displayIndex)
     displayIndex = displayIndex or 1
     if love.window.getDesktopDimensions then

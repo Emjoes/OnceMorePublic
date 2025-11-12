@@ -1,6 +1,3 @@
-local hf = require "classes.helpers.helpfunctions"
-local options = require "config.options"
-
 local AudioManager = {}
 AudioManager.__index = AudioManager
 

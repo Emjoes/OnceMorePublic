@@ -1,7 +1,3 @@
-local hf = require "classes.helpers.helpfunctions"
-
-local settings = require "config.settings"
-
 local TileLayer = {}
 TileLayer.__index = TileLayer
 

@@ -1,5 +1,3 @@
-local settings = require "config.settings"
-
 local SpriteSheet = {}
 SpriteSheet.__index = SpriteSheet
 

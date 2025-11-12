@@ -1,11 +1,3 @@
-local Timer = require "libraries.hump.timer"
-
-local hf = require "classes.helpers.helpfunctions"
-
-local am = require "classes.managers.audiomanager"
-
-local settings = require "config.settings"
-
 local Autodoor = {}
 Autodoor.__index = Autodoor
 

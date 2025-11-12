@@ -1,5 +1,3 @@
-local json = require "libraries.dkjson"
-
 local SaveManager = {}
 SaveManager.__index = SaveManager
 

@@ -1,17 +1,3 @@
-local TileSheet = require "classes.helpers.tilesheet"
-local SimpleAnimation = require "classes.helpers.simpleanimation"
-
-local hf = require "classes.helpers.helpfunctions"
-
-local am = require "classes.managers.audiomanager"
-local bm = require "classes.managers.bulletmanager"
-local cm = require "classes.managers.corpsemanager"
-local scm = require "classes.managers.scoremanager"
-local wm = require "classes.managers.weaponmanager"
-
-local settings = require "config.settings"
-local options = require "config.options"
-
 local Enemy = {}
 Enemy.__index = Enemy
 

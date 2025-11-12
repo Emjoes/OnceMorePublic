@@ -1,8 +1,3 @@
-local json = require "libraries.dkjson"
-
-local settings = require "config.settings"
-local display = require "config.display"
-
 local options = {}
 
 local defaultSettings = {

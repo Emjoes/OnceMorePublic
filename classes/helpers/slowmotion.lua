@@ -1,5 +1,3 @@
-local scm = require "classes.managers.scoremanager"
-
 local SlowMotion = {}
 SlowMotion.__index = SlowMotion
 

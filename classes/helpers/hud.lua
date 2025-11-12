@@ -1,11 +1,3 @@
-local hf = require "classes.helpers.helpfunctions"
-
-local pm = require "classes.managers.perkmanager"
-local scm = require "classes.managers.scoremanager"
-local wm = require "classes.managers.weaponmanager"
-
-local settings = require "config.settings"
-
 local Hud = {}
 Hud.__index = Hud
 

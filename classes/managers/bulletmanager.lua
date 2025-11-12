@@ -1,9 +1,3 @@
-local hf = require "classes.helpers.helpfunctions"
-
-local scm = require "classes.managers.scoremanager"
-
-local settings = require "config.settings"
-
 local BulletManager = {
     bullets = {},
     bulletImage = imgs["assets/gfx/imgs/entities/bullet.png"]

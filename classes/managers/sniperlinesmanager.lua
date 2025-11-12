@@ -1,7 +1,3 @@
-local Timer = require "libraries.hump.timer"
-
-local settings = require "config.settings"
-
 local SniperLinesManager = {}
 
 local lines = {}

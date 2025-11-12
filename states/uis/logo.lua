@@ -1,7 +1,3 @@
-local Gamestate = require "libraries.hump.gamestate"
-
-local GameManager = require "classes.managers.gamemanager"
-
 local ui = GameManager:new("ui")
 
 local PRE_BLACK = 1.2

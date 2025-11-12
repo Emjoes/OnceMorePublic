@@ -1,13 +1,3 @@
-local Timer = require "libraries.hump.timer"
-
-local GameManager = require "classes.managers.gamemanager"
-local sm = require "classes.managers.savemanager"
-local slm = require "classes.managers.sniperlinesmanager"
-local wm = require "classes.managers.weaponmanager"
-
-local settings = require "config.settings"
-local options = require "config.options"
-
 local level = GameManager:new("level")
 
 function level:load()

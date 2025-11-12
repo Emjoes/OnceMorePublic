@@ -1,7 +1,3 @@
-local wm = require "classes.managers.weaponmanager"
-
-local settings = require "config.settings"
-
 local ObjectManager = {}
 ObjectManager.__index = ObjectManager
 

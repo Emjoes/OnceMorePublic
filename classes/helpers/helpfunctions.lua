@@ -1,5 +1,3 @@
-local options = require "config.options"
-
 local HelpFunctions = {}
 
 HelpFunctions.outlineShader = love.graphics.newShader[[

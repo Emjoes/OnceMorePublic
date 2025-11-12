@@ -1,28 +1,55 @@
-pl = require "classes.helpers.palette"
+function loadModules()
+	utf8            = require "utf8"
 
-local wf = require "libraries.windfield"
-local moonshine = require "libraries.moonshine"
-local Gamestate = require "libraries.hump.gamestate"
-local Timer = require "libraries.hump.timer"
-local Camera = require "libraries.stalker_x"
-local suit = require "libraries.suit"
+	json            = require "libraries.dkjson"
+	Gamestate       = require "libraries.hump.gamestate"
+	Timer           = require "libraries.hump.timer"
+	moonshine       = require "libraries.moonshine"
+	ProFi           = require "libraries.profi"
+	Camera          = require "libraries.stalker_x"
+	suit            = require "libraries.suit"
+	wf              = require "libraries.windfield"
 
-local Cursor = require "classes.entities.cursor"
+	display         = require "config.display"
+	options         = require "config.options"
+	profiler        = require "config.profiler"
+	settings        = require "config.settings"
+	theme           = require "config.theme"
 
-local hf = require "classes.helpers.helpfunctions"
+	Autodoor        = require "classes.entities.autodoor"
+	Crane           = require "classes.entities.crane"
+	Cursor          = require "classes.entities.cursor"
+	Door            = require "classes.entities.door"
+	Enemy           = require "classes.entities.enemy"
+	Glass           = require "classes.entities.glass"
+	Object          = require "classes.entities.object"
+	Player          = require "classes.entities.player"
+	Weapon          = require "classes.entities.weapon"
 
-local am = require "classes.managers.audiomanager"
-local sm = require "classes.managers.savemanager"
-local slm = require "classes.managers.sniperlinesmanager"
+	ga              = require "classes.helpers.googleanalytics"
+	hf              = require "classes.helpers.helpfunctions"
+	hud             = require "classes.helpers.hud"
+	pl              = require "classes.helpers.palette"
+	SimpleAnimation = require "classes.helpers.simpleanimation"
+	slow            = require "classes.helpers.slowmotion"
+	SpriteSheet     = require "classes.helpers.spritesheet"
+	TileLayer       = require "classes.helpers.tilelayer"
+	TileSheet       = require "classes.helpers.tilesheet"
 
-local display = require "config.display"
-local settings = require "config.settings"
-local options = require "config.options"
-local theme = require "config.theme"
-local profiler = require "config.profiler"
+	GameManager     = require "classes.managers.gamemanager"
+	am              = require "classes.managers.audiomanager"
+	bm              = require "classes.managers.bulletmanager"
+	cm              = require "classes.managers.corpsemanager"
+	om              = require "classes.managers.objectmanager"
+	pm              = require "classes.managers.perkmanager"
+	sm              = require "classes.managers.savemanager"
+	scm             = require "classes.managers.scoremanager"
+	slm             = require "classes.managers.sniperlinesmanager"
+	tm              = require "classes.managers.textmanager"
+	wm              = require "classes.managers.weaponmanager"
+end
 
 local camera, cursor, player, fonts, gamestates
-
 local _orig_getPosition, _orig_setPosition, _orig_mousepressed, _orig_mousereleased
 local cached_mouse_gx, cached_mouse_gy = 0, 0
 local screen_scale, screen_offset_x, screen_offset_y = 1, 0, 0
@@ -44,12 +71,19 @@ local function screenToGame(mx, my)
     return gx, gy
 end
 
-sm:load()
-options.load()
-
 function love.load()
     next_time = love.timer.getTime()
-	love.window.setVSync(1)
+
+	imgs, imgsdata = scanImages("assets/gfx/imgs")
+	audios = scanAudio("assets/sfx")
+	
+	loadModules()
+
+	sm:load()
+	options.load()
+	
+	canvas = love.graphics.newCanvas(settings.BASE_WIDTH, settings.BASE_HEIGHT, {format = "srgba8"})
+
 	local w, h = tostring(options.video.window):match("^(%d+)%s*[xX]%s*(%d+)$")
 	if w and h then
 		w = tonumber(w)
@@ -68,70 +102,66 @@ function love.load()
 			jit.opt.start("hotloop=2", "maxmcode=200")
 		end
 	end
-
-	canvas = love.graphics.newCanvas(settings.BASE_WIDTH, settings.BASE_HEIGHT, {format = "srgba8"})
-	imgs, imgsdata = scanImages("assets/gfx/imgs")
-	audios = scanAudio("assets/sfx")
 	
 	if settings.DEBUG == 0 then
-		settings.GOD_MODE = 0
-		settings.START_STATE = "logo"
-		settings.MOVE_CAMERA = 0
-		settings.SHOW_HITBOX = 0
-		settings.SHOW_AREAS = 0
+		settings.START_STATE   = "logo"
+		settings.GOD_MODE      = 0
+		settings.MOVE_CAMERA   = 0
+		settings.SHOW_HITBOX   = 0
+		settings.SHOW_AREAS    = 0
 		settings.SHOW_PATHFIND = 0
 		settings.SHOW_BEHAVIOR = 0
-		settings.SHOW_GRID = 0
+		settings.SHOW_GRID     = 0
 	end
 
 	gamestates = {
-		logo = require "states.uis.logo",
+		logo            = require "states.uis.logo",
 	
-		console = require "states.uis.console",
+		console         = require "states.uis.console",
 		
-		main_menu = require "states.uis.main_menu",
-		options_menu = require "states.uis.options_menu",
-		levels_menu = require "states.uis.levels_menu",
-		pause_menu = require "states.uis.pause_menu",
+		main_menu       = require "states.uis.main_menu",
+		options_menu    = require "states.uis.options_menu",
+		levels_menu     = require "states.uis.levels_menu",
+		pause_menu      = require "states.uis.pause_menu",
 		level_completed = require "states.uis.level_completed",
 		
-		confirm_menu = require "states.uis.confirm_menu",
+		confirm_menu    = require "states.uis.confirm_menu",
 		
-		scene_restart = require "states.scenes.scene_restart",
-		scene_end = require "states.scenes.scene_end",
+		scene_restart   = require "states.scenes.scene_restart",
+		scene_end       = require "states.scenes.scene_end",
 		
-		level_01_01 = require "states.levels.level_01_01",
-		level_01_02 = require "states.levels.level_01_02",
+		level_01_01     = require "states.levels.level_01_01",
+		level_01_02     = require "states.levels.level_01_02",
 		
-		scene_01_01 = require "states.scenes.scene_01_01",
-		scene_01_02 = require "states.scenes.scene_01_02",
-		scene_01_03 = require "states.scenes.scene_01_03",
+		scene_01_01     = require "states.scenes.scene_01_01",
+		scene_01_02     = require "states.scenes.scene_01_02",
+		scene_01_03     = require "states.scenes.scene_01_03",
 		
-		level_02_01 = require "states.levels.level_02_01",
-		level_02_02 = require "states.levels.level_02_02",
-		level_02_03 = require "states.levels.level_02_03",
+		level_02_01     = require "states.levels.level_02_01",
+		level_02_02     = require "states.levels.level_02_02",
+		level_02_03     = require "states.levels.level_02_03",
 		
-		scene_02_01 = require "states.scenes.scene_02_01",
+		scene_02_01     = require "states.scenes.scene_02_01",
 		
-		level_03_01 = require "states.levels.level_03_01",
-		level_03_02 = require "states.levels.level_03_02",
-		level_03_03 = require "states.levels.level_03_03",
-		level_03_04 = require "states.levels.level_03_04",
-		level_03_05 = require "states.levels.level_03_05",
-		level_03_06 = require "states.levels.level_03_06",
+		level_03_01     = require "states.levels.level_03_01",
+		level_03_02     = require "states.levels.level_03_02",
+		level_03_03     = require "states.levels.level_03_03",
+		level_03_04     = require "states.levels.level_03_04",
+		level_03_05     = require "states.levels.level_03_05",
+		level_03_06     = require "states.levels.level_03_06",
 	}
 
 	fonts = {
-		pixel12 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 12),
-		pixel16 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 16),
-		pixel20 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 20),
-		pixel24 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 24),
-		pixel28 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 28),
-		pixel32 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 32),
-		pixel48 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 48),
-		pixel64 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 64),
-		pixel72 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 72),
-		pixel96 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 96),
+		pixel12  = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 12),
+		pixel16  = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 16),
+		pixel20  = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 20),
+		pixel24  = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 24),
+		pixel28  = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 28),
+		pixel32  = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 32),
+		pixel48  = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 48),
+		pixel64  = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 64),
+		pixel72  = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 72),
+		pixel96  = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 96),
 		pixel128 = love.graphics.newFont("assets/gfx/fonts/PressStart2P-Regular.ttf", 128),
 	}
 

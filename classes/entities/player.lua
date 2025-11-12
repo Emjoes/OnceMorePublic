@@ -1,20 +1,3 @@
-local Timer = require "libraries.hump.timer"
-
-local Weapon = require "classes.entities.weapon"
-
-local TileSheet = require "classes.helpers.tilesheet"
-local SimpleAnimation = require "classes.helpers.simpleanimation"
-local hf = require "classes.helpers.helpfunctions"
-
-local am = require "classes.managers.audiomanager"
-local cm = require "classes.managers.corpsemanager"
-local pm = require "classes.managers.perkmanager"
-local scm = require "classes.managers.scoremanager"
-local wm = require "classes.managers.weaponmanager"
-
-local settings = require "config.settings"
-local options = require "config.options"
-
 local Player = {}
 Player.__index = Player
 
@@ -70,15 +53,35 @@ function Player:new(world, x, y)
 				self._startFalling = true
 			end
 			contact:setEnabled(false)
-		elseif col1.collision_class == "Player" and 
-				(col2.collision_class == "Object"
+
+		elseif col1.collision_class == "Player" and
+			   (col2.collision_class == "Object"
 				or col2.collision_class == "InvWall"
 				or col2.collision_class == "Wall"
-				or col2.collision_class == "Door"
+				or col2.collision_class == "Glass"
+				or col2.collision_class == "Door" and col2.owner.name == "Autodoor"
+				or col2.collision_class == "Door" and col2.owner.name == "Door" and col2.owner.closed
 				or col2.collision_class == "Enemy") then
-				
-			self.isDashing = false
-			self.canDash = true
+
+			if not self.isDashing then return end
+
+			local nx, ny = contact:getNormal()
+			local dx, dy = self.dash_dir_x, self.dash_dir_y
+
+			local len = math.sqrt(dx * dx + dy * dy)
+			if len == 0 then
+				self:stopDashing()
+				return
+			end
+			dx, dy = dx / len, dy / len
+
+			local dot = nx * dx + ny * dy
+			
+			if dot < -0.5 then
+				self:stopDashing()
+			else
+				contact:setEnabled(true)
+			end
 		end
 	end)
 
@@ -86,11 +89,15 @@ function Player:new(world, x, y)
 end
 
 function Player:update(camera, world, state, start, dt, timeScale)
-	if self._startFalling then
-		self:startFalling()
-	end
+	if self:isAlive() then
+		if self._startFalling then
+			self:startFalling()
+		end
+		
+		if self.gm:isActiveSelectedPerk("dash") and self.isDashing then
+			self:stopDashing()
+		end
 	
-	if self:isAlive() then	
 		self.x, self.y = self.collider:getPosition()
 		
 		if self.manualTarget then
@@ -570,8 +577,7 @@ function Player:tryDash()
 		end
 	end
 
-	self.isDashing = true
-	self.canDash = false
+	self:startDashing()
 
 	self.dash_start_x = startX
 	self.dash_start_y = startY
@@ -589,9 +595,6 @@ function Player:tryDash()
 
 	self.legsAnimation.currentFrame = 4
 	self.legsRotation = self.rotation
-
-	self._dash_cooldown_timer_obj = (self.gm and self.gm.slowTimer) or Timer
-	self._dash_cooldown_handle = nil
 
 	return true
 end
@@ -663,8 +666,8 @@ function Player:startFalling()
 
 	self.isFalling = true
 	self._startFalling = false
+	self:stopDashing()
 	self.canDash = false
-	self.isDashing = false
 
 	self:stopMoving()
 
@@ -761,7 +764,7 @@ function Player:checkDashing()
 	end
 
 	if traveled >= (self.dash_dist or 0) then
-		self.isDashing = false
+		self:stopDashing()
 
 		if self.collider.setLinearVelocity then
 			pcall(function() self.collider:setLinearVelocity(0, 0) end)
@@ -781,16 +784,20 @@ function Player:checkDashing()
 		self.dash_desired_speed = nil
 		self._dash_last_trail_at = nil
 		self._dash_trail_spacing = nil
+	end
+end
 
-		local cd = settings.PLAYER_DASH_COOLDOWN or 1
-		local timerObj = self._dash_cooldown_timer_obj or Timer
-		pcall(function()
-			if timerObj.after then
-				self._dash_cooldown_handle = timerObj:after(cd, function() self.canDash = true end)
-			else
-				self.canDash = true
-			end
-		end)
+function Player:startDashing()
+	if self:isAlive() then
+		self.isDashing = true
+		self.canDash = false
+	end
+end
+
+function Player:stopDashing()
+	if self:isAlive() then
+		self.isDashing = false
+		self.canDash = true
 	end
 end
 

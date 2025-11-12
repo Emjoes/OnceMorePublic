@@ -1,10 +1,3 @@
-local Timer = require "libraries.hump.timer"
-
-local GameManager = require "classes.managers.gamemanager"
-local wm = require "classes.managers.weaponmanager"
-
-local settings = require "config.settings"
-
 local scene = GameManager:new("scene")
 
 function scene:load()

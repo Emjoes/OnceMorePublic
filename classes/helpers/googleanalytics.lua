@@ -1,5 +1,3 @@
-local settings = require "config.settings"
-
 local GoogleAnalytics = {}
 
 function GoogleAnalytics:send(data)

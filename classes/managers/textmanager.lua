@@ -1,13 +1,3 @@
-local utf8 = require "utf8"
-
-local json = require "libraries.dkjson"
-
-local hf = require "classes.helpers.helpfunctions"
-
-local settings = require "config.settings"
-local options = require "config.options"
-local theme = require "config.theme"
-
 local TextManager = {}
 TextManager.__index = TextManager
 

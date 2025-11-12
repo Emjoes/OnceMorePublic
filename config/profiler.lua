@@ -1,6 +1,5 @@
-local ProFi = require "libraries.profi"
-
 local Profiler = {}
+
 Profiler.active = false
 Profiler.startTime = 0
 Profiler.logInterval = 5

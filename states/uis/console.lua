@@ -1,12 +1,3 @@
-local utf8 = require "utf8"
-
-local Gamestate = require "libraries.hump.gamestate"
-
-local GameManager = require "classes.managers.gamemanager"
-local wm = require "classes.managers.weaponmanager"
-
-local settings = require "config.settings"
-
 local console = GameManager:new("ui")
 
 local WIN_W, WIN_H = settings.BASE_WIDTH - 95, settings.BASE_HEIGHT - 95

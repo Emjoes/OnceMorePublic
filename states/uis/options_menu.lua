@@ -1,11 +1,3 @@
-local Gamestate = require "libraries.hump.gamestate"
-
-local GameManager = require "classes.managers.gamemanager"
-local sm = require "classes.managers.savemanager"
-
-local settings = require "config.settings"
-local options = require "config.options"
-
 local ui = GameManager:new("ui")
 
 function ui:load()

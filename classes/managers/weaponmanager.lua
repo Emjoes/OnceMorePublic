@@ -1,7 +1,3 @@
-local Weapon = require "classes.entities.weapon"
-
-local TileSheet = require "classes.helpers.tilesheet"
-
 local WeaponManager = {
     weaponSheet = TileSheet:new("assets/gfx/imgs/hud/weapon_icons.png", 64, 64),
 

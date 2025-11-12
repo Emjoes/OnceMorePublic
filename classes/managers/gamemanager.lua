@@ -1,38 +1,3 @@
-local Gamestate = require "libraries.hump.gamestate"
-local Timer = require "libraries.hump.timer"
-local suit = require "libraries.suit"
-
-local Player = require "classes.entities.player"
-local Enemy = require "classes.entities.enemy"
-local Glass = require "classes.entities.glass"
-local Door = require "classes.entities.door"
-local Autodoor = require "classes.entities.autodoor"
-local Object = require "classes.entities.object"
-
-local TileSheet = require "classes.helpers.tilesheet"
-local TileLayer = require "classes.helpers.tilelayer"
-local SimpleAnimation = require "classes.helpers.simpleanimation"
-local SpriteSheet = require "classes.helpers.spritesheet"
-local hf = require "classes.helpers.helpfunctions"
-local ga = require "classes.helpers.googleanalytics"
-local hud = require "classes.helpers.hud"
-local slow = require "classes.helpers.slowmotion"
-
-local am = require "classes.managers.audiomanager"
-local bm = require "classes.managers.bulletmanager"
-local cm = require "classes.managers.corpsemanager"
-local om = require "classes.managers.objectmanager"
-local pm = require "classes.managers.perkmanager"
-local sm = require "classes.managers.savemanager"
-local scm = require "classes.managers.scoremanager"
-local slm = require "classes.managers.sniperlinesmanager"
-local tm = require "classes.managers.textmanager"
-local wm = require "classes.managers.weaponmanager"
-
-local settings = require "config.settings"
-local options = require "config.options"
-local theme = require "config.theme"
-
 local GameManager = {}
 GameManager.__index = GameManager
 

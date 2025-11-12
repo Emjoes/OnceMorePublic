@@ -1,5 +1,3 @@
-local Gamestate = require "libraries.hump.gamestate"
-
 local ScoreManager = {}
 
 local love_timer = love and love.timer

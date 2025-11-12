@@ -1,5 +1,3 @@
-local settings = require "config.settings"
-
 local Cursor = {}
 Cursor.__index = Cursor
 

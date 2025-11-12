@@ -1,8 +1,3 @@
-local GameManager = require "classes.managers.gamemanager"
-
-local settings = require "config.settings"
-local options = require "config.options"
-
 local ui = GameManager:new("ui")
 
 function ui:load()
