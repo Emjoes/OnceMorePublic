@@ -18,9 +18,8 @@ function level:script()
 		self.wasTutorial = true
 	end
 	
-	self:createPlayer(2.5, 5)
-	self.player:setPosition(10.5, 26.5)
-	self.player.rotation = math.pi
+	self:createPlayer(10.5, 13.5)
+	self.player.rotation = math.pi / 2
 	
 	self:lockCamera(10, 26)
 
@@ -32,12 +31,13 @@ function level:script()
 		self:setState("level")
 	end
 	
-	self.boss = self:createEnemy(2, -2, 26.5, {
-		{"walk", -2, 26.5},
+	self.boss = self:createEnemy(2, 3, 50, {
+		{"walk", 3, 50},
+		{"turn", 180},
 		{"stay", -1},
 	}):setFrozen(true):setKilling(false)
 	
-	self.crane = Crane:new(-2, 26.5, {gm = self, offsetRow = -3.5})
+	self.crane = Crane:new(-2, 26.5, {gm = self, offsetRow = -2.5})
 	
 	self:addBlackFog(1, 3, 3, 3)
 	self:addBlackFog(1, 6, 3, 3)
@@ -47,9 +47,10 @@ function level:script()
 	self:setExitArrow(17.5, 48)
 	self:setExitCollider(16.5, 44.5, 3, 1.5)
 	
-	self.firstTutorialHole = nil
 	self.selectedStartPerk = self.wasTutorial and 1 or nil
-
+	self.firstTutorialHole = nil
+	
+	self._switchBoss = nil
 	self._spawnCounter = 0
 	self._wavePhase = 1
 	
@@ -65,25 +66,24 @@ function level:enter(old_state, params)
 end
 
 function level:update(dt)
+	self.timeDelay = 1
+	self.cantMovePlayer = false
 	self.cantShootPlayer = false
 	self.cantDropWeapon = false
-	self.cantMovePlayer = false
-	self.timeDelay = 1
+	self.cantSlowPlayer = false
 	
 	if self.player and self.player:isAlive() then
 		if not self.wasTutorial and self.firstTutorialHole then
 			if #self.holeWarnings ~= 0 then
-				self.cantShootPlayer = true
-				self.cantDropWeapon = true
-				self.cantMovePlayer = true
 				self.timeDelay = 0
-			else
-				self.firstTutorialHole = false
 			end
 		end
 		
 		if not self.wasTutorial and self.state == "level" then
 			self.cantMovePlayer = true
+			self.cantShootPlayer = true
+			self.cantDropWeapon = true
+			self.cantSlowPlayer = true
 		end
 		
 		if self:getProgress() < 4 and self._wavePhase == 4 and #self.holeWarnings == 0
@@ -97,12 +97,19 @@ function level:update(dt)
 	
 	self:defaultUpdate(dt)
 	
-	if self.player and self.player:isAlive() 
-			and self.state == "level" and self.boss and self.boss:isAlive() then
-			
-		local dx = self.player.x - self.boss.x
-		local dy = self.player.y - self.boss.y
-		self.boss.rotation = math.atan2(dy, dx) + math.pi / 2
+	if self.boss and self.boss:isAlive() then
+		if self._switchBoss then
+			if self.player and self.player:isAlive() then
+				local dx = self.player.x - self.boss.x
+				local dy = self.player.y - self.boss.y
+				self.boss.rotation = math.atan2(dy, dx) + math.pi / 2
+			end
+		else
+			local x, y = self.crane:getRangedPivot(23)
+			self.boss.x = x
+			self.boss.y = y
+			self.boss.rotation = -self.crane.rotation + math.pi
+		end
 	end
 end
 
@@ -121,10 +128,6 @@ function level:keypressed(key, scancode)
 		
 		self.wasTutorial = true
 		self.firstTutorialHole = false
-		
-		if self.holeWarnings and self.holeWarnings[1] then
-			self.holeWarnings[1]._cancelled = true
-		end
 	end
 
 	if not self.isStartFading and self.state == "scene" 
@@ -163,7 +166,62 @@ end
 function level:loadScene1(wait)
 	self:attachLines(0)
 	
-	wait(1)
+	self.crane:move(0, 21, 0)
+	
+	self.player:manualMove(10.5, 24, "walk", nil, wait)
+	
+	wait(0.5)
+	
+	self:createText("level_02_03_01", wait)
+	
+	wait(0.5)
+	
+	self.crane:move(4, 21, 0.75)
+	wait(0.75)
+	
+	self.crane:lower(0.5)
+	wait(0.5)
+	
+	getTimer("afterCraneCrash"):script(function(wait)
+		self._sc1MoveMade = false
+	
+		wait(0.5)
+		
+		self.player:setRotation(270)
+		
+		wait(0.5)
+		
+		self.player:setFixedRotation(true)
+		self.player:manualMove(10.5, 25, "walk", nil, wait)
+		self.player:setFixedRotation(false)
+		
+		wait(2.25)
+		
+		self.player:setRotation(90)
+		
+		wait(0.5)
+		
+		self.player:manualMove(10.5, 29, "walk", nil, wait)
+		
+		wait(0.25)
+		
+		self.player:setFixedRotation(true)
+		self.player:manualMove(10.5, 28, "walk", nil, wait)
+		self.player:setFixedRotation(false)
+		
+		wait(function() return self._madeHoleRows end)
+		
+		wait(1)
+		
+		self.player:manualMove(10.5, 26.5, "walk", nil, wait)
+		self.player:setRotation(270)
+		
+		wait(0.25)
+		
+		self.player:setRotation(0)
+		
+		self._sc1MoveMade = true
+	end)
 	
 	local rows = { 2,  4,  6,  8, 10, 12, 14, 16}
 	local cols = {19, 19, 19, 19, 19, 19, 19, 19}
@@ -175,6 +233,15 @@ function level:loadScene1(wait)
 	})
 	wait(function() return self._madeHoleRows end)
 	
+	self.crane:upper(0.5)
+	wait(0.5)
+				
+	self.crane:move(18, 33, 0.75)
+	wait(0.75)
+	
+	self.crane:lower(0.5)
+	wait(0.5)
+	
 	local rows = {16, 14, 12, 10,  8,  6,  4,  2}
 	local cols = {31, 31, 31, 31, 31, 31, 31, 31}
 	self._madeHoleRows = false
@@ -185,7 +252,34 @@ function level:loadScene1(wait)
 	})
 	wait(function() return self._madeHoleRows end)
 	
-	wait(2)
+	self.crane:move(4, 33, 0)
+	
+	self.crane:upper(0.5)
+	wait(0.5)
+	
+	wait(function() return self._sc1MoveMade end)
+	
+	wait(0.5)
+	
+	self:lockCamera(-4.5, 26, 1.75, nil, wait)
+	
+	wait(0.25)
+	
+	self:createText("level_02_03_02", wait)
+	
+	wait(0.5)
+	
+	self:lockCamera(10, 26, 1, nil, wait)
+	
+	wait(0.25)
+
+	self.player:setRotation(180)
+	
+	wait(0.25)
+	
+	self:createText("level_02_03_03", wait)
+	
+	wait(0.5)
 	
 	self:makeAttackOnLevel0203()
 	
@@ -199,6 +293,8 @@ function level:loadScene1(wait)
 end
 
 function level:loadShortScene1(wait)
+	self.player:setPosition(10.5, 26.5):setRotation(180)
+
 	local rows = { 2,  4,  6,  8, 10, 12, 14, 16}
 	local cols = {19, 19, 19, 19, 19, 19, 19, 19}
 	self._madeHoleRows = false
@@ -211,6 +307,8 @@ function level:loadShortScene1(wait)
 	self:sweepColsOnRow(rows, cols, 1, {
 		instant = true,
 	})
+	
+	self.crane:move(4, 33, 0)
 	
 	self:makeAttackOnLevel0203()
 	
@@ -220,14 +318,16 @@ end
 function level:skipScene1(wait)
 	self:skipSceneStart(wait)
 	
+	self.player:setPosition(10.5, 26.5):setRotation(180)
+	if timers["afterCraneCrash"] then
+		timers["afterCraneCrash"]:clear()
+		timers["afterCraneCrash"] = nil
+	end
+	
 	for _, hole in ipairs(self.holes) do
 		if hole.collider and not hole.collider:isDestroyed() then
 			hole.collider:destroy()
 		end
-	end
-	
-	if self._sweepColsTimer then
-		self.holeTimer:cancel(self._sweepColsTimer)
 	end
 	
 	local rows = { 2,  4,  6,  8, 10, 12, 14, 16}
@@ -243,6 +343,10 @@ function level:skipScene1(wait)
 		instant = true,
 	})
 	
+	self.crane:move(4, 33, 0)
+	
+	self.crane:upper(0)
+	
 	self:setState("level")
 	self:detachLines(0)
 	
@@ -251,32 +355,12 @@ function level:skipScene1(wait)
 	self:skipSceneEnd(wait)
 end
 
-function level:sweepColsOnRow(rows, cols, idx, opts)
-	if idx > #rows then
-		if opts and opts.continueCallback then opts.continueCallback() end
-		return
-	end
-	
-	local row = rows[idx]
-	local col = cols[idx]
-	self:createHole(row, col, 4, 4, 
-		{ 
-			warnDuration = opts and opts.warnDuration or 0, 
-			makeHole = opts and opts.makeHole or true, 
-			cameraShake = opts and opts.cameraShake or 4,
-			instant = opts and opts.instant or false
-		}
-	)
-
-	self._sweepColsTimer = self.holeTimer:after(opts and opts.instant and 0 or 0.25, function()
-		self:sweepColsOnRow(rows, cols, idx + 1, opts)
-	end)
-end
-
 function level:loadScene2(wait)
 	wait(2)
 	
 	if self:safeFastCameraFade(wait) then return end
+	
+	self._switchBoss = true
 	
 	self:removeBullets()
 	self:setState("scene")
@@ -302,7 +386,7 @@ function level:loadScene2(wait)
 	
 	wait(0.75)
 	
-	self:createText("level_02_03_03", wait)
+	self:createText("level_02_03_04", wait)
 	
 	wait(0.75)
 	
@@ -340,27 +424,76 @@ function level:skipScene2(wait)
 
 	self:setState("level")
 	self:detachLines(0)
+	
+	print(self:getProgress())
 
 	self:skipSceneEnd(wait)
 end
 
+function level:sweepColsOnRow(rows, cols, idx, opts)
+	if idx == 1 then
+		if self._sweepColsTimer then
+			self.holeTimer:cancel(self._sweepColsTimer)
+		end
+		
+		if self._craneMoveAfter then
+			self.holeTimer:cancel(self._craneMoveAfter)
+		end
+	end
+
+	if idx > #rows then
+		if opts and opts.continueCallback then opts.continueCallback() end
+		return
+	end
+	
+	local row = rows[idx]
+	local col = cols[idx]
+	
+	if not opts.instant then
+		if opts.warnDuration then
+			if idx == 1 then
+				self.crane:lower(0.5)
+			end
+			self._craneMoveAfter = self.holeTimer:after(opts.warnDuration, function()
+				self.crane:move(row + 2, col + 2, 0.25)
+			end)
+		else
+			self.crane:move(row + 2, col + 2, 0.25)
+		end
+	end
+	
+	self:createHole(row, col, 4, 4, 
+		{ 
+			warnDuration = opts and opts.warnDuration or 0, 
+			makeHole = opts and opts.makeHole or true, 
+			cameraShake = opts and opts.cameraShake or 4,
+			instant = opts and opts.instant or false
+		}
+	)
+	
+	if opts.instant then
+		self:sweepColsOnRow(rows, cols, idx + 1, opts)
+	else
+		self._sweepColsTimer = self.holeTimer:after(0.25, function()
+			self:sweepColsOnRow(rows, cols, idx + 1, opts)
+		end)
+	end
+end
+
 function level:makeAttackOnLevel0203()
-	local wavesPerGroup      = 5
+	local firstEnemiesGroup  = 4
 	local groupsCount        = 3
 	
-	local initialDelay       = 2.0
+	local initialDelay       = 0.5
 	local waveDelay          = 2.0
-	local bossAttackInterval = 3.0
-	local delayBetweenGroups = 3.0
+	local bossAttackInterval = 0.5
+	local delayBetweenGroups = 1.0
 
 	local tutOpts = { warnDuration = 1.0, makeHole = false }
 	
-	local quickOpts = { warnDuration = 0.7, makeHole = false }
+	local quickOpts = { warnDuration = 0.5, makeHole = false }
 	local quickSizeDefault = { w = 4, h = 4 }
-	local quickSizePhase3 = { w = 4, h = 8 }
-
-	local strongWarnDuration = 0.7
-	local strongWarnDurationPhase3 = 1.0
+	local quickSizePhase3 = { w = 4, h = 4 }
 
 	local phaseRects = {
 		{ r = 2, c = 23, w = 8, h = 18 },
@@ -368,17 +501,21 @@ function level:makeAttackOnLevel0203()
 	}
 
 	local phase3Rects = {
-		{ r = 2,  c = 25, w = 4, h = 7 },
-		{ r = 14, c = 25, w = 4, h = 7 },
+		{ r = 2,  c = 25, w = 4, h = 4 },
+		{ r = 6,  c = 25, w = 4, h = 4 },
+		{ r = 12, c = 25, w = 4, h = 4 },
+		{ r = 16, c = 25, w = 4, h = 4 },
 	}
 
 	local spawnOrigins = { {3, 5}, {18, 45}, {3, 8}, {18, 48} }
 
-	local behaviorTargetsLeft = { {5, 17}, {9, 17}, {12, 17}, {16, 17} }
-	local behaviorTargetsRight = { {5, 36}, {9, 36}, {12, 36}, {16, 36} }
+	local behaviorTargets = { {9, 17}, {16, 36}, {16, 17}, {12, 36}, {5, 17}, {5, 36}, {12, 17}, {9, 36} }
 
 	self._waveHandles = self._waveHandles or {}
 	local handles = self._waveHandles
+	
+	self._quickCounter = 0
+	self._addPatern = math.random(1, #behaviorTargets / 2) * 2
 	
 	if not self.wasTutorial then
 		initialDelay = 0.75
@@ -405,17 +542,29 @@ function level:makeAttackOnLevel0203()
 		return topR, leftC
 	end
 
+	local function sign(x) return (x > 0 and 1) or (x < 0 and -1) or 0 end
+
 	local function chooseTopLeftCenteredOnPlayer(rect, holeW, holeH)
 		local prow, pcol = self:toCellSnap(self.player.x, self.player.y)
-		local desiredTopR = prow - math.floor(holeH / 2)
-		local desiredLeftC = pcol - math.floor(holeW / 2)
+
+		local vx, vy = self.player.collider:getLinearVelocity()
+
+		local shiftCells = 4
+
+		local shiftR, shiftC = sign(vy) * shiftCells, sign(vx) * shiftCells
+
+		local desiredTopR = prow - math.floor(holeH / 2) + shiftR
+		local desiredLeftC = pcol - math.floor(holeW / 2) + shiftC
+
 		local minR, minC = rect.r, rect.c
 		local maxR = rect.r + rect.h - holeH
 		local maxC = rect.c + rect.w - holeW
 		if maxR < minR then maxR = minR end
 		if maxC < minC then maxC = minC end
+
 		local topR = math.max(minR, math.min(desiredTopR, maxR))
 		local leftC = math.max(minC, math.min(desiredLeftC, maxC))
+		
 		return topR, leftC
 	end
 
@@ -432,9 +581,9 @@ function level:makeAttackOnLevel0203()
 	end
 
 	local function startBossQuickAttacksForPhase(phase, currentGroup, runNextGroupFn)
-		if handles.bossAttackHandle then return end
-
-		local attackFn = function()
+		local attackFn 
+		
+		attackFn = function()
 			if not self.player or not self.player:isAlive() then cancelAllWaveTimers(); return end
 
 			local enemyCount = 0
@@ -445,6 +594,7 @@ function level:makeAttackOnLevel0203()
 				if not self.player or not self.player:isAlive() then cancelAllWaveTimers(); return end
 				
 				local function onStrongDone()
+					self._quickCounter = 0
 					self.holeTimer:after(delayBetweenGroups, function()
 						if not self.player or not self.player:isAlive() then cancelAllWaveTimers(); return end
 						if runNextGroupFn then runNextGroupFn() end
@@ -462,14 +612,11 @@ function level:makeAttackOnLevel0203()
 
 			local holeW, holeH = quickSizeDefault.w, quickSizeDefault.h
 			local rect, topR, leftC
+			local bestIdx, bestD2
 
 			if phase == 1 then
 				if not self.wasTutorial and self.firstTutorialHole == nil then
 					self.firstTutorialHole = true
-					self.selectedStartPerk = 1
-					pm.cooldown = 0
-					scm:reloadMults()
-					self:setHint("hint_perk")
 				end
 
 				rect = phaseRects[1]
@@ -483,25 +630,25 @@ function level:makeAttackOnLevel0203()
 
 			elseif phase == 3 then
 				local px, py = self.player.x, self.player.y
-				local bestIdx, bestD2 = nil, nil
+				bestIdx, bestD2 = nil, nil
 
 				for i = 1, #phase3Rects do
 					local rct = phase3Rects[i]
 					local tileW = (self.tileset and self.tileset.tileWidth) or 16
 					local tileH = (self.tileset and self.tileset.tileHeight) or 16
-					local centerC = rct.c + rct.w / 2 - 0.5
-					local centerR = rct.r + rct.h / 2 - 0.5
+					local centerC = rct.c + rct.w / 2 - 1
+					local centerR = rct.r + rct.h / 2 - 1
 					local centerX = centerC * tileW
 					local centerY = centerR * tileH
 					local dx = centerX - px
 					local dy = centerY - py
-					local d2 = dx*dx + dy*dy
+					local d2 = dx * dx + dy * dy
 					if not bestD2 or d2 < bestD2 then bestD2, bestIdx = d2, i end
 				end
 
 				rect = phase3Rects[bestIdx]
 				holeW, holeH = quickSizePhase3.w, quickSizePhase3.h
-				topR, leftC = chooseTopLeftCenterOfRect(rect, holeW, holeH)
+				topR, leftC = rect.r, rect.c
 			end
 
 			if not rect then return end
@@ -511,15 +658,69 @@ function level:makeAttackOnLevel0203()
 			leftC = math.max(2, math.min(leftC, C - holeW))
 
 			local opts = (self.firstTutorialHole and not self.wasTutorial) and tutOpts or quickOpts
+			local moveTime = quickOpts.warnDuration - 0.075 * (currentGroup - 1)
 			
-			if phase == 3 then
-				opts.warnDuration = strongWarnDurationPhase3
+			self._quickCounter = self._quickCounter + 1
+			
+			if phase == 1 and self._quickCounter % 3 == 0 
+					or phase > 1 and self._quickCounter % 2 == 0 
+					or self.firstTutorialHole then
+				
+				self.holeTimer:script(function(wait)
+					self.crane:move(topR + holeH / 2, leftC + holeW / 2, moveTime)
+					wait(moveTime)
+					
+					self:createHole(topR, leftC, holeW, holeH, opts)
+					
+					if self.firstTutorialHole then
+						self.selectedStartPerk = 1
+						pm.cooldown = 0
+						scm:reloadMults()
+						self:setHint("hint_perk")
+						self._quickCounter = 0
+					end
+					
+					wait(0.25)
+					
+					self.crane:lower(opts.warnDuration - 0.25)
+					wait(opts.warnDuration - 0.25)
+					
+					wait(phase == 3 and 0.25 or 0.5)
+					
+					self.crane:upper(opts.warnDuration - 0.25)
+					wait(opts.warnDuration - 0.25)
+					
+					if phase == 3 then
+						local secRect = bestIdx % 2 == 0 and phase3Rects[bestIdx - 1] or phase3Rects[bestIdx + 1]
+
+						self.crane:move(secRect.r + secRect.h / 2, secRect.c + secRect.w / 2, moveTime / 2)
+						wait(moveTime / 2)
+						
+						self:createHole(secRect.r, secRect.c, secRect.w, secRect.h, opts)
+					
+						wait(0.25)
+						
+						self.crane:lower(opts.warnDuration - 0.25)
+						wait(opts.warnDuration - 0.25)
+						
+						wait(0.25)
+						
+						self.crane:upper(opts.warnDuration - 0.25)
+						wait(opts.warnDuration - 0.25)
+					end
+					
+					handles.bossAttackHandle = self.holeTimer:after(bossAttackInterval, attackFn)
+				end)
+			else
+				self.holeTimer:script(function(wait)
+					self.crane:move(topR + holeH / 2, leftC + holeW / 2, moveTime)
+					wait(moveTime)
+					
+					handles.bossAttackHandle = self.holeTimer:after(bossAttackInterval, attackFn)
+				end)
 			end
-			
-			self:createHole(topR, leftC, holeW, holeH, opts)
 		end
 
-		handles.bossAttackHandle = self.holeTimer:every(bossAttackInterval, attackFn)
 		attackFn()
 	end
 
@@ -529,15 +730,17 @@ function level:makeAttackOnLevel0203()
 
 	local function spawnFromNextOrigin()
 		if not self.player or not self.player:isAlive() then return end
+		
 		self._spawnCounter = (self._spawnCounter or 0) + 1
-		local idx = (self._spawnCounter - 1) % #spawnOrigins + 1
-		local origin = spawnOrigins[idx]
+		
+		local origin = spawnOrigins[(self._spawnCounter - 1) % #spawnOrigins + 1]
+		local pick = behaviorTargets[(self._spawnCounter + self._addPatern - 1) % #behaviorTargets + 1]
+		
 		local orow, ocol = origin[1], origin[2]
-		local isLeftSide = ocol < 20
+
 		local weapon = "pistol"
-		local targetList = isLeftSide and behaviorTargetsLeft or behaviorTargetsRight
-		local tIdx = math.random(1, #targetList)
-		local pick = targetList[tIdx]
+		
+		local isLeftSide = ocol < 20
 		local turnAngle = isLeftSide and 90 or 270
 		local rot = isLeftSide and 180 or 0
 
@@ -578,32 +781,64 @@ function level:makeAttackOnLevel0203()
 		local function doStrongAttackForPhase(phase, doneCallback)
 			if phase == 1 then
 				self.holeTimer:script(function(wait)
+					self.crane:move(4, 23, 1)
+					wait(1)
+					
 					local rows  = { 2,  4,  6,  8, 10, 12, 14, 16}
 					local cols  = {21, 21, 21, 21, 21, 21, 21, 21}
 					self._madeHoleRows = false
-					self:sweepColsOnRow(rows, cols, 1, { warnDuration = strongWarnDuration, continueCallback = function() self._madeHoleRows = true end })
-					wait(function() return self._madeHoleRows end)
-
+					self:sweepColsOnRow(rows, cols, 1, { warnDuration = quickOpts.warnDuration, continueCallback = function() self._madeHoleRows = true end })
+					
+					wait(function() return self._madeHoleRows and #self.holeWarnings == 0 end)
+					wait(0.25)
+					
+					self.crane:upper(0.5)
+					wait(0.5)
+					
+					self.crane:move(18, 31, 0.75)
+					wait(0.75)
+					
 					local rows2 = {16, 14, 12, 10,  8,  6,  4,  2}
 					local cols2 = {29, 29, 29, 29, 29, 29, 29, 29}
 					self._madeHoleRows = false
-					self:sweepColsOnRow(rows2, cols2, 1, { warnDuration = strongWarnDuration, continueCallback = function() self._madeHoleRows = true end })
-					wait(function() return self._madeHoleRows end)
+					self:sweepColsOnRow(rows2, cols2, 1, { warnDuration = quickOpts.warnDuration, continueCallback = function() self._madeHoleRows = true end })
+					
+					wait(function() return self._madeHoleRows and #self.holeWarnings == 0 end)
+					wait(0.25)
+					
+					self.crane:upper(0.5)
+					wait(0.5)
+					
+					self.crane:move(4, 27, 0.5)
+					wait(0.5)
 
 					if doneCallback then doneCallback() end
 				end)
 			elseif phase == 2 then
 				local R = #self.pathMap
 				local midRow = math.floor(R / 2)
-				local startC = 25 - 1
+				local startC = 24
 				
-				self:createHole(midRow, startC, quickSizeDefault.w + 2, quickSizeDefault.h / 2, { 
-					warnDuration = strongWarnDuration, 
-					warnSize = {r = midRow - 1, c = startC + 1, w = quickSizeDefault.w, h = quickSizeDefault.h},
-					isDashable = true,
-				})
+				self.holeTimer:script(function(wait)
+					self.crane:move(midRow + quickSizeDefault.h / 4, startC + (quickSizeDefault.w + 2) / 2, quickOpts.warnDuration)
+					wait(quickOpts.warnDuration)
+				
+					self:createHole(midRow, startC, quickSizeDefault.w + 2, quickSizeDefault.h / 2, { 
+						warnDuration = quickOpts.warnDuration, 
+						warnSize = {r = midRow - 1, c = startC + 1, w = quickSizeDefault.w, h = quickSizeDefault.h},
+						isDashable = true,
+					})
+	
+					wait(0.25)
+					self.crane:lower(quickOpts.warnDuration - 0.25)
+					wait(quickOpts.warnDuration - 0.25)
 					
-				self.holeTimer:after(1.2, function() if doneCallback then doneCallback() end end)
+					wait(0.5)
+					self.crane:upper(quickOpts.warnDuration - 0.25)
+					wait(quickOpts.warnDuration - 0.25)
+						
+					self.holeTimer:after(1.2, function() if doneCallback then doneCallback() end end)
+				end)
 			elseif doneCallback then 
 				doneCallback()
 			end
@@ -630,11 +865,12 @@ function level:makeAttackOnLevel0203()
 			local function spawnWavesSequence(onDone)
 				local spawned = 0
 				local handle
+				
 				handle = self.holeTimer:every(waveDelay - (self._wavePhase - 1) * 0.25, function()
 					if not self.player or not self.player:isAlive() then pcall(function() self.holeTimer:cancel(handle) end); if onDone then onDone() end; return end
 					spawnFromNextOrigin()
 					spawned = spawned + 1
-					if spawned >= wavesPerGroup then pcall(function() self.holeTimer:cancel(handle) end); if onDone then onDone() end end
+					if spawned >= firstEnemiesGroup + currentGroup - 1 then pcall(function() self.holeTimer:cancel(handle) end); if onDone then onDone() end end
 				end)
 
 				handles.spawnIntervalHandle = handle

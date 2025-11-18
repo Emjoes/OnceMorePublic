@@ -50,6 +50,7 @@ function GameManager:reset()
 	self.doors = {}
 	self.glasses = {}
 	self.holes = {}
+	self.holeWarnings = {}
 	
 	self.entities = {}
 	self.linesActive = false
@@ -84,6 +85,8 @@ function GameManager:reset()
 	self.lowerText = nil
 	
 	self.boss = nil
+	
+	self.warningText = nil
 	
 	self.buttons = {}
 	self.labels = {}
@@ -170,7 +173,7 @@ function GameManager:defaultEnter(old_state, params)
 end
 
 function GameManager:defaultUpdate(dt)
-    local realDT = dt
+    local realDT = settings.DEBUG == 1 and love.keyboard.isDown("p") and 0 or dt
 	local timeDelay = self.timeDelay or 1
 	local slowDelay = self.slow and self.slow:getDelay() or 1
     local timeScale = timeDelay == 0 and 1 or slowDelay 
@@ -208,9 +211,15 @@ function GameManager:defaultUpdate(dt)
     if not self.isStartWaiting then
 		self.timer:update(realDT * timeScale)
 		self.globTimer:update(realDT * timeScale)
-		self.holeTimer:update(timeDelay == 0 and realDT * self.slow.minDelay or realDT * timeScale)
-		self.slowTimer:update(realDT)
-		self.warningTimer:update(realDT)
+		
+		if self.state ~= "ui" then
+			self.holeTimer:update(timeDelay == 0 and realDT * self.slow.minDelay or realDT * timeScale)
+			self.slowTimer:update(realDT)
+			self.warningTimer:update(realDT)
+			for k, v in pairs(timers) do
+				timers[k]:update(timeDelay == 0 and realDT * self.slow.minDelay or realDT * timeScale)
+			end
+		end
 	end
 
     if not self.isStartWaiting then
@@ -396,9 +405,17 @@ function GameManager:defaultDraw()
 				
 				hf.timeDelayEffect(function()
 					self:drawDown(self.params.camera)
-					
-					self:drawObjects(self.params.camera, "lower")
 				end, self:getTimeRate())
+					
+				if self.crane then
+					self.crane:drawDown()
+				end
+					
+				hf.timeDelayEffect(function()
+					self:drawObjects(self.params.camera, "lower", false)
+				end, self:getTimeRate())
+				
+				self:drawObjects(self.params.camera, "lower", true)
 				
 				if self:getTimeRate() ~= 0 then
 					hf.drawTimeGrid(self.params.camera, 0.05 * self:getTimeRate())
@@ -411,20 +428,22 @@ function GameManager:defaultDraw()
 				self.params.camera:detach(2)
 				
 				hf.timeDelayEffect(function()
-					self:drawDroppedWeapons(self.params.camera, false)
+					self:drawDroppedWeapons(self.params.camera, false, false)
 				end, self:getTimeRate("dropped_weapons"))
+				
+				self:drawDroppedWeapons(self.params.camera, false, true)
 						
 				hf.timeDelayEffect(function()
-					self:drawDroppedWeapons(self.params.camera, true)
+					self:drawDroppedWeapons(self.params.camera, true, false)
 				end, self:getTimeRate("thrown_weapons"))
+				
+				self:drawDroppedWeapons(self.params.camera, true, true)
 				
 				self.params.camera:attach(2)
 						
 				hf.timeDelayEffect(function()
 					self:drawEntities(self.params.camera)
 				end, self:getTimeRate())
-				
-				self:drawHoleWarnings()
 				
 				if self.player then
 					self.player:drawLegs(self.params.camera)
@@ -439,8 +458,10 @@ function GameManager:defaultDraw()
 				hf.timeDelayEffect(function()
 					self:drawGlasses(self.params.camera, true)
 					
-					self:drawObjects(self.params.camera, "middle")
+					self:drawObjects(self.params.camera, "middle", false)
 				end, self:getTimeRate())
+					
+				self:drawObjects(self.params.camera, "middle", true)
 					
 				bm:draw(self.params.camera)
 					
@@ -471,16 +492,24 @@ function GameManager:defaultDraw()
 				end
 					
 				hf.timeDelayEffect(function()
-					self:drawObjects(self.params.camera, "upper")
-						
+					self:drawObjects(self.params.camera, "upper", false)
+				end, self:getTimeRate())
+					
+				self:drawObjects(self.params.camera, "upper", true)	
+				
+				hf.timeDelayEffect(function()
 					self:drawUp(self.params.camera)
 					
 					self:drawBlackFogsUpper(self.params.camera)
+				end, self:getTimeRate())
 					
-					if self.crane then
-						self.crane:draw()
-					end
+				if self.crane then
+					self.crane:draw()
+				end
+				
+				self:drawHoleWarnings()
 
+				hf.timeDelayEffect(function()
 					self:drawExit(self.params.camera)
 				end, self:getTimeRate())
 				
@@ -571,7 +600,7 @@ function GameManager:defaultDraw()
 			self.player:drawBody(self.params.camera)
 
 			love.graphics.setShader(prevShader)
-			love.graphics.setCanvas(prevCanvas)
+			love.graphics.setCanvas({prevCanvas, stencil = true})
 			love.graphics.setBlendMode(prevBlendMode, prevAlphaMode)
 
 			love.graphics.setColor(1, 1, 1)
@@ -641,7 +670,7 @@ function GameManager:defaultKeypressed(key, scancode)
 			if self:isActiveSelectedPerk("dash") and self.player:tryDash() then
 				self:playSound("perks/dash")
 				pm:usePerk(settings.PLAYER_DASH_COOLDOWN)
-			else
+			elseif self.selectedStartPerk and settings.LEVEL_PERKS[self.selectedStartPerk][1] == "dash" then
 				self:setWarningText("no_dash")
 			end
 		end
@@ -685,10 +714,13 @@ function GameManager:defaultKeypressed(key, scancode)
 					end
 				end
 			elseif key == "x" and settings.DEBUG ~= 0 and self.state == "level" and not self.startAlpha 
-					and self.player and self.player:isAlive() and self.player.weapon then
-					
-				self.player.weapon.ammo = self.player.weapon.maxAmmo
+					and self.player and self.player:isAlive() then
+				
+				if self.player.weapon then
+					self.player.weapon.ammo = self.player.weapon.maxAmmo
+				end
 				self.slow:addTime(self.slow.maxTime)
+				pm.cooldown = 0
 			end
 		end
 		
@@ -730,11 +762,17 @@ function GameManager:defaultKeyreleased(key)
 end
 
 function GameManager:defaultLeave()
+	self:cancelGlobalTimer()
+	
 	self.timer:clear()
+	self.holeTimer:clear()
 	self.slowTimer:clear()
 	self.warningTimer:clear()
-	self.warningText = nil
-	self:cancelGlobalTimer()
+	
+	for k, v in pairs(timers) do
+		timers[k]:clear()
+		timers[k] = nil
+	end
 	
 	self:clearExits()
 
@@ -3471,10 +3509,10 @@ function GameManager:createCircleCollider(row, col, radius, collision_class, til
 	return collider
 end
 
-function GameManager:drawObjects(camera, layer)
+function GameManager:drawObjects(camera, layer, slow)
 	camera:attach()
 	
-	self.om:draw(layer)
+	self.om:draw(layer, slow)
 	
 	camera:detach()
 end
@@ -3509,8 +3547,8 @@ function GameManager:showBossKillScreen(wait, t)
 	self.bossKillScreen = false
 end
 
-function GameManager:drawDroppedWeapons(camera, thrown)
-	wm:drawDroppedWeapons(camera, thrown, self.camX, self.camY, self.screenW, self.screenH, self.zoom, self.buffer)
+function GameManager:drawDroppedWeapons(camera, thrown, slow)
+	wm:drawDroppedWeapons(camera, thrown, slow, self.camX, self.camY, self.screenW, self.screenH, self.zoom, self.buffer)
 end
 
 function GameManager:loadButtons()
@@ -4027,7 +4065,7 @@ function GameManager:createHole(r, c, w, h, opts)
 				self.params.camera:shake(opts and opts.cameraShake or 12, 0.75, options.video.fps == 0 and 60 or options.video.fps)
 			end
 			
-			am:play("assets/sfx/sounds/weapons/unarmed.ogg")
+			am:play("assets/sfx/sounds/entities/crane_smash.ogg")
 		end
 		
 		local x = ((warnSize and warnSize.c or c) - 1) * tileW
@@ -4049,11 +4087,9 @@ function GameManager:createHole(r, c, w, h, opts)
 		makeHole = false
 	end
 	
-    if instant then
+    if instant or warnDuration == 0 then
         return doCreateHole(r, c, w, h, makeHole, instant, isDashable, warnSize)
     end
-
-    self.holeWarnings = self.holeWarnings or {}
 
     local warning = { r = warnSize.r, c = warnSize.c, w = warnSize.w, h = warnSize.h, visible = true, _cancelled = false, _handles = {} }
     table.insert(self.holeWarnings, warning)
@@ -4155,7 +4191,7 @@ function GameManager:getHoleData(r, c)
 	local down  = map[r + 1] and map[r + 1][c] and map[r + 1][c]
 	local left  = map[r]     and map[r][c - 1] and map[r][c - 1]
 	local right = map[r]     and map[r][c + 1] and map[r][c + 1]
-
+	
 	local size = 3
 	local mid = 2
 	

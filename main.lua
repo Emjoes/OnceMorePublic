@@ -15,6 +15,16 @@ function loadModules()
 	profiler        = require "config.profiler"
 	settings        = require "config.settings"
 	theme           = require "config.theme"
+	
+	ga              = require "classes.helpers.googleanalytics"
+	hf              = require "classes.helpers.helpfunctions"
+	hud             = require "classes.helpers.hud"
+	pl              = require "classes.helpers.palette"
+	SimpleAnimation = require "classes.helpers.simpleanimation"
+	slow            = require "classes.helpers.slowmotion"
+	SpriteSheet     = require "classes.helpers.spritesheet"
+	TileLayer       = require "classes.helpers.tilelayer"
+	TileSheet       = require "classes.helpers.tilesheet"
 
 	Autodoor        = require "classes.entities.autodoor"
 	Crane           = require "classes.entities.crane"
@@ -25,16 +35,6 @@ function loadModules()
 	Object          = require "classes.entities.object"
 	Player          = require "classes.entities.player"
 	Weapon          = require "classes.entities.weapon"
-
-	ga              = require "classes.helpers.googleanalytics"
-	hf              = require "classes.helpers.helpfunctions"
-	hud             = require "classes.helpers.hud"
-	pl              = require "classes.helpers.palette"
-	SimpleAnimation = require "classes.helpers.simpleanimation"
-	slow            = require "classes.helpers.slowmotion"
-	SpriteSheet     = require "classes.helpers.spritesheet"
-	TileLayer       = require "classes.helpers.tilelayer"
-	TileSheet       = require "classes.helpers.tilesheet"
 
 	GameManager     = require "classes.managers.gamemanager"
 	am              = require "classes.managers.audiomanager"
@@ -82,7 +82,9 @@ function love.load()
 	sm:load()
 	options.load()
 	
-	canvas = love.graphics.newCanvas(settings.BASE_WIDTH, settings.BASE_HEIGHT, {format = "srgba8"})
+	canvas = love.graphics.newCanvas(settings.BASE_WIDTH, settings.BASE_HEIGHT, { format = "srgba8" })
+	
+	timers = {}
 
 	local w, h = tostring(options.video.window):match("^(%d+)%s*[xX]%s*(%d+)$")
 	if w and h then
@@ -173,6 +175,7 @@ function love.load()
 
     world = wf.newWorld(0, 0, true)
     world:setQueryDebugDrawing(true)
+	
 	slm.init(world)
 	
 	world:addCollisionClass("Exit", { ignores = { "Exit" } })
@@ -255,8 +258,8 @@ function love.load()
 		local scale = screen_scale
 		local offsetX = screen_offset_x
 		local offsetY = screen_offset_y
-	
-		love.graphics.setCanvas(canvas)
+		
+		love.graphics.setCanvas({canvas, stencil = true})
 		love.graphics.clear()
 		
 		if settings.WEB_BUILD == 0 then
@@ -434,6 +437,7 @@ function scanImages(rootDir, opts)
                 local ok2, img = pcall(love.graphics.newImage, data)
                 if ok2 and img then
                     imgs[full] = img
+					imgs[full]:setFilter("nearest", "nearest")
                 else
                     local ok3, img2 = pcall(love.graphics.newImage, full)
                     if ok3 and img2 then imgs[full] = img2 end
@@ -595,4 +599,38 @@ function scanAudio(rootDir, opts)
     else
         return loadSync()
     end
+end
+
+function getTimer(name)
+    local t = timers[name]
+
+    if not t then
+        t = Timer:new()
+        timers[name] = t
+        return t
+    end
+
+    t:clear()
+
+    return t
+end
+
+function makeTween(name, target, time, props, method)
+    method = method or "in-out-quad"
+	
+	if not time or time <= 0 then
+		getTimer(name):clear()
+        for k, v in pairs(props) do
+            target[k] = v
+        end
+		timers[name] = nil
+		return
+	end
+	
+    getTimer(name):tween(time, target, props, method, function()
+        for k, v in pairs(props) do
+            target[k] = v
+        end
+		timers[name] = nil
+    end)
 end

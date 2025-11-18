@@ -1566,8 +1566,10 @@ function Enemy:drawMark()
 
     local ex, ey = self.x, self.y
 
-    if ex >= camX - halfW - buffer_world and ex <= camX + halfW + buffer_world
-       and ey >= camY - halfH - buffer_world and ey <= camY + halfH + buffer_world then
+    if not self.alwaysShowMark
+			and ex >= camX - halfW - buffer_world and ex <= camX + halfW + buffer_world
+			and ey >= camY - halfH - buffer_world and ey <= camY + halfH + buffer_world then
+
         return
     end
 
@@ -1624,6 +1626,7 @@ function Enemy:setCorpseVelocity(vel)
 	return self
 end
 
+-- Sets if enemy mark should be drawn always or not
 function Enemy:setAlwaysShowMark(show)
 	self.alwaysShowMark = show
 	

@@ -110,9 +110,9 @@ function WeaponManager:createWeapon(name, owner)
 	return weapon
 end
 
-function WeaponManager:drawDroppedWeapons(camera, thrown, camX, camY, screenW, screenH, zoom, buffer)
+function WeaponManager:drawDroppedWeapons(camera, thrown, slow, camX, camY, screenW, screenH, zoom, buffer)
     for _, weapon in ipairs(self.droppedWeapons) do
-		if weapon.isThrown == thrown then
+		if weapon.isThrown == thrown and slow == (weapon.ammo > 0 or weapon.maxAmmo == -1) then
 			weapon:drawDropped(camera, camX, camY, screenW, screenH, zoom, buffer)
 		end
     end

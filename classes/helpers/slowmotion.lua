@@ -26,8 +26,8 @@ function SlowMotion:new(gm, opts)
 	self.regenFastDelay = tonumber(opts.regenFastDelay) or 3.0
     self.regenRateScale = tonumber(opts.regenRateScale) or 3.0
 
-    self.addBonus = 0.25
-    self.addBonusScale = 0.05
+    self.addBonus = 1.0
+    self.addBonusScale = 0.25
 
     self._tween = nil
     self._active = false
@@ -163,7 +163,7 @@ end
 
 function SlowMotion:addBonusTime(enemy)
 	if scm.lastMessage and scm.lastMessage.count and not enemy.hp then
-		self:addTime(self.addBonus + self.addBonusScale * scm.lastMessage.count)
+		self:addTime(self.addBonus + self.addBonusScale * (scm.lastMessage.count - 1))
 	end
 end
 

@@ -227,13 +227,15 @@
       { "text": "НЕ СМЕЙ МНЕ УКАЗЫВАТЬ, МЕРЗКИЙ", "pos": [12, 39] },
     ],
     "level_02_03_01": [
-      { "text": "Задержите ее, насколько сможете. Подмога уже в пути.", "char": "mike" },
-      { "text": "Поняли, босс.", "char": "bandits" }
+	  { "text": "Что ж, я на крыше. Но тут никого... Где Майк?", "char": "alex" },
     ],
     "level_02_03_02": [
-      { "text": "А я пока приготовлю сюрприз для этой сумасшедшей...", "char": "mike" }
+      { "text": "Ну, теперь поиграем!", "char": "mike" }
     ],
-	"level_02_03_03": [
+    "level_02_03_03": [
+      { "text": "Охренеть! Мне нужно двигаться быстрее!!", "char": "mike" }
+    ],
+	"level_02_03_04": [
 	  { "text": "Ну что, поговорим?", "char": "alex" },
 	  { "text": "Как тебе удалось?! Шансы были ничтожны!", "char": "mike" },
 	  { "text": "Кажется, ты не в том положении,\nчтобы задавать вопросы. А я вот в том.", "char": "alex" },
@@ -589,13 +591,15 @@
 	  { "text": "DON'T YOU DARE TELL ME\nWHAT TO DO, SCUM", "pos": [12, 39] }
 	],
 	"level_02_03_01": [
-	  { "text": "Hold her off as long as you can. Backup is on the way.", "char": "mike" },
-	  { "text": "Got it, boss.", "char": "bandits" }
+	  { "text": "Well, I'm on the roof. But there's no one here... Where's Mike?", "char": "alex" }
 	],
 	"level_02_03_02": [
-	  { "text": "Meanwhile, I’ll prepare a little surprise for that lunatic...", "char": "mike" }
-    ],
+	  { "text": "Alright, let's play!", "char": "mike" }
+	],
 	"level_02_03_03": [
+	  { "text": "Holy shit! I need to move faster!!", "char": "mike" }
+	],
+	"level_02_03_04": [
 	  { "text": "Well, shall we talk?", "char": "alex" },
 	  { "text": "How did you manage that?! The odds were impossible!", "char": "mike" },
 	  { "text": "Seems like you’re not in the position\nto ask questions. I am.", "char": "alex" },

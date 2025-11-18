@@ -213,7 +213,7 @@ function HelpFunctions.drawOutlineText(text, x, y, w, r, sx, sy, ox, oy, kx, ky)
             end
         end
 
-        love.graphics.setCanvas(prevCanvas)
+        love.graphics.setCanvas({prevCanvas, stencil = true})
         love.graphics.setBlendMode(prevBlendMode, prevAlphaMode)
         love.graphics.setColor(unpack(prevColor))
 
@@ -342,7 +342,7 @@ function HelpFunctions.drawLayeredOutlineText(text, x, y, layers, r, sx, sy, ox,
             end
         end
 
-        love.graphics.setCanvas(prevCanvas)
+        love.graphics.setCanvas({prevCanvas, stencil = true})
         love.graphics.setBlendMode(prevBlendMode, prevAlphaMode)
         love.graphics.setColor(unpack(prevColor))
 
@@ -620,7 +620,7 @@ function HelpFunctions.drawOutlineImage(image, quad, x, y, opts)
 			end
 		end
 		
-		love.graphics.setCanvas(prevCanvas)
+		love.graphics.setCanvas({prevCanvas, stencil = true})
 		love.graphics.setBlendMode(prevBlendMode, prevAlphaMode)
 		love.graphics.setShader(prevShader)
 		

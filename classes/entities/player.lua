@@ -383,6 +383,7 @@ end
 function Player:findClosestWeapon()
 	local closestWeapon = nil
 	local minDistSq = math.huge
+	local maxHasAmmo = -1
 	local pickRadius = settings.PLAYER_PICK_WEAPON_RADIUS 
 
 	for _, weapon in ipairs(wm.droppedWeapons) do
@@ -390,9 +391,11 @@ function Player:findClosestWeapon()
 			local dx = self.x - weapon.dropX
 			local dy = self.y - weapon.dropY
 			local distSq = dx * dx + dy * dy
+			local hasAmmo = weapon.ammo > 0 and 1 or 0
 
-			if distSq < pickRadius * pickRadius and distSq < minDistSq then
+			if distSq < pickRadius * pickRadius and (hasAmmo > maxHasAmmo or (hasAmmo == maxHasAmmo and distSq < minDistSq)) then
 				minDistSq = distSq
+				maxHasAmmo = hasAmmo
 				closestWeapon = weapon
 			end
 		end

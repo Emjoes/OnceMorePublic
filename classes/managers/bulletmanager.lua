@@ -107,7 +107,13 @@ function BulletManager:update(camera, dt)
 						if collider.collision_class == "Bullet_Player" then
 							scm:add("kill", other.owner)
 						end
+						
 						other.owner.gm.slow:addBonusTime(other.owner)
+						
+						if not other.owner.hp or other.owner.hp == 0 then
+							other.owner.gm:playSound("entities/enemy_kill")
+						end
+						
 						other.owner:kill(math.atan2(vy, vx))
 					end
 					shouldDestroy = true

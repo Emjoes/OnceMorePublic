@@ -62,10 +62,12 @@ function ObjectManager:new()
 		quad = {1, 8},
 		colliders = { { type = "rect", x = 0, y = 0, w = 1, h = 1 }, },
 		layer = "upper",
+		slow = true,
 		onDestroy = function(pos)
-			wm:createWeapon("rifle"):drop(pos.x + 16, pos.y, nil, nil, true)
-			wm:createWeapon("rifle"):drop(pos.x - 16, pos.y, nil, nil, true)
-			wm:createWeapon("shotgun"):drop(pos.x, pos.y + (pos.y > 128 and -12 or 12), nil, nil, true)
+			am:play("assets/sfx/sounds/entities/box_crash.ogg")
+			wm:createWeapon("shotgun"):drop(pos.x + 16, pos.y, nil, nil, true)
+			wm:createWeapon("shotgun"):drop(pos.x - 16, pos.y, nil, nil, true)
+			wm:createWeapon("rifle"):drop(pos.x, pos.y + (pos.y > 128 and -12 or 12), nil, nil, true)
 		end
 	}
 	
@@ -175,6 +177,7 @@ function ObjectManager:createObjectFromPreset(name, row, col, rotation, opts)
 		tileSize
 	)
 	obj.layer = preset.layer
+	obj.slow = preset.slow
 	obj.onDestroy = preset.onDestroy
 
     local createdColls = {}
@@ -285,9 +288,14 @@ function ObjectManager:destroy()
     end
 end
 
-function ObjectManager:draw(layer)
+function ObjectManager:draw(layer, slow)
 	for _, o in ipairs(self.objects) do
-		if self:withObjects(o.name) and o.layer == layer then
+		local sl = false
+		if o.slow then
+			sl = true
+		end
+		
+		if self:withObjects(o.name) and o.layer == layer and sl == slow then
 			o:draw()
 		end
 	end
