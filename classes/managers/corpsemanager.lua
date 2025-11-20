@@ -55,7 +55,7 @@ local function getExtremeCorner(cx, cy, w, h, r, axis, mode)
     return bestVal
 end
 
-function CorpseManager:create(world, name, x, y, angle, inplace, speed)
+function CorpseManager:create(world, name, x, y, angle, inplace, speed, shader)
     if not self.corpseImages[name] then
         local path = "assets/gfx/imgs/entities/" .. name .. "_bodies.png"
         self.corpseImages[name] = imgs[path]
@@ -80,6 +80,7 @@ function CorpseManager:create(world, name, x, y, angle, inplace, speed)
     corpse.angle = angle + math.pi / 2
     corpse.image = self.corpseImages[name]
     corpse.quad = self.corpseQuads[name]
+	corpse.shader = shader
 
     local dx, dy = 0, h / 2
     local offsetX = dx * math.cos(angle + math.pi / 2) - dy * math.sin(angle + math.pi / 2)
@@ -209,7 +210,7 @@ function CorpseManager:checkEnters(corpse, firstTime)
 	end
 end
 
-function CorpseManager:draw(camera)
+function CorpseManager:draw(camera, shader)
     camera:attach()
 
     local zoom = settings.ZOOM
@@ -221,9 +222,15 @@ function CorpseManager:draw(camera)
     for _, corpse in ipairs(self.corpses) do
         local x, y = corpse.body:getPosition()
         local angle = corpse.body:getAngle()
+		
+		local shd = false
+		if corpse.shader then
+			shd = true
+		end
 
-        if x > camX - buffer and x < camX + screenW / zoom + buffer and
-           y > camY - buffer and y < camY + screenH / zoom + buffer then
+        if shd == shader 
+				and x > camX - buffer and x < camX + screenW / zoom + buffer
+				and y > camY - buffer and y < camY + screenH / zoom + buffer then
 
             love.graphics.draw(
                 corpse.image,

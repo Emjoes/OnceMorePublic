@@ -9,7 +9,7 @@ function Player:new(world, x, y)
 	
 	self.scale = 0.75
 	
-	self.frameDurationWalk = 0.04
+	self.frameDurationWalk = 0.045
 	
 	self.name = "Player"
 	self.number = "player_01"
@@ -49,7 +49,10 @@ function Player:new(world, x, y)
 	
 	self.collider:setPreSolve(function(col1, col2, contact)
 		if col1.collision_class == "Player" and col2.collision_class == "Hole" then
-			if not (self.isDashing and col2.isDashable) and not self.isFalling and not self._startFalling then
+			if self.gm.state == "level" and 
+					not (self.isDashing and col2.isDashable) 
+					and not self.isFalling and not self._startFalling then
+				
 				self._startFalling = true
 			end
 			contact:setEnabled(false)
@@ -417,7 +420,7 @@ function Player:kill(rotation, withoutCorpse)
 		self.collider:destroy()
 		
 		if self.weapon then
-			self.weapon:drop()
+			self.weapon = nil
 		end
 	end
 end
@@ -434,7 +437,7 @@ function Player:manualMove(r, c, speed, legsSpeed, wait)
 	local tx = (c - 0.5) * self.tileWidth
 	local ty = (r - 0.5) * self.tileHeight
 
-	self.manualTarget = { x = tx, y = ty }
+	self.manualTarget = { x = tx, y = ty, angle = math.atan2(self.y - ty, self.x - tx) - math.pi / 2 }
 	self.manualSpeed = speed == "walk" and settings.PLAYER_WALK_SPEED or speed
 	
 	if legsSpeed then
@@ -466,8 +469,8 @@ function Player:manualMoving(dt)
 		self.legsAnimation:update(dt)
 	end
 	
-	if not self.fixedRotation then
-		self.rotation = math.atan2(dy, dx) + math.pi / 2
+	if not self.fixedRotation and self.manualTarget then
+		self.rotation = self.manualTarget.angle
 	end
 end
 
@@ -802,6 +805,12 @@ function Player:stopDashing()
 		self.isDashing = false
 		self.canDash = true
 	end
+end
+
+function Player:upperDraw(draw)
+	self.upDraw = draw
+	
+	return self
 end
 
 return Player

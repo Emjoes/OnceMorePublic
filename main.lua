@@ -193,11 +193,24 @@ function love.load()
 	world:addCollisionClass("Corpse", { ignores = { "Exit", "Bullet", "Bullet_Player", "Bullet_Enemy", "InvWall", "EnemyShoulder", "Hole", "Anchor", "Door", "Corpse" } })
 	world:addCollisionClass("Enemy", { ignores = { "Exit", "Bullet", "Bullet_Player", "Bullet_Enemy", "InvWall", "EnemyShoulder", "Hole", "Anchor", "Corpse", "Enemy" } })
 	world:addCollisionClass("Player", { ignores = { "Exit", "Bullet_Player", "EnemyShoulder", "Anchor", "Corpse", "Player" } })
-
-	effect = moonshine(moonshine.effects.scanlines).chain(moonshine.effects.vignette)
+	
+	effect = moonshine(moonshine.effects.chromasep)
+    .chain(moonshine.effects.godsray)
+    .chain(moonshine.effects.glow)
+    .chain(moonshine.effects.vignette)
+	.chain(moonshine.effects.scanlines)
+    .chain(moonshine.effects.colorgradesimple)
+	
 	effect.scanlines.opacity = 0.1
+	effect.chromasep.radius = 0.75
+	effect.chromasep.angle = 0.0
+	effect.godsray.decay = 0.1
+	effect.glow.strength = 0.2
+	effect.glow.min_luma = 0.9
 	effect.vignette.radius = 1.7
 	effect.vignette.softness = 0.6
+	effect.vignette.opacity = 0.75
+	effect.colorgradesimple.factors = {1.12, 0.95, 1.08}
 
     camera = Camera()
     camera:setFollowLerp(0.2)
@@ -262,7 +275,7 @@ function love.load()
 		love.graphics.setCanvas({canvas, stencil = true})
 		love.graphics.clear()
 		
-		if settings.WEB_BUILD == 0 then
+		if settings.DEBUG == 0 or not love.keyboard.isDown("c") then
 			effect(function()
 				originalDraw()
 			end)
@@ -355,6 +368,8 @@ function love.load()
 end
 
 function love.update(dt)
+	dt = settings.DEBUG == 1 and love.keyboard.isDown("v") and dt * 4 or dt
+	
 	recomputeScreenTransform()
 	
 	if options.video.fps ~= 0 then
@@ -375,18 +390,6 @@ function love.wheelmoved(x, y)
     if settings.DEBUG == 1 then
         camera.scale = math.max(1, math.min(settings.ZOOM, camera.scale + (y > 0 and 1 or (y < 0 and -1 or 0))))
     end
-end
-
-function love.keypressed(key, scancode)
-	-- if settings.DEBUG == 1 and settings.WEB_BUILD == 0 then
-		-- if key == "f1" then
-			-- if profiler.active then
-				-- profiler:stopAndWriteReport()
-			-- else
-				-- profiler:start()
-			-- end
-		-- end
-	-- end
 end
 
 function love.focus(f)

@@ -70,7 +70,7 @@ local function applySet(optionName, valueStr)
     end
 end
 
-local function handleCommand(line)
+function console:handleCommand(line)
     local parts = splitWords(line)
     if #parts == 0 then return end
     local cmd = parts[1]:lower()
@@ -102,6 +102,9 @@ local function handleCommand(line)
         else
             addLog("Unknown debug argument: use ON/OFF", "err")
         end
+		
+		self.params.camera.draw_deadzone = settings.DEBUG == 1 and settings.SHOW_AREAS == 1
+		
         return
     end
 
@@ -168,6 +171,9 @@ local function handleCommand(line)
         if rest then valueStr = rest end
 
         local ok, msg = applySet(opt, valueStr)
+		
+		self.params.camera.draw_deadzone = settings.DEBUG == 1 and settings.SHOW_AREAS == 1
+		
         if ok then addLog(msg, "ok") else addLog(msg, "err") end
         return
     end
@@ -214,7 +220,7 @@ function console:keypressed(key, scancode)
             table.insert(self._hist, line)
             self._hist_i = #self._hist + 1
             addLog("> " .. line, "command")
-            handleCommand(line)
+            self:handleCommand(line)
         end
         self.input = ""
         return

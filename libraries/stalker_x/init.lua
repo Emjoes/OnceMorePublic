@@ -407,4 +407,16 @@ function Camera:fade(duration, color, action)
 	end
 end
 
+function Camera:setTo(x, y)
+	self.x = x
+	self.y = y
+	self.target_x = x
+	self.target_y = y
+	self.last_target_x = x
+    self.last_target_y = y
+	self.scroll_x = 0
+	self.scroll_y = 0
+    self.mx, self.my = self:toWorldCoords(love.mouse.getPosition())
+end
+
 return setmetatable({new = new}, {__call = function(_, ...) return new(...) end})

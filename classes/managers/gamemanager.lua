@@ -173,6 +173,8 @@ function GameManager:defaultEnter(old_state, params)
 end
 
 function GameManager:defaultUpdate(dt)
+	dt = settings.DEBUG == 1 and love.keyboard.isDown("v") and dt * 4 or dt
+
     local realDT = settings.DEBUG == 1 and love.keyboard.isDown("p") and 0 or dt
 	local timeDelay = self.timeDelay or 1
 	local slowDelay = self.slow and self.slow:getDelay() or 1
@@ -339,7 +341,8 @@ function GameManager:defaultUpdate(dt)
 					elseif self.state == "scene" then
 						local screenW, screenH = canvas:getDimensions()
 						if self.cameraFollowPlayer then
-							self:setCameraPosition(self.player.x, self.player.y, true)
+							local ox, oy = self:toCoords((self.cameraFollowRow or 0) + 0.5, (self.cameraFollowCol or 0) + 0.5)
+							self:setCameraPosition(self.player.x + ox, self.player.y + oy, true)
 						else
 							self:setCameraPosition(screenW / (2 * settings.ZOOM), screenH / (2 * settings.ZOOM))
 						end
@@ -422,8 +425,10 @@ function GameManager:defaultDraw()
 				end
 					
 				hf.timeDelayEffect(function()
-					cm:draw(self.params.camera)
+					cm:draw(self.params.camera, true)
 				end, self:getTimeRate())
+				
+				cm:draw(self.params.camera, false)
 					
 				self.params.camera:detach(2)
 				
@@ -445,7 +450,7 @@ function GameManager:defaultDraw()
 					self:drawEntities(self.params.camera)
 				end, self:getTimeRate())
 				
-				if self.player then
+				if self.player and not self.player.upDraw then
 					self.player:drawLegs(self.params.camera)
 				end
 					
@@ -475,7 +480,7 @@ function GameManager:defaultDraw()
 					self.player:drawSniperLine(self.params.camera)
 				end
 				
-				if self.player then
+				if self.player and not self.player.upDraw then
 					self.player:drawBody(self.params.camera)
 				end
 					
@@ -505,6 +510,11 @@ function GameManager:defaultDraw()
 					
 				if self.crane then
 					self.crane:draw()
+				end
+				
+				if self.player and self.player.upDraw then
+					self.player:drawLegs(self.params.camera)
+					self.player:drawBody(self.params.camera)
 				end
 				
 				self:drawHoleWarnings()
@@ -1421,10 +1431,7 @@ function GameManager:lockCamera(r, c, t, inCoords, wait)
 			wait(t)
 		end
 	else
-		self.params.camera.x = self.cameraLockX
-		self.params.camera.y = self.cameraLockY
-		self.params.camera.target_x = self.cameraLockX
-		self.params.camera.target_y = self.cameraLockY
+		self.params.camera:setTo(self.cameraLockX, self.cameraLockY)
 	end
 end
 
@@ -2036,8 +2043,15 @@ function GameManager:setBlockSkipping(skip)
 	self.blockSkipping = skip
 end
 
-function GameManager:setCameraFollowPlayer(follow)
+function GameManager:setCameraFollowPlayer(follow, row, col)
 	self.cameraFollowPlayer = follow
+	if follow then
+		self.cameraFollowRow = row
+		self.cameraFollowCol = col
+	else
+		self.cameraFollowRow = nil
+		self.cameraFollowCol = nil
+	end
 end
 
 function GameManager:setMusicOnStart(music)
@@ -2105,10 +2119,12 @@ function GameManager:unforceDoor(ind)
 	end
 end
 
-function GameManager:setInvisibleWalls(r, c, h, w)
+function GameManager:setInvisibleWalls(r, c, h, w, actWall)
     local tileW = self.tileset.tileWidth
     local tileH = self.tileset.tileHeight
     local world = self.params.world
+
+	local colClass = actWall and "Wall" or "InvWall"
 
     self.invisibleWalls = self.invisibleWalls or {}
 
@@ -2117,7 +2133,9 @@ function GameManager:setInvisibleWalls(r, c, h, w)
         local y = r * tileH + tileH / 2
         local collider = world:newRectangleCollider(x, y, w * tileW, tileH)
         collider:setType("static")
-        collider:setCollisionClass("InvWall")
+        collider:setCollisionClass(colClass)
+		collider.width = w * tileW
+		collider.height = tileH
         table.insert(self.invisibleWalls, collider)
     end
 
@@ -2126,7 +2144,9 @@ function GameManager:setInvisibleWalls(r, c, h, w)
         local y = (r + h - 1) * tileH + tileH / 2
         local collider = world:newRectangleCollider(x, y, w * tileW, tileH)
         collider:setType("static")
-        collider:setCollisionClass("InvWall")
+        collider:setCollisionClass(colClass)
+		collider.width = w * tileW
+		collider.height = tileH
         table.insert(self.invisibleWalls, collider)
     end
 
@@ -2135,7 +2155,9 @@ function GameManager:setInvisibleWalls(r, c, h, w)
         local y = (r + 0.5) * tileH
         local collider = world:newRectangleCollider(x, y, tileW, h * tileH)
         collider:setType("static")
-        collider:setCollisionClass("InvWall")
+        collider:setCollisionClass(colClass)
+		collider.width = tileW
+		collider.height = h * tileH
         table.insert(self.invisibleWalls, collider)
     end
 
@@ -2144,7 +2166,9 @@ function GameManager:setInvisibleWalls(r, c, h, w)
         local y = (r + 0.5) * tileH
         local collider = world:newRectangleCollider(x, y, tileW, h * tileH)
         collider:setType("static")
-        collider:setCollisionClass("InvWall")
+        collider:setCollisionClass(colClass)
+		collider.width = tileW
+		collider.height = h * tileH
         table.insert(self.invisibleWalls, collider)
     end
 end
@@ -2189,6 +2213,8 @@ function GameManager:skipSceneStart(wait)
 	
 	self.player.manualTarget = nil
 	
+	self:setCameraFollowPlayer(false)
+	
 	for _, enemy in ipairs(self.enemies) do
 		enemy.manualTarget = nil
 	end
@@ -2200,6 +2226,8 @@ end
 
 function GameManager:skipSceneEnd(wait)
 	self:fadeCamera("out", 0)
+	
+	self:lockCamera(self.player.x, self.player.y, 0, true)
 	
 	self:setMouseToPlayer()
 	
@@ -2214,10 +2242,8 @@ function GameManager:setMouseToPlayer()
 		if settings.WEB_BUILD == 0 then
 			local step = 24
 			local rot = self.player.rotation - math.pi / 2
-
 			local dx = math.cos(rot) * step
 			local dy = math.sin(rot) * step
-			
 			local mx, my = self.params.camera:toCameraCoords((self.player.x or 0) + dx, (self.player.y or 0) + dy)
 			love.mouse.setPosition(mx, my)
 		else
@@ -3247,7 +3273,9 @@ function GameManager:drawSuicideScreen()
 	local w = canvas:getWidth()
 	local h = canvas:getHeight()
 	
-	love.graphics.setColor({settings.FILL_COLOR_DAY[1], settings.FILL_COLOR_DAY[2], settings.FILL_COLOR_DAY[3], self.suicideBackAlpha or 0})
+	local color = self.fillColor or self.fill or settings.FILL_COLOR_DAY
+	
+	love.graphics.setColor({color[1], color[2], color[3], self.suicideBackAlpha or 0})
 	love.graphics.rectangle("fill", 0, 0, w, h)
 
 	local cx, cy = w * 0.5, h * 0.5
@@ -3524,7 +3552,7 @@ function GameManager:createCorpse(name, r, c, angle, inplace, speed, inCoords)
 	local x = inCoords and r or c * width
 	local y = inCoords and c or r * height
 	
-	return cm:create(self.params.world, name, x, y, math.rad(angle) - math.pi / 2, inplace, speed)
+	return cm:create(self.params.world, name, x, y, math.rad(angle) - math.pi / 2, inplace, speed, true)
 end
 
 function GameManager:showBossKillScreen(wait, t)
@@ -3985,6 +4013,13 @@ function GameManager:createHole(r, c, w, h, opts)
 	local function killEntities(x, y, w, h, hole)
 		if self.player and self.player:isAlive() and not self.player.isFalling and (settings.GOD_MODE == 0 or settings.GOD_MODE == 2) then
 			if circleOverlapRect(self.player.x, self.player.y, settings.PLAYER_HITBOX_RADIUS, x, y, w, h) then
+				cm:create(
+					self.player.collider.world, "players/" .. self.player.number, 
+					self.player.x, self.player.y, 
+					self.player.rotation + math.pi / 2,
+					true
+				)
+				
 				self.player:remove()
 			end
 		end

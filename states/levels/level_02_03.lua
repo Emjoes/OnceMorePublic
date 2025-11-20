@@ -18,10 +18,7 @@ function level:script()
 		self.wasTutorial = true
 	end
 	
-	self:createPlayer(10.5, 13.5)
-	self.player.rotation = math.pi / 2
-	
-	self:lockCamera(10, 26)
+	self:createPlayer(2, 5)
 
 	if self:isStartScene() then
 		self:setState("scene")
@@ -35,7 +32,7 @@ function level:script()
 		{"walk", 3, 50},
 		{"turn", 180},
 		{"stay", -1},
-	}):setFrozen(true):setKilling(false)
+	}):setFrozen(true):setKilling(false):setCorpseShader(true)
 	
 	self.crane = Crane:new(-2, 26.5, {gm = self, offsetRow = -2.5})
 	
@@ -44,15 +41,14 @@ function level:script()
 	self:addBlackFog(16, 43, 3, 3)
 	self:addBlackFog(16, 46, 3, 3)
 
-	self:setExitArrow(17.5, 48)
-	self:setExitCollider(16.5, 44.5, 3, 1.5)
+	self:setExitArrow(-7, 28.5)
+	self:setExitCollider(-6.75, 27.5, 0.75, 0.5)
 	
 	self.selectedStartPerk = self.wasTutorial and 1 or nil
 	self.firstTutorialHole = nil
 	
 	self._switchBoss = nil
-	self._spawnCounter = 0
-	self._wavePhase = 1
+	self._attackDone = nil
 	
 	if self:isStartScene() then
 		self:setGlobalTimer(function(wait) self:loadScene1(wait) end)
@@ -86,7 +82,7 @@ function level:update(dt)
 			self.cantSlowPlayer = true
 		end
 		
-		if self:getProgress() < 4 and self._wavePhase == 4 and #self.holeWarnings == 0
+		if self:getProgress() < 4 and self._attackDone and #self.holeWarnings == 0
 				and #self.enemies == 1 and not self:hasBullets("Enemy") then
 			
 			self:setProgress(4)
@@ -99,15 +95,14 @@ function level:update(dt)
 	
 	if self.boss and self.boss:isAlive() then
 		if self._switchBoss then
-			if self.player and self.player:isAlive() then
+			if self.state == "level" and self.player and self.player:isAlive() then
 				local dx = self.player.x - self.boss.x
 				local dy = self.player.y - self.boss.y
 				self.boss.rotation = math.atan2(dy, dx) + math.pi / 2
 			end
 		else
 			local x, y = self.crane:getRangedPivot(23)
-			self.boss.x = x
-			self.boss.y = y
+			self.boss.collider:setPosition(x, y)
 			self.boss.rotation = -self.crane.rotation + math.pi
 		end
 	end
@@ -166,13 +161,45 @@ end
 function level:loadScene1(wait)
 	self:attachLines(0)
 	
-	self.crane:move(0, 21, 0)
+	self.crane:move(-4, 31, 0)
 	
+	self.player:setPosition(3, 5):setRotation(180)
+	self:lockCamera(2.5, 7)
+	
+	wait(0.5)
+	
+	self:setBlackFogVisible(1, false, 0.25, wait)
+	self:openDoor(1)
+	
+	wait(0.5)
+	
+	self:setCameraFollowPlayer(true, 0, 2.5)
+	self.player:manualMove(10.5, 5, "walk", nil, wait)
 	self.player:manualMove(10.5, 24, "walk", nil, wait)
+	self:setCameraFollowPlayer(false)
+	self:lockCamera(10, 26)
+	
+	self:setBlackFogVisible(1, true)
+	self:closeDoor(1, true)
+	self:unforceDoor(1)
+	
+	wait(1)
+	
+	self.player:setRotation(30)
+	
+	wait(1)
+	
+	self.player:setRotation(150)
+	
+	wait(1)
+	
+	self.player:setRotation(90)
 	
 	wait(0.5)
 	
 	self:createText("level_02_03_01", wait)
+	
+	self.crane:move(0, 21, 0)
 	
 	wait(0.5)
 	
@@ -294,6 +321,7 @@ end
 
 function level:loadShortScene1(wait)
 	self.player:setPosition(10.5, 26.5):setRotation(180)
+	self:lockCamera(10, 26)
 
 	local rows = { 2,  4,  6,  8, 10, 12, 14, 16}
 	local cols = {19, 19, 19, 19, 19, 19, 19, 19}
@@ -317,6 +345,12 @@ end
 
 function level:skipScene1(wait)
 	self:skipSceneStart(wait)
+	
+	self:setCameraFollowPlayer(false)
+	
+	self:setBlackFogVisible(1, true)
+	self:closeDoor(1, true)
+	self:unforceDoor(1)
 	
 	self.player:setPosition(10.5, 26.5):setRotation(180)
 	if timers["afterCraneCrash"] then
@@ -356,50 +390,133 @@ function level:skipScene1(wait)
 end
 
 function level:loadScene2(wait)
-	wait(2)
+	wait(1)
 	
 	if self:safeFastCameraFade(wait) then return end
-	
-	self._switchBoss = true
 	
 	self:removeBullets()
 	self:setState("scene")
 	self:attachLines(0)
 	
+	self.crane:move(11, 27, 0)
+	
 	self.player:stopMoving()
-	self.player:setPosition(5, 48)
-	self.player.rotation = math.pi / 4
+	self.player:setPosition(17.5, 28):setRotation(-15)
 	
-	if not self.player.weapon then
-		self:getDroppedWeapon():pick(self.player, true)
-	end
+	self.boss:setPosition(-3, 26.5):setRotation(180):setFrozen(false):setChecking(false)
+	self.boss.exclude = true
+	self._switchBoss = true
 	
-	self.boss:setPosition(3, 50)
-	self.boss.rotation = math.pi * 5 / 4
-	
-	self:lockCamera(4.5, 47.5)
+	self:lockCamera(-4.5, 26)
 	
 	wait(0.1)
 	self:fadeCamera("out", 0.2, wait, true)
 	
 	self:goProgress()
 	
-	wait(0.75)
+	wait(0.5)
 	
 	self:createText("level_02_03_04", wait)
 	
+	wait(0.5)
+	
+	self:lockCamera(10, 26, 1, nil, wait)
+	
+	wait(0.5)
+	
+	self:shakeCamera(12, 1.25)
+	
+	wait(0.75)
+			
+	self:playSound("entities/crane_break")
+	self.params.camera:flash(0.15, {1, 1, 1})
+	
+	wait(0.6)
+	
+	self:playSound("entities/crane_smash")
+	self:shakeCamera(12, 0.5)
+	self.crane.craneQuad = self.crane.brokenCraneQuad
+	
 	wait(0.75)
 	
-	self.boss:setFrozen(false)
-	self.boss:setChecking(false)
-	self.boss.exclude = true
+	self.crane:lower(0.5)
+	wait(0.5)
 	
-	self:closeDoor(3, true)
-	self:onOpenDoor(4, function()
-		if self.blackFogs[4] and self.blackFogs[4].alpha == 1 then
-			self:setBlackFogVisible(4, false, 0.25)
-		end
-	end)
+	self:createHole(9, 25, 4, 4, 
+		{ 
+			warnDuration = 0, 
+			makeHole = true, 
+			cameraShake = 4,
+		}
+	)
+	
+	wait(0.5)
+	
+	self.crane:release(0.5)
+	wait(0.5)
+	
+	self:shakeCamera(12, 0.75)
+			
+	self:playSound("entities/crane_smash")
+	
+	wait(1.5)
+	
+	self:lockCamera(15, 26, 0.5, nil, wait)
+	
+	wait(0.75)
+	
+	self.player.collider:setSensor(true)
+	self.player:upperDraw(true)
+	
+	self.player:manualMove(17.5, 26.5, "walk", nil, wait)
+	self:setCameraFollowPlayer(true, -2, 0)
+	self.player:manualMove(15.5, 26.5, "walk", nil, wait)
+	self.player:manualMove(10.5, 26.5, 60, 0.07, wait)
+	self.player:manualMove(0, 26.5, "walk", nil, wait)
+	self:setCameraFollowPlayer(false)
+	self.boss:setFixedRotation(true)
+	self.boss:manualMove(-4, 26.5, 20, 0.125)
+	self.player:manualMove(-1.75, 26.5, 20, 0.125)
+	
+	self:fadeCamera({1, 1, 1, 1}, 0.75, wait)
+	
+	wait(0.5)
+	
+	self:playSound("perks/dash")
+	
+	wait(0.25)
+	
+	self:playSound("entities/glass")
+	wait(0.06)
+	self:playSound("entities/glass")
+	wait(0.03)
+	self:playSound("entities/glass")
+	wait(0.1)
+	self:playSound("weapons/unarmed")
+	
+	self.boss:setPosition(-4.6, 25.25):setRotation(90)
+	self.boss:setFixedRotation(false)
+	self.player:setPosition(-4.6, 27.75):setRotation(270)
+	self.crane.craneQuad = self.crane.brokenGlassQuad
+	
+	self:lockCamera(-5, 26)
+	
+	self.player.collider:setSensor(false)
+	self.player:upperDraw(false)
+	
+	wait(2)
+	
+	self:fadeCamera({0, 0, 0, 0}, 1.75, wait)
+	
+	wait(0.5)
+	
+	self:createText("level_02_03_05", wait)
+	
+	wait(0.5)
+	
+	self:lockCamera(-5, 27, 0.25, nil, wait)
+	
+	wait(0.5)
 	
 	self:setMouseToPlayer()
 	self:setState("level")
@@ -410,22 +527,28 @@ end
 
 function level:skipScene2(wait)
 	self:skipSceneStart(wait)
+	
+	self.player:setPosition(-4.6, 27.75):setRotation(270)
+	self.player.collider:setSensor(false)
+	self.player:upperDraw(false)
 
-	self.boss:setFrozen(false)
-	self.boss:setChecking(false)
+	self.boss:setPosition(-4.6, 25.25):setRotation(90)
+	self.boss:setFrozen(false):setChecking(false):setFixedRotation(false)
 	self.boss.exclude = true
 	
-	self:closeDoor(3, true)
-	self:onOpenDoor(4, function()
-		if self.blackFogs[4] and self.blackFogs[4].alpha == 1 then
-			self:setBlackFogVisible(4, false, 0.25)
-		end
-	end)
-
+	self.crane.craneQuad = self.crane.brokenGlassQuad
+	self.crane:release(0)
+	
+	self:createHole(9, 25, 4, 4, 
+		{ 
+			warnDuration = 0, 
+			makeHole = true, 
+			instant = true,
+		}
+	)
+	
 	self:setState("level")
 	self:detachLines(0)
-	
-	print(self:getProgress())
 
 	self:skipSceneEnd(wait)
 end
@@ -509,12 +632,13 @@ function level:makeAttackOnLevel0203()
 
 	local spawnOrigins = { {3, 5}, {18, 45}, {3, 8}, {18, 48} }
 
-	local behaviorTargets = { {9, 17}, {16, 36}, {16, 17}, {12, 36}, {5, 17}, {5, 36}, {12, 17}, {9, 36} }
+	local behaviorTargets = { {8, 17}, {18, 36}, {18, 17}, {13, 36}, {3, 17}, {3, 36}, {13, 17}, {8, 36} }
 
 	self._waveHandles = self._waveHandles or {}
 	local handles = self._waveHandles
 	
 	self._quickCounter = 0
+	self._spawnCounter = 0
 	self._addPatern = math.random(1, #behaviorTargets / 2) * 2
 	
 	if not self.wasTutorial then
@@ -528,7 +652,6 @@ function level:makeAttackOnLevel0203()
 
 		handles.spawnDone = false
 		self._spawnCounter = 0
-		self._wavePhase = 1
 	end
 
 	local function chooseTopLeftInsideRect(rect, holeW, holeH)
@@ -856,6 +979,7 @@ function level:makeAttackOnLevel0203()
 				if currentGroup <= groupsCount then
 					runOneGroup()
 				else
+					self._attackDone = true
 					cancelAllWaveTimers()
 				end
 			end
@@ -866,7 +990,7 @@ function level:makeAttackOnLevel0203()
 				local spawned = 0
 				local handle
 				
-				handle = self.holeTimer:every(waveDelay - (self._wavePhase - 1) * 0.25, function()
+				handle = self.holeTimer:every(waveDelay - (currentGroup - 1) * 0.25, function()
 					if not self.player or not self.player:isAlive() then pcall(function() self.holeTimer:cancel(handle) end); if onDone then onDone() end; return end
 					spawnFromNextOrigin()
 					spawned = spawned + 1
@@ -878,7 +1002,6 @@ function level:makeAttackOnLevel0203()
 
 			local function onGroupSpawned()
 				handles.spawnDone = true
-				self._wavePhase = self._wavePhase + 1
 			end
 
 			spawnWavesSequence(onGroupSpawned)
@@ -888,6 +1011,7 @@ function level:makeAttackOnLevel0203()
 	end
 
 	cancelAllWaveTimers()
+	
 	self.holeTimer:after(initialDelay, function()
 		if not self.player or not self.player:isAlive() then return end
 		runGroups()
@@ -897,7 +1021,7 @@ end
 function level:createLayout()
 	self:setMusic("levels/level_02_01_01")
     self:setTileSet("assets/gfx/imgs/levels/level_02_01_tileset.png")
-
+	
     NAN = {0, 0}
 
     F01 = {7, 7}
@@ -1036,20 +1160,20 @@ function level:createLayout()
         {W01, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W03},
         {W10, W07, W09, W07, W20, W09, W07, W20, W09, W07, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W09, W15},
         {W10, W15, W10, W15, NAN, W10, W15, NAN, W10, W15, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W10, W15},
-        {W10, W15, W10, W06, NAN, W04, W06, NAN, W04, W15, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W10, W15},
-        {W10, W15, W16, W20, NAN, W20, W20, NAN, W20, W18, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W10, W15},
+        {W10, W15, W10, W06, NAN, W04, W06, NAN, W04, W15, NAN, NAN, W01, W02, W02, W03, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W01, W02, W02, W03, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W10, W15},
+        {W10, W15, W16, W20, NAN, W20, W20, NAN, W20, W18, NAN, NAN, W10, W45, W45, W15, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W10, W45, W45, W15, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W10, W15},
+        {W10, W15, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W10, W45, W45, W15, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W10, W45, W45, W15, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W10, W15},
+        {W10, W15, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W16, W20, W20, W18, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W16, W20, W20, W18, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W10, W15},
         {W10, W15, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W10, W15},
         {W10, W15, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W10, W15},
         {W10, W15, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W10, W15},
         {W10, W15, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W10, W15},
         {W10, W15, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W10, W15},
         {W10, W15, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W10, W15},
-        {W10, W15, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W10, W15},
-        {W10, W15, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W10, W15},
-        {W10, W15, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W10, W15},
-        {W10, W15, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W10, W15},
-        {W10, W15, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W01, W02, NAN, W02, W02, NAN, W02, W03, W10, W15},
-        {W10, W15, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W10, W07, NAN, W09, W07, NAN, W09, W15, W10, W15},
+        {W10, W15, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W01, W02, W02, W03, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W01, W02, W02, W03, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W10, W15},
+        {W10, W15, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W10, W45, W45, W15, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W10, W45, W45, W15, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W10, W15},
+        {W10, W15, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W10, W45, W45, W15, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W10, W45, W45, W15, NAN, NAN, W01, W02, NAN, W02, W02, NAN, W02, W03, W10, W15},
+        {W10, W15, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W16, W20, W20, W18, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W16, W20, W20, W18, NAN, NAN, W10, W07, NAN, W09, W07, NAN, W09, W15, W10, W15},
         {W10, W15, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, W10, W15, NAN, W10, W15, NAN, W10, W15, W10, W15},
         {W10, W06, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W02, W04, W06, W02, W04, W06, W02, W04, W06, W04, W15},
         {W16, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W20, W18},
@@ -1126,6 +1250,7 @@ function level:createLayout()
 	self:createAutodoor(D03, 16, 47, 1)
 	
 	self:setInvisibleWalls(-3, -3, 25, 57)
+	self:setInvisibleWalls(-8, 22, 5.3, 7, true)
 	
 	self:createObject("weaponBox", 2.25, 26.5)
 	self:createObject("weaponBox", 18.75, 26.5)

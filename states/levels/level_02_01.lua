@@ -376,8 +376,6 @@ function level:skipScene1(wait)
 	
 	self:setBlackFogVisible(1, true, 0)
 	
-	self:lockCamera(self.player.x, self.player.y, 0, true)
-	
 	self:skipSceneEnd(wait)
 end
 

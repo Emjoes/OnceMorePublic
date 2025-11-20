@@ -283,6 +283,87 @@ end
 
 function TextManager.update(dt)
     TextManager._choiceDrawItems = {}
+	
+	if settings.DEBUG == 1 and love.keyboard.isDown("v") then
+		if TextManager.visibleLength < TextManager.currentTextLength then
+			if not TextManager.speedUp then
+				TextManager.speedUp = true
+			end
+		elseif not TextManager.isChoice() then
+            TextManager.speedUp = false
+
+            local prev = TextManager.texts[TextManager.currentIndex]
+
+            local nextIndex = nil
+            if prev and prev["goto"] then
+                nextIndex = prev["goto"]
+            else
+                nextIndex = TextManager.currentIndex + 1
+            end
+
+            if prev and prev.suicide and TextManager.gamemanager and not TextManager.suicideActive then
+                TextManager.suicideActive = true
+                TextManager._suicide_prev = prev
+                TextManager._suicide_nextIndex = nextIndex
+
+                TextManager.suicideTimers = {
+                    { time = 0.25, action = function()
+                        if TextManager.gamemanager and TextManager.gamemanager.setSuicideScreen then
+                            TextManager.gamemanager:setSuicideScreen(true, 1)
+                        end
+                    end },
+                    { time = 1, action = function()
+                        if TextManager.gamemanager and TextManager.gamemanager.setSuicideScreen then
+                            TextManager.gamemanager:setSuicideScreen(true, 2)
+                        end
+                    end },
+                    { time = 1.2, action = function()
+                        if TextManager.gamemanager and TextManager.gamemanager.setSuicideScreen then
+                            TextManager.gamemanager:setSuicideScreen(true, 3)
+                        end
+                    end },
+                    { time = 1.5, action = function()
+                        if TextManager.gamemanager and TextManager.gamemanager.setSuicideScreen then
+                            TextManager.gamemanager:setSuicideScreen(false)
+                        end
+
+                        TextManager.suicideActive = false
+                        local ni = TextManager._suicide_nextIndex
+                        TextManager._suicide_nextIndex = nil
+                        TextManager._suicide_prev = nil
+
+                        if ni and TextManager.texts[ni] and not (prev and prev["end"]) then
+                            TextManager.currentIndex = ni
+                            local next = TextManager.texts[TextManager.currentIndex]
+                            TextManager.currentText = next.text
+                            TextManager.currentTextLength = TextManager._getPlainLength(TextManager.currentText or "")
+                            TextManager.visibleLength = TextManager.currentTextLength
+                            TextManager.timer = 0
+                            TextManager.shown[TextManager.currentIndex] = true
+                        else
+                            TextManager.active = false
+                            if TextManager.doneCallback then TextManager.doneCallback() end
+                        end
+                    end }
+                }
+
+                return
+            end
+
+            if TextManager.texts[nextIndex] and not prev["end"] then
+                TextManager.currentIndex = nextIndex
+                local next = TextManager.texts[TextManager.currentIndex]
+                TextManager.currentText = next.text
+                TextManager.currentTextLength = TextManager._getPlainLength(TextManager.currentText or "")
+                TextManager.visibleLength = 0
+                TextManager.timer = 0
+                TextManager.shown[TextManager.currentIndex] = true
+            else
+                TextManager.active = false
+                if TextManager.doneCallback then TextManager.doneCallback() end
+            end
+        end
+	end
 
     if TextManager.active and TextManager.currentText then
         local current = TextManager.texts[TextManager.currentIndex]
@@ -709,7 +790,9 @@ function TextManager.mousereleased(x, y, button)
 
     if button == 1 or button == 2 then
         if TextManager.visibleLength < TextManager.currentTextLength then
-            TextManager.speedUp = true
+			if not TextManager.speedUp then
+				TextManager.speedUp = true
+			end
         elseif not TextManager.isChoice() then
             TextManager.speedUp = false
 

@@ -96,6 +96,8 @@ function ScoreManager:add(tag, enemy, weapon)
         points = points,
         timeLeft = cfg.window
     }
+				
+	curGM.params.camera:flash(0.04, {1, 1, 1, 0.2})
 
     return points
 end

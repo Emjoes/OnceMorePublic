@@ -66,27 +66,27 @@ function scene:script()
 		self:playSound("entities/bike_ride")
 		
 		wait(0.2)
-		self:fadeCamera({1, 1, 1, 1}, 0)
-		wait(0.025)
-		self:fadeCamera({0, 0, 0, 0}, 0)
+		self:fadeCamera({1, 1, 1, 1}, 0, nil, true)
+		wait(0.015)
+		self:fadeCamera({0, 0, 0, 0}, 0, nil, true)
 		wait(0.2)
 		
 		self:moveEntity(BIKE_SHADOW_02, -2, 3, 0.8, "linear")
 		self:playSound("entities/bike_ride")
 		
 		wait(0.2)
-		self:fadeCamera({1, 1, 1, 1}, 0)
-		wait(0.025)
-		self:fadeCamera({0, 0, 0, 0}, 0)
+		self:fadeCamera({1, 1, 1, 1}, 0, nil, true)
+		wait(0.015)
+		self:fadeCamera({0, 0, 0, 0}, 0, nil, true)
 		wait(0.2)
 		
 		self:moveEntity(BIKE_SHADOW_03, -2, 3, 0.8, "linear")
 		self:playSound("entities/bike_ride")
 		
 		wait(0.2)
-		self:fadeCamera({1, 1, 1, 1}, 0)
-		wait(0.025)
-		self:fadeCamera({0, 0, 0, 0}, 0)
+		self:fadeCamera({1, 1, 1, 1}, 0, nil, true)
+		wait(0.015)
+		self:fadeCamera({0, 0, 0, 0}, 0, nil, true)
 		wait(0.2)
 		
 		wait(1)
@@ -96,7 +96,7 @@ function scene:script()
 		wait(0.5)
 		
 		self:playSound("weapons/flashbang")
-		self:fadeCamera({1, 1, 1, 1}, 0.2, wait)
+		self:fadeCamera({1, 1, 1, 1}, 0.2, wait, true)
 		
 		wait(1.75)
 		
@@ -108,7 +108,7 @@ function scene:script()
 		
 		wait(1)
 		
-		self:fadeCamera({0, 0, 0, 0}, 5, wait)
+		self:fadeCamera({0, 0, 0, 0}, 5, wait, true)
 		
 		self:createText("scene_01_02_03", wait)
 		

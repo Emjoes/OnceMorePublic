@@ -71,6 +71,7 @@ function Enemy:new(world, number, r, c, behavior, isNpc, cycle, rotation, tileWi
     self.frameDistance = 4
 	
 	self.timeExclude = false
+	self.corpseShader = false
 	
     return self
 end
@@ -565,7 +566,6 @@ function Enemy:goToManual(dt)
 		self:stopMoving()
 		self.collider:setPosition(self.manualTarget.x, self.manualTarget.y)
 		
-		self.manualTarget = nil
 		self.manualTarget = nil
 		self.manualSpeed = nil
 		self.legsAnimation.frameDuration = self.frameDurationWalk
@@ -1174,7 +1174,8 @@ function Enemy:kill(rotation, weapon)
 					self.collider.world, "enemies/" .. self.number, 
 					self.x, self.y, 
 					rotation or (self.rotation + math.pi / 2),
-					nil, self.corpseVelocity
+					nil, self.corpseVelocity,
+					not self.corpseShader
 				)
 				
 				self:destroy()
@@ -1629,6 +1630,13 @@ end
 -- Sets if enemy mark should be drawn always or not
 function Enemy:setAlwaysShowMark(show)
 	self.alwaysShowMark = show
+	
+	return self
+end
+
+-- Sets if corpse should be drawn with time delay filter or not
+function Enemy:setCorpseShader(shader)
+	self.corpseShader = shader
 	
 	return self
 end

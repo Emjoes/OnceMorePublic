@@ -18,12 +18,16 @@ function Crane:new(row, col, opts)
     self.craneQuad = self.spritesheet:getQuad(1, 1, 9, 2)
     self.ballQuad = self.spritesheet:getQuad(1, 3, 2, 2)
     self.floorQuad = self.spritesheet:getQuad(1, 5, 9, 2)
+    self.brokenCraneQuad = self.spritesheet:getQuad(1, 7, 9, 2)
+    self.brokenGlassQuad = self.spritesheet:getQuad(1, 9, 9, 2)
 
     self.ballPos = 0
     self.ballScale = 1
 	self.ballAlpha = 0.35
 
     self.alpha = opts.alpha or 1
+	
+	self._release = nil
 
     return self
 end
@@ -85,7 +89,7 @@ function Crane:moveBall(row, col, time, inCoords)
 
     local targetT = math.sqrt(dx * dx + dy * dy) / self.length
     if targetT < 0 then targetT = 0 elseif targetT > 1 then targetT = 1 end
-
+	
 	makeTween("craneMoveBall", self, time, { ballPos = targetT }, "in-out-sine")
 end
 
@@ -95,6 +99,11 @@ end
 
 function Crane:upper(time)
 	makeTween("craneDropBall", self, time, { ballScale = 1, ballAlpha = 0.35 }, "out-back")
+end
+
+function Crane:release(time)
+	self._release = true
+	makeTween("craneDropBall", self, time, { ballScale = 0.5, ballAlpha = 0 }, "in-sine")
 end
 
 function Crane:move(row, col, time, inCoords)
@@ -117,27 +126,28 @@ function Crane:draw()
 
     local curAlpha = (self.alpha ~= nil) and self.alpha or 1
 
-    local function drawCraneSprite(alphaMul)
-        love.graphics.setColor(1, 1, 1, (alphaMul or 1) * curAlpha * 0.5)
-        if tex and self.craneQuad then
-            love.graphics.draw(tex, self.craneQuad, px, py, -self.rotation, 1, 1, w * 0.5, 96)
-        end
-    end
-
     local bx, by = self:getBallPos()
     local scale = self.ballScale
     local ballRadius = 38 * scale
     local maskBuffer = ballRadius / 2
+	
+	local noAlpha = self.gm.state == "scene" or self.gm.state == "level" and self.gm:getProgress() > 4 and self.gm._attackDone
+	
+	local ballAlpha = noAlpha and not self._release and 1 or self.ballAlpha * curAlpha
+	local craneAlpha = noAlpha and 1 or 0.5 * curAlpha
 
-    love.graphics.setColor(1, 1, 1, self.ballAlpha * curAlpha)
+    love.graphics.setColor(1, 1, 1, ballAlpha)
     if tex and self.ballQuad then
         local _bx, _by, bw, bh = self.ballQuad:getViewport()
         love.graphics.draw(tex, self.ballQuad, bx, by, 0, scale, scale, bw * 0.5, bh * 0.5)
     end
+	
+	love.graphics.setColor(1, 1, 1, craneAlpha)
+	if tex and self.craneQuad then
+		love.graphics.draw(tex, self.craneQuad, px, py, -self.rotation, 1, 1, w * 0.5, 96)
+	end
 
-    drawCraneSprite(1)
-
-    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.setColor(1, 1, 1)
 end
 
 function Crane:drawDown()
@@ -154,15 +164,17 @@ function Crane:drawDown()
     end
 
     local curAlpha = (self.alpha ~= nil) and self.alpha or 1
-
-    local function drawCraneSprite(alphaMul)
-        love.graphics.setColor(1, 1, 1, (alphaMul or 1) * curAlpha * 0.75)
-        if tex and self.floorQuad then
-            love.graphics.draw(tex, self.floorQuad, px, py, -self.rotation, 1, 1, w * 0.5, 96)
-        end
-    end
 	
-    drawCraneSprite(1)
+	local noAlpha = self.gm.state == "scene" or self.gm.state == "level" and self.gm:getProgress() > 4 and self.gm._attackDone
+
+	local downAlpha = noAlpha and 1 or 0.75 * curAlpha
+	
+	love.graphics.setColor(1, 1, 1, downAlpha)
+	if tex and self.floorQuad then
+		love.graphics.draw(tex, self.floorQuad, px, py, -self.rotation, 1, 1, w * 0.5, 96)
+	end
+
+    love.graphics.setColor(1, 1, 1)
 end
 
 function Crane:getRangedPivot(range)
