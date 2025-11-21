@@ -153,6 +153,18 @@ function level:update(dt)
 	end
 
 	self:defaultUpdate(dt)
+	
+	if self.state == "level" and self.buttonEnemy and self.buttonEnemy:isAlive() and self.buttonEnemy.cantKill then
+		if self.player and self.player:isAlive()
+				and (self.player.x - self.buttonEnemy.x) ^ 2 + (self.player.y - self.buttonEnemy.y) ^ 2 > self.buttonEnemy.visionRadius ^ 2 then
+			
+			self.buttonEnemy:setKilling(true):setChecking(true):setAlwaysTriggered(true)
+		else
+			local dx = self.player.x - self.buttonEnemy.x
+			local dy = self.player.y - self.buttonEnemy.y
+			self.buttonEnemy.rotation = math.atan2(dy, dx) + math.pi / 2
+		end
+	end
 end
 
 function level:draw()
@@ -231,35 +243,72 @@ function level:loadScene1(wait)
 	
 	wait(0.5)
 	
-	self.buttonEnemy:setNewWeapon("pistol")
-	self:playSound("weapons/pick")
+	if self.params.gamestates.level_03_03.partCleared then
+		self:createText("level_03_04_01", wait)
 	
-	wait(0.5)
-	
-	self.player:shoot(self.params.camera, self.params.world)
-	
-	wait(1)
-	
-	self.player:setBodyType("unarmed")
-	
-	wait(0.25)
-	
-	self.player:manualMove(26.5, 19, 40, 0.075, wait)
-	
-	wait(0.5)
-	
-	self.player:setBodyType("bike")
-	
-	wait(1)
-	
-	self.buttonPanel.quad = self.objectset:getQuad(1, 2)
-	self:playSound("entities/button_panel")
-	
-	wait(0.5)
-	
-	self.player:setBodyType("unarmed")
-	
-	wait(1)
+		wait(0.5)
+		
+		self.buttonEnemy.rotation = math.pi / 2
+		
+		wait(0.5)
+		
+		self.buttonEnemy:setBodyType("bike")
+		
+		wait(1)
+		
+		self.buttonPanel.quad = self.objectset:getQuad(1, 2)
+		self:playSound("entities/button_panel")
+		
+		wait(0.5)
+		
+		self.buttonEnemy:setBodyType("unarmed")
+		
+		wait(0.5)
+		
+		self.buttonEnemy.rotation = math.pi * 3 / 2
+		
+		wait(0.25)
+		
+		self:createText("level_03_04_02", wait)
+		
+		wait(0.5)
+		
+		self:lockCamera(self.player.x, self.player.y, 0.5, true)
+		
+		wait(1)
+		
+		self.buttonEnemy:setNewWeapon("pistol"):setFrozen(false):setKilling(false):setChecking(false).exclude = true
+	else
+		self.buttonEnemy:setNewWeapon("pistol")
+		self:playSound("weapons/pick")
+		
+		wait(0.5)
+		
+		self.player:shoot(self.params.camera, self.params.world)
+		
+		wait(1)
+		
+		self.player:setBodyType("unarmed")
+		
+		wait(0.25)
+		
+		self.player:manualMove(26.5, 19, 40, 0.075, wait)
+		
+		wait(0.5)
+		
+		self.player:setBodyType("bike")
+		
+		wait(1)
+		
+		self.buttonPanel.quad = self.objectset:getQuad(1, 2)
+		self:playSound("entities/button_panel")
+		
+		wait(0.5)
+		
+		self.player:setBodyType("unarmed")
+		
+		wait(1)
+	end
 	
 	self:goProgress()
 	
@@ -291,16 +340,26 @@ function level:skipScene1(wait)
 	self:setState("level")
 	self:detachLines(0)
 	
-	self.player:setPosition(26.5, 19)
+	if self.params.gamestates.level_03_03.partCleared then
+		self:openDoor(5, true)
+		self:openDoor(6, true)
+		
+		self.player:setPosition(26.5, 16)
 	
-	self:closeDoor(5, true)
-	self:closeDoor(6, true)
+		self.buttonEnemy:setNewWeapon("pistol"):setFrozen(false):setKilling(false):setChecking(false).exclude = true
+	else
+		self:closeDoor(5, true)
+		self:closeDoor(6, true)
+	
+		self.player:setPosition(26.5, 19)
+		
+		if self.buttonEnemy:isAlive() then
+			self.buttonEnemy:setNewWeapon("pistol"):setFrozen(false):kill(0)
+		end
+	end
+	
 	self:unforceDoor(5)
 	self:unforceDoor(6)
-	
-	if self.buttonEnemy:isAlive() then
-		self.buttonEnemy:setNewWeapon("pistol"):setFrozen(false):kill(0)
-	end
 	
 	self.buttonPanel.quad = self.objectset:getQuad(1, 2)
 	

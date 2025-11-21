@@ -718,7 +718,7 @@ function level:makeAttackOnLevel0203()
 				
 				local function onStrongDone()
 					self._quickCounter = 0
-					self.holeTimer:after(delayBetweenGroups, function()
+					self.holeTimer:after(currentGroup == 3 and 1 or delayBetweenGroups + 0.5 * (currentGroup - 1), function()
 						if not self.player or not self.player:isAlive() then cancelAllWaveTimers(); return end
 						if runNextGroupFn then runNextGroupFn() end
 					end)
@@ -781,7 +781,7 @@ function level:makeAttackOnLevel0203()
 			leftC = math.max(2, math.min(leftC, C - holeW))
 
 			local opts = (self.firstTutorialHole and not self.wasTutorial) and tutOpts or quickOpts
-			local moveTime = quickOpts.warnDuration - 0.075 * (currentGroup - 1)
+			local moveTime = quickOpts.warnDuration - 0.05 * (currentGroup - 1)
 			
 			self._quickCounter = self._quickCounter + 1
 			
@@ -943,8 +943,8 @@ function level:makeAttackOnLevel0203()
 				local startC = 24
 				
 				self.holeTimer:script(function(wait)
-					self.crane:move(midRow + quickSizeDefault.h / 4, startC + (quickSizeDefault.w + 2) / 2, quickOpts.warnDuration)
-					wait(quickOpts.warnDuration)
+					self.crane:move(midRow + quickSizeDefault.h / 4, startC + (quickSizeDefault.w + 2) / 2, quickOpts.warnDuration * 2.5)
+					wait(quickOpts.warnDuration * 2.5 + 0.5)
 				
 					self:createHole(midRow, startC, quickSizeDefault.w + 2, quickSizeDefault.h / 2, { 
 						warnDuration = quickOpts.warnDuration, 

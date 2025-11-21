@@ -856,6 +856,42 @@ function level:createLayout()
 	self:createGlass(G12, G06, 32, 36)
 	self:createGlass(G12, G06, 33, 36)
 	
+	local function blockCorners(r1, c1, r2, c2)
+		local minR = math.min(r1, r2)
+		local maxR = math.max(r1, r2)
+		local minC = math.min(c1, c2)
+		local maxC = math.max(c1, c2)
+
+		local function cell(r, c)
+			if not self.pathMap[r] or not self.pathMap[r][c] then return nil end
+			return self.pathMap[r][c]
+		end
+
+		local targets = {
+			{ r = minR + 1, c = minC,     field = "upright"   },
+			{ r = minR,     c = minC + 1, field = "downleft"  },
+			{ r = minR,     c = maxC - 1, field = "downright" },
+			{ r = minR + 1, c = maxC,     field = "upleft"    },
+			{ r = maxR - 1, c = minC,     field = "downright" },
+			{ r = maxR,     c = minC + 1, field = "upright"   },
+			{ r = maxR - 1, c = maxC,     field = "downleft"  },
+			{ r = maxR,     c = maxC - 1, field = "upright"   },
+		}
+
+		for i, t in ipairs(targets) do
+			local r, c, f = t.r, t.c, t.field
+			local celltbl = cell(r, c)
+			if celltbl then
+				celltbl[f] = function() return false end
+			end
+		end
+	end
+	
+	blockCorners(3, 23, 6, 26)
+	blockCorners(8, 23, 11, 26)
+	blockCorners(3, 35, 6, 38)
+	blockCorners(8, 35, 11, 38)
+
 	self:setInvisibleWalls(-3, -3, 40, 65)
 end
 

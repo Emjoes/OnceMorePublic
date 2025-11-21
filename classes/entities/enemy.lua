@@ -410,7 +410,6 @@ function Enemy:checkVisionPlayer(player)
 		
 		local angleTo = math.atan2(dy, dx)
 		local diffAngle = math.abs((angleTo - viewAngle + math.pi) % (2 * math.pi) - math.pi)
-
 		if diffAngle <= halfFov and dist <= self.visionRadius ^ 2 and not self:hasObstacle(x, y, px, py, true) then
 			self.canShootPlayer = dist <= self.shootRadius ^ 2 and self.weapon and not self.weapon:checkWall(self.collider.world, angleTo + math.pi / 2)
 			self.seeSomething = true
@@ -1187,8 +1186,10 @@ function Enemy:kill(rotation, weapon)
 						self.weapon:drop()
 					end
 				end
-			else
+			elseif not self._rememberKillRotation then
 				self._rememberKillRotation = rotation
+				
+				self.gm:playSound("entities/enemy_kill")
 			end
 		end
 	end
@@ -1229,42 +1230,77 @@ function Enemy:killPlayer(camera)
 	end
 end
 
--- Checks if there is an obstacle between two points
-function Enemy:hasObstacle(sx, sy, fx, fy, forSeeing, withoutObjects)
-	if sx == fx and sy == fy then
-		return false
-	end
+function Enemy:hasObstacle(sx, sy, fx, fy, forSeeing, withoutObjects, mode)
+    if sx == fx and sy == fy then return false end
+    mode = mode or "any"
 	
-	local obstacle = false
-	
-	self.collider.world:rayCast(sx, sy, fx, fy, function(fixture)
-		local collider = fixture:getUserData()
-		local class = collider.collision_class
+	local rot = math.atan2(fy - sy, fx - sx)
+
+    local fxv = math.sin(rot)
+    local fyv = math.cos(rot)
+
+    local px = -fyv
+    local py = fxv
+
+    local offsets = { 0, -1, 1 }
+    local radius = settings.ENEMY_HITBOX_RADIUS
+
+    local hitCount = 0
+    local raysTested = 0
+
+    for _, off in ipairs(offsets) do
+        local ox, oy = 0, 0
+        if off ~= 0 then
+            ox = px * radius * off
+            oy = py * radius * off
+        end
+
+        local rsx, rsy = sx + ox, sy + oy
+        local obstacle = false
 		
-		if class == "Wall" or class == "Door" then
-			obstacle = true
-			return 0
+		if rsx ~= fx or rsy ~= fy then
+			self.collider.world:rayCast(rsx, rsy, fx, fy, function(fixture)
+				local collider = fixture:getUserData()
+				if not collider then return 1 end
+				local class = collider.collision_class
+
+				if class == "Wall" or class == "Door" then
+					obstacle = true
+					return 0
+				end
+
+				if not forSeeing and class == "Hole" then
+					obstacle = true
+					return 0
+				end
+
+				if not forSeeing and class == "Glass" then
+					obstacle = true
+					return 0
+				end
+
+				if not withoutObjects and class == "Object" and (not forSeeing or collider.owner.layer == "upper") then
+					obstacle = true
+					return 0
+				end
+
+				return 1
+			end)
 		end
-		
-		if not forSeeing and class == "Hole" then
-			obstacle = true 
-			return 0
-		end
-		
-		if not forSeeing and class == "Glass" then
-			obstacle = true 
-			return 0
-		end
-		
-		if not withoutObjects and class == "Object" and (not forSeeing or collider.owner.layer == "upper") then
-			obstacle = true 
-			return 0
-		end
-		
-		return 1
-	end)
-	
-	return obstacle
+
+        raysTested = raysTested + 1
+        if obstacle then hitCount = hitCount + 1 end
+
+        if mode == "any" and obstacle then
+            return true
+        end
+    end
+
+    if mode == "all" then
+        return (hitCount == #offsets)
+    else
+        return false
+    end
 end
 
 -- Sets manual trigger to enemy
@@ -1542,8 +1578,9 @@ end
 -- Draws off-screen marker pointing to enemy (around player)
 function Enemy:drawMark()
     if not self.gm or not self.gm.player or not self.gm.player:isAlive() then return end
-    if not (self.triggerPos and not self.triggerReachedTime and self.goToTriggerDelay <= 0) and not self.alwaysShowMark then return end
-
+	if not (self.triggerPos and not self.triggerReachedTime and self.goToTriggerDelay <= 0) and not self.alwaysShowMark then return end
+	if self.bossName then return end
+	
     local camera = self.gm.params.camera
     local zoom = settings.ZOOM
 

@@ -4089,6 +4089,7 @@ function GameManager:createHole(r, c, w, h, opts)
 			collider.c = coLC
 			collider.width = colW * tileW
 			collider.height = colH * tileH
+			collider.corpseCheck = false
 			collider.isDashable = isDashable
 			
 			self.holes = self.holes or {}

@@ -27,7 +27,7 @@ ScoreManager.time = 0
 
 ScoreManager.deaths = 0
 
-ScoreManager.levelMax = {6900, 16000, 13500}
+ScoreManager.levelMax = {6900, 15000, 13500}
 
 ScoreManager.config = {
     kill = {base = 100, step = 25, window = 4, boss = 10}

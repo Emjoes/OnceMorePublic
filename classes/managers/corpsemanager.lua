@@ -172,8 +172,11 @@ function CorpseManager:checkEnters(corpse, firstTime)
 			local ox, oy, ohw, ohh = other:getX(), other:getY(), other.width, other.height
 			if ox and oy and ohw and ohh then
 				local shift = 1
-				local horizontal = (ohw >= ohh)
-
+				local horizontal = ohw >= ohh
+				if ohw == ohh and other.corpseCheck ~= nil then
+					horizontal = other.corpseCheck
+				end
+				
 				local corner, edge, targetX, targetY 
 				if horizontal then
 					corner = getExtremeCorner(cx_now, cy_now, corpse.width, corpse.height, corpse.angle, "y", corpse.spawnY < oy and "max" or "min")
