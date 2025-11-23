@@ -2,22 +2,18 @@
   "russian": {
     "meta": {
       "characters": {
-        "alex":      { "name": "Алекс",    "color": "#F4A6B9" },
+        "alex":      { "name": "Алекс",   "color": "#F4A6B9" },
+        "derrick":   { "name": "Деррик",  "color": "#66FF66" },
+        "riley":     { "name": "Райли",   "color": "#FF66CC" },
+        "tony":      { "name": "Тони",    "color": "#FF3333" },
+        "ethan":     { "name": "Итан",    "color": "#6699FF" },
+        "victor":    { "name": "Виктор",  "color": "#FFD700" },
+		"mike":      { "name": "Майк",    "color": "#996633" },
+		"steve":     { "name": "Стив",    "color": "#B03060" },
+        "howard":    { "name": "Говард",  "color": "#CCCCFF" },
 		
-        "derrick":   { "name": "Деррик",   "color": "#66FF66" },
-        "riley":     { "name": "Райли",    "color": "#FF66CC" },
-        "tony":      { "name": "Тони",     "color": "#FF3333" },
-        "ethan":     { "name": "Итан",     "color": "#6699FF" },
-        "victor":    { "name": "Виктор",   "color": "#FFD700" },
-		
-		"mike":      { "name": "Майк",     "color": "#996633" },
-		"steve":     { "name": "Стив",     "color": "#B03060" }, 
-		
-        "soldier":   { "name": "Солдат",   "color": "#228B22" },
-        "scientist": { "name": "Учёный",   "color": "#CCCCFF" },
-		
-        "bandit":    { "name": "Бандит",   "color": "#FFFFFF" },
-        "bandits":   { "name": "Бандиты",  "color": "#FFFFFF" }
+        "soldier":   { "name": "Солдат",  "color": "#228B22" },
+        "mercenary": { "name": "Наемник", "color": "#E5E5E5" }
       },
       "globals": {
         "continue":            "Продолжить",
@@ -63,7 +59,7 @@
 		"video_window":        "Разрешение экрана",
 		"video_mode":          "Режим экрана",
 		"video_shake":         "Тряска камеры",
-		"video_fps":           "Ограничить FPS",
+		"video_fps":           "Лимит FPS",
 		"video_showFps":       "Отображать FPS",
 		
 		"audio_master":        "Общая громкость", 
@@ -73,7 +69,7 @@
 		"controls_move":       "Двигаться",
 		"controls_shoot":      "Стрелять",
 		"controls_aim":        "Прицелиться",
-		"controls_restart":    "Перезапустить уровня",
+		"controls_restart":    "Перезапустить уровень",
 		"controls_pick":       "Взять оружие",
 		"controls_perk":       "Использовать навык",
 		"controls_slow":       "Использовать замедление",
@@ -81,9 +77,7 @@
 		"controls_up":         "Движение вверх",
 		"controls_down":       "Движение вниз",	
 		"controls_left":       "Движение влево",
-		"controls_right":      "Движение вправо",	
-		
-        "big_end":             "Конец",
+		"controls_right":      "Движение вправо",
 		
 		"new":                 "нов",
 		
@@ -113,7 +107,7 @@
 		"stat_grade":          "Оценка",
 		
 		"no_ammo":             "нет патронов",
-		"no_dash":             "рывок еще не готов",
+		"no_perk":             "навык еще не готов",
 		"no_slow":             "нет зарядов замедления",
 		
 		"demo_thanks":         "Спасибо за прохождение демоверсии!",
@@ -137,150 +131,142 @@
 								Но в следующий момент я снова здесь — будто ничего не случилось.
 								Как это возможно? Рука тянется к ножу, сердце колотится.",
 		"synopsis_level_02":   "В кармане у одного из бандитов я нашла визитку — строительная компания
-								с громким названием «Mile & Stone». На обороте — адрес, написанный от руки.
+								с громким названием \"Mile & Stone\". На обороте — адрес, написанный от руки.
 								Я отправилась туда, и не зря — среди пустырей на окраине города
 								высится новостройка, которая почему-то охраняется лучше, чем ювелирный магазин.",
-		"synopsis_level_03":   "Виктор замешан во всем этом. Его шестерка Деррик Майлз, — моя следующая цель,
-								и он может знать больше. Особняк Деррика — не место для приёма гостей, а цитадель
-								с вооружённой до зубов охраной, которая готова закрыть любые любопытные глаза.
-								На подходе я заметила снайперов на крышах — идти придётся аккуратно и точно."
+		"synopsis_level_03":   "Виктор замешан во всем этом. Его шестерка Деррик Майлз — моя следующая цель,
+								и он может знать больше. Особняк Деррика — не место для приема гостей, а цитадель
+								с вооруженной до зубов охраной, которая готова закрыть любые любопытные глаза.
+								На подходе я заметила снайперов на крышах — идти придется аккуратно и точно."
       }
     },
     "level_01_01_01": [
-      { "text": "Уф... голова кружится...", "char": "alex" },
-      { "text": "Как-то... резко стало плохо...", "char": "alex" },
-      { "text": "Наверное, просто устала. Поспать бы... хоть пару часов...", "char": "alex" }
+      { "text": "Уф... как кружится голова...", "char": "alex" },
+      { "text": "Наверное, просто устала. Надо поспать... хотя бы пару часов...", "char": "alex" }
     ],
     "level_01_01_02": [
-      { "text": "Что... произошло?", "char": "alex" },
-      { "text": "Я... умерла... или...", "char": "alex" }
+      { "text": "Что... сейчас... произошло?!", "char": "alex" },
+      { "text": "Я умерла?! Или...", "char": "alex" }
     ],
     "level_01_01_03": [
       { "text": "О боже! Как это возможно?!", "char": "alex" },
-      { "text": "Господи... Соберись, Алекс!", "char": "alex" }
+      { "text": "Господи... Черт, соберись, Алекс!", "char": "alex" }
     ],
     "level_01_02_01": [
-      { "text": "Что-то они там копаются слишком долго...", "char": "bandit" }
+      { "text": "Чего это они там так долго копаются...", "char": "mercenary" }
     ],
     "level_01_02_02": [
-      { "text": "Ладно, парни. Пойдём глянем, в чём там дело!", "char": "bandit" }
+      { "text": "Ладно, парни! Пойдем глянем, в чем там дело!", "char": "mercenary" }
     ],
     "scene_01_01_01": [
-      { "text": "Эй, босс! Я так и не поняла, зачем мы едем\nна этих развалюхах, если у нас есть свои байки?", "char": "riley", "camera": [12, 16] },
-      { "text": "Господи, Райли, тебе двадцать раз надо\nповторить план, чтобы ты его запомнила?", "char": "tony", "camera": [10, 16] },
-      { "text": "Ой, Тони опять включает гения!\nСама уверена, ты и сам ни черта не понял!", "char": "riley", "camera": [12, 16] },
-      { "text": "Заткнулись! Эти байки пойдут в утиль,\nтак что Деррик выбрал, что попало.", "char": "victor", "camera": [9, 12] },
-      { "text": "Ага, простите нас, ваше высочество,\nкомфорта не обещал! Ха-ха!", "char": "derrick", "camera": [10, 8] },
-      { "text": "...", "char": "riley", "camera": [12, 16] },
-      { "text": "Но, отец... Мы ведь уже должны были\nих увидеть, не так ли?", "char": "ethan", "camera": [12, 8] },
-      { "text": "Значит, торопятся. Очень не хотят потерять груз.", "char": "victor", "camera": [9, 12] },
-      { "text": "Далеко им не уйти. Мы на хвосте.", "char": "victor", "camera": [9, 12] }
-    ],
+      { "text": "Не отставайте! Мы у них на хвосте...", "char": "victor", "camera": [10.5, 12] },
+      { "text": "Взрыв был мощным. От здания и следа не осталось.", "char": "derrick", "camera": [11.5, 8] },
+      { "text": "Надеюсь, с нашими \"подрывниками\" все в порядке...", "char": "ethan", "camera": [13.5, 8] },
+      { "text": "Они должны были уже нас догнать...", "char": "ethan", "camera": [13.5, 8] },
+      { "text": "В любом случае мы должны придерживаться плана.", "char": "victor", "camera": [10.5, 12] }
+	],
+    "scene_01_01_02": [
+      { "text": "Черт! Эта развалюха движется медленнее, чем похоронная процессия!", "char": "riley", "camera": [13.5, 16] },
+      { "text": "Байки пойдут в утиль. Поэтому мы и взяли, какие попало.", "char": "tony", "camera": [11.5, 16] },
+      { "text": "Как бы там ни было... свою часть операции мы выполнили.", "char": "riley", "camera": [13.5, 16] },
+      { "text": "Да, это было сложно не заметить. Отличная работа.", "char": "victor", "camera": [10.5, 12] },
+      { "text": "Теперь приготовьтесь. Мы уже рядом. Действовать будем быстро.", "char": "victor", "camera": [10.5, 12] },
+	],
     "scene_01_02_01": [
-      { "text": "Ну что, профессор? Что там у вас в кейсе?\nСыворотка правды? Или зомби-вирус?", "char": "soldier" },
-      { "text": "Содержимое строго засекречено. В любом случае\nвам лучше и не знать для вашего же блага.", "char": "scientist" },
-      { "text": "Ого! Неужели все настолько серьезно?", "char": "soldier" },
-      { "text": "Поверьте, это перевернет наше видение мира.\nНужно лишь довести дело до конца.", "char": "scientist" },
-      { "text": "Ну, если вы так говорите, то не...", "char": "soldier" }
+      { "text": "Профессор, с кейсом все в порядке? Босс на взводе.", "char": "soldier" },
+      { "text": "Да, он цел. Жаль, что не удалось спасти больше...", "char": "howard" },
+      { "text": "Хоть что-то уцелело, уже хорошо. Эта розоволосая — сумасшедшая!", "char": "soldier" }
     ],
     "scene_01_02_02": [
-      { "text": "Что это было?! Дорога должна быть перекрыта!", "char": "scientist" },
+      { "text": "Что это было?!", "char": "howard" },
       { "text": "...", "char": "soldier" },
       { "text": "ЛОЖИСЬ!!!", "char": "soldier" }
     ],
     "scene_01_02_03": [
-      { "text": "О БОЖЕ!!!", "char": "scientist" },
-      { "text": "Сидите тихо, профессор. И не рыпайтесь.\nМои ребята стреляют без предупреждения.", "char": "victor" },
-      { "text": "Я... я спокоен! Не стреляйте! Я просто учёный!", "char": "scientist" }
+      { "text": "О БОЖЕ!!!", "char": "howard" },
+      { "text": "Сидите тихо, профессор. И лучше не рыпайтесь!", "char": "victor" },
+      { "text": "Я... я спокоен! Не стреляйте!! Я просто ученый!!", "char": "howard" }
     ],
     "scene_01_03_01": [
-      { "text": "Так. Слушайте внимательно — вот что делаем.", "char": "victor" },
-      { "text": "Переносим все, что поместится, из грузовика в ту машину.\nРайли и Итан отвезут груз на ней на базу.", "char": "victor" },
-      { "text": "Мы с парнями избавимся от байков и\nпустим поисковый отряд по ложному следу.", "char": "victor" },
-      { "text": "Они будут искать грузовик,\nно найдут просто пустышку без груза.", "char": "victor" },
-      { "text": "Хитро. Мне нравится.", "char": "tony" },
-      { "text": "А что с этим очкариком делать будем?", "char": "derrick" },
-      { "text": "Грузим его в машину.\nПовезло, что жив остался. Может пригодиться.", "char": "victor" },
-      { "text": "О, я его быстро раскручу.\nОн всё расскажет, только дай время.", "char": "derrick" },
-      { "text": "Ладно, хватит болтать. За работу!", "char": "victor" }
+      { "text": "Избавьтесь от байков и машины. Я доставлю грузовик.", "char": "victor" },
+      { "text": "Очкарик чудом выжил... Что будем с ним делать?", "char": "derrick" },
+	  { "text": "Заберу его с собой. Вытащим из него все, что нужно.", "char": "victor" }
     ],
     "level_02_01_01": [
-      { "text": "Да что там у них творится?!", "char": "mike" }
+      { "text": "Вот идиоты! Снова устроили стрельбище?!", "char": "mike" }
     ],
     "level_02_01_02": [
-      { "text": "Ты...", "char": "mike" },
-      { "text": "Ты?!", "char": "alex" },
-      { "text": "Вот и встретились... Снова.", "char": "mike" },
-      { "text": "Мне... нужно задать тебе несколько вопросов...", "char": "alex" },
+      { "text": "Ты... и здесь?", "char": "mike" },
+      { "text": "Ты?! И здесь?!", "char": "alex" },
+      { "text": "Какая встреча... Я с самого начала понял — с тобой все не так просто.", "char": "mike" },
+      { "text": "Мне нужно задать тебе несколько вопросов... пожалуйста...", "char": "alex" },
       { "text": "Да? Как интересно... Ну что ж...", "char": "mike" },
     ],
     "level_02_01_03": [
       { "text": "Ха-ха! Удачи тебе!", "char": "mike" }
     ],
     "level_02_01_04": [
-      { "text": "Черт! Это Майк! Нужно его догнать.", "char": "alex" }
+      { "text": "Черт! Это Майк, нужно его догнать!", "char": "alex" }
     ],
     "level_02_02_01": [
       { "text": "Я что-то не понял,\nна что это ты намекаешь?!", "pos": [12, 39] },
       { "text": "Успокойся! Я лишь говорю,\nчто она перебила кучу наших.", "pos": [9, 34] },
-      { "text": "То есть по-твоему я не могу\nсправиться с какой-то бабой?!", "pos": [12, 39] },
+      { "text": "То есть по-твоему я не смогу\nсправиться с какой-то бабой?!", "pos": [12, 39] },
       { "text": "Тебе лучше опустить оружие,\nу нас другая проблема.", "pos": [9, 34] },
       { "text": "НЕ СМЕЙ МНЕ УКАЗЫВАТЬ, МЕРЗКИЙ", "pos": [12, 39] }
     ],
     "level_02_03_01": [
-	  { "text": "Что ж, я на крыше. Но тут никого... Где Майк?", "char": "alex" }
+	  { "text": "Я на крыше. Но тут никого... Где Майк?", "char": "alex" }
     ],
     "level_02_03_02": [
-      { "text": "Ну, теперь поиграем!", "char": "mike" }
+      { "text": "Ну, теперь поиграем! Располагайся поудобнее!", "char": "mike" }
     ],
     "level_02_03_03": [
-      { "text": "Охренеть! Мне нужно двигаться быстрее!!", "char": "mike" }
+      { "text": "С ума сойти! Мне нужно двигаться быстрее!!", "char": "alex" }
     ],
 	"level_02_03_04": [
 	  { "text": "Твою мать! Почему все остановилось?!", "char": "mike" },
 	  { "text": "О нет...", "char": "mike" }
 	],
 	"level_02_03_05": [
-	  { "text": "Ну что, поговорим?", "char": "alex" },
 	  { "text": "Как тебе удалось?! Шансы были ничтожны!", "char": "mike" },
-	  { "text": "Кажется, ты не в том положении,\nчтобы задавать вопросы. А я вот в том.", "char": "alex" },
-	  { "text": "Ты зашла так далеко... Это впечатляет.", "char": "mike" },
-	  { "text": "Поэтому отвечу на один вопрос. Но только на один.", "char": "mike" },
+	  { "text": "Кажется, ты не в том положении, чтобы задавать вопросы.", "char": "alex" },
+	  { "text": "Ты... зашла так далеко. Это... впечатляет.", "char": "mike" },
+	  { "text": "Я отвечу на один вопрос. Но только на один.", "char": "mike" },
 	  { "text": "И больше от меня ты ничего не узнаешь. Хоть убей.", "char": "mike" },
 	  
 	  { "text": "Что ж...", "char": "alex", "choice": [
-		{ "text": "Почему я не могу умереть?", "id": 8 },
-		{ "text": "Что скрывается за «Mile & Stone»?", "id": 11 },
-		{ "text": "Где сейчас находится <victor>Виктор</victor>?", "id": 14, "lockAfter": 19 },
-		{ "text": "Так... где сейчас находится <derrick>Деррик</derrick>?", "id": 22, "unlockAfter": 19 }
+		{ "text": "Почему вы вломились ко мне домой?", "id": 7 },
+		{ "text": "Что скрывается за \"Mile & Stone\"?", "id": 10 },
+		{ "text": "Где сейчас находится <victor>Виктор</victor>?", "id": 13, "lockAfter": 18, "alwaysSelected": true },
+		{ "text": "Так... где сейчас находится <derrick>Деррик</derrick>?", "id": 21, "unlockAfter": 18, "alwaysSelected": true }
 	  ] },
 	  
-	  { "text": "Что?! Ты серьёзно? Ну ты даёшь!", "char": "mike" },
-	  { "text": "Ты ещё более сумасшедшая, чем я думал!", "char": "mike" },
-	  { "text": "Ха-ха! Судя по всему, ты и правда под чем-то...", "char": "mike", "goto": 20 },
+	  { "text": "Я там не был. Знаю только, что цель — девушка с темными волосами.", "char": "mike" }
+	  { "text": "Так это была ты... Теперь все становится понятнее.", "char": "mike" },
+	  { "text": "Не удивительно, что никто из наших не вернулся...", "char": "mike", "goto": 19 },
 	  
-	  { "text": "А тебя не проведёшь... Это и правда не просто стройка.", "char": "mike" },
+	  { "text": "А тебя не проведешь... Это и правда не просто стройка.", "char": "mike" },
 	  { "text": "Мы специально тянем время, чтобы провернуть кое-какие дела.", "char": "mike" },
-	  { "text": "Здесь идёт отмыв денег... вернее, шёл. Пока не влезла ты.", "char": "mike", "goto": 20 },
+	  { "text": "Здесь идет отмыв денег... вернее, шел. Пока не влезла ты.", "char": "mike", "goto": 19 },
 
-	  { "text": "<victor>Крейн</victor>? Без понятия. Думаешь,\nмне доверили бы такие сведения?", "char": "mike" },
-	  { "text": "Я в этой тусовке всего пару дней... и уже успел накосячить.", "char": "mike" },
-	  { "text": "Сейчас я работаю не на него, а на его шавку — <derrick>Деррика Майлза</derrick>.", "char": "mike" },
-	  { "text": "Знаю только, что недавно <victor>Виктор</victor> исчез.\nНи слуха, ни духа.", "char": "mike" },
+	  { "text": "Без понятия. Думаешь, мне доверили бы такие сведения?", "char": "mike" },
+	  { "text": "Я в этой тусовке всего-то пару дней...", "char": "mike" },
+	  { "text": "Знаю только, что недавно <victor>Виктор</victor> исчез. Ни слуха, ни духа.", "char": "mike" },
+	  { "text": "Поэтому теперь я работаю на его шавку — <derrick>Деррика Майлза</derrick>.", "char": "mike" },
 	  
 	  { "text": "...", "char": "alex", "choice": [
-		{ "text": "Где сейчас находится <derrick>Деррик</derrick>?", "id": 19 }
+		{ "text": "Где сейчас находится <derrick>Деррик</derrick>?", "id": 18 }
 	  ] },
 	  
-	  { "text": "Со слухом проблемы? Только один вопрос, дорогуша!", "char": "mike", "goto": 21 },
+	  { "text": "Со слухом проблемы? Только один вопрос, дорогуша!", "char": "mike", "goto": 20 },
 	  
 	  { "text": "Ты правда хотела узнать именно это?", "char": "mike" },
-	  { "text": "Ладно... Попробуем ещё раз.", "char": "alex", "goto": 7, "suicide": true },
+	  { "text": "Ладно... Попробуем еще раз.", "char": "alex", "goto": 6, "suicide": true },
 	  
 	  { "text": "...", "char": "mike" },
 	  { "text": "Не знаю, откуда ты настолько осведомлена, но...", "char": "mike" },
-	  { "text": "<derrick>47, Блэкуотер-авеню, Олд Харбор</derrick>.\nОгромный особняк, не пропустишь.", "char": "mike" },
-	  { "text": "Но не жди там тёплого приёма. Особенно\nпосле того, что ты здесь устроила.", "char": "mike" }
+	  { "text": "Я дам тебе адрес. Там тебя точно порешают.", "char": "mike" },
 	],
 	"scene_02_01_01": [
       { "text": "Привет, Стив!", "char": "alex" }
@@ -292,23 +278,22 @@
       { "text": "Если ты не заметила — на входе висит табличка: закрыто.", "char": "steve" },
       { "text": "Заметила. Просто не придала этому большого значения.", "char": "alex" },
       { "text": "Алекс, слушай — сейчас не самое подходящее время...\nЛучше приходи как-нибудь в другой день...", "char": "steve" },
-      { "text": "Серьёзно?! Я покупала у тебя годовой абонемент,\nчтобы прийти и просто смотреть на тебя?", "char": "alex" }
+      { "text": "Серьезно?! Я покупала у тебя годовой абонемент,\nчтобы приходить и просто смотреть на тебя?", "char": "alex" }
     ],
     "scene_02_01_04": [
       { "text": "То есть кого-то ты впускаешь, а меня — нет...", "char": "alex" },
-      { "text": "Алекс...", "char": "steve" },
+      { "text": "Алекс... Я...", "char": "steve" },
       { "text": "Лучше не зли меня!", "char": "alex" }
     ],
     "scene_02_01_05": [
-      { "text": "Всё, отстрелялся, больше патронов нет.", "char": "mike" },
+      { "text": "Все, отстрелялся, больше патронов нет.", "char": "mike" },
       { "text": "Неплохо. Но держи руку чуть выше.", "char": "victor" }
     ],
     "scene_02_01_06": [
       { "text": "Кажется, я просил нас не беспокоить...", "char": "victor" },
-      { "text": "Вы кто?", "char": "victor" },
-      { "text": "Я — та, кто заплатила за это место в это время.", "char": "alex" },
-      { "text": "Что ж... Тогда... мы не станем возражать против вашей компании.\nМеня зовут Виктор, а это — Майк.", "char": "victor" },
-      { "text": "Алекс... Как угодно...", "char": "alex" }
+      { "text": "Не знаю, что у вас здесь за вечеринка, но я заплатила за это место.", "char": "alex" },
+      { "text": "Что ж... мы не станем возражать против вашей компании.\nМеня зовут Виктор, а это — Майк.", "char": "victor" },
+      { "text": "Алекс... Неважно...", "char": "alex" }
     ],
     "scene_02_01_07": [
       { "text": "Мы все гадали, кому принадлежит этот симпатичный пистолет.", "char": "victor" },
@@ -321,67 +306,95 @@
 	],
 	"scene_02_01_09": [
       { "text": "И мы так это оставим?", "char": "mike" },
-      { "text": "Если честно — сегодня у меня не было настроения ради забавы\nубивать ни в чём не повинных людей. Кретин!", "char": "victor" },
+	  { "text": "Ну конечно — давай прямо тут пристрелим невинного. Ты вообще головой думаешь?", "char": "victor" }
       { "text": "Простите, босс...", "char": "mike" },
       { "text": "Да, характер у дамы непростой... но стреляет безупречно.", "char": "victor" }
     ],
     "level_03_04_01": [
-      { "text": "Нет, пожалуйста!!! Не стреляй!!!", "char": "bandit" },
+      { "text": "Нет, пожалуйста!!! Не стреляй!!!", "char": "mercenary" },
       { "text": "...", "char": "alex" },
-      { "text": "Открывай доступ.", "char": "alex" },
-      { "text": "Да-да! Сейчас все сделаю! Видишь, я подчиняюсь!!!", "char": "bandit" },
-      { "text": "Только не убивай меня, умоляю!!!", "char": "bandit" }
+      { "text": "Открывай доступ. Без резких движений.", "char": "alex" },
+      { "text": "Да-да! Сейчас все сделаю! Видишь, я подчиняюсь!!!", "char": "mercenary" },
+      { "text": "Только не убивай меня, умоляю!!!", "char": "mercenary" }
 	],
     "level_03_04_02": [
-      { "text": "Готово! Пожалуйста...", "char": "bandit" },
+      { "text": "Готово! Пожалуйста...", "char": "mercenary" },
       { "text": "Если не будешь мешать, останешься жив.", "char": "alex" }
 	],
 	"level_03_06_01": [
-	  { "text": "Прием! Почему двери открыты? Немедленно закрыть! ", "char": "bandit" },
-      { "text": "Кто-нибудь меня слышит?!", "char": "bandit" },
-	  { "text": "Перестань уже, идиот! Лучше приготовьтесь стрелять!", "char": "derrick" }
+	  { "text": "Прием! Почему двери открыты? Немедленно закрыть! ", "char": "mercenary" },
+      { "text": "Кто-нибудь меня слышит?!", "char": "mercenary" },
+	  { "text": "Готовьтесь. Бой будет тяжелым.", "char": "derrick" }
 	],
 	"level_03_06_02": [
-	  { "text": "Вы еще не поняли, что мы уже трупы...", "char": "derrick" },
-	  { "text": "Но это не помешает дать нам последний отпор!", "char": "derrick" }
+	  { "text": "Должен признать, положить здесь всех в одиночку даже я бы не смог...", "char": "derrick" },
+	  { "text": "Если ты не будешь сопротивляться, мы могли бы просто поговорить.", "char": "alex" }
 	],
 	"level_03_06_03": [
-	  { "text": "Должен признать, положить здесь всех в одиночку даже я бы не смог...", "char": "derrick" },
-	  { "text": "Если не будешь сопротивляться, мы могли бы просто поговорить.", "char": "alex" }
+	  { "text": "Выбираю... сопротивляться!", "char": "derrick" }
 	],
 	"level_03_06_04": [
-	  { "text": "Если...", "char": "derrick" }
+	  { "text": "Черт! Заводись уже, кусок дерьма!", "char": "derrick" }
 	],
 	"level_03_06_05": [
-	  { "text": "Черт! Заводись, твою мать!", "char": "derrick" }
-	],
-	"level_03_06_06": [
 	  { "text": "Бросай! Или получишь пулю прямо между глаз!", "char": "alex" }
 	],
-	"level_03_06_07": [
-	  { "text": "...", "char": "alex" },
-	  { "text": "...", "char": "derrick" }
+	"level_03_06_06": [
+	  { "text": "Так бы сразу!", "char": "alex" },
+	  { "text": "Хм... загадочная <alex>Алекс Уэст</alex>, да?", "char": "derrick" },
+	  { "text": "Кто ты на самом деле? Наемник? Бывшая военная?", "char": "derrick" },
+	  
+	  { "text": "...", "char": "alex", "choice": [
+		{ "text": "Нет-нет, я просто обычная женщина!", "id": 5 },
+		{ "text": "Что? Нет, я не хочу никого убивать...", "id": 5, "lockAfter": 5 },
+		{ "text": "Я... бывший агент <alex>Алексия Уэстли</alex>, ЦРУ.", "id": 6, "unlockAfter": 5, "alwaysSelected": true },
+	  ] },
+	  
+	  { "text": "Странно... Я был уверен, что у тебя есть секреты...", "char": "derrick", "goto": 15 },
+	  
+	  { "text": "Конечно... Это было слишком очевидно.", "char": "derrick" },
+	  { "text": "Понятно, почему <victor>Виктор</victor> выбрал именно тебя.", "char": "derrick" },
+	  { "text": "И какая у тебя цель? Убить нас всех?", "char": "derrick" },
+	  
+	  { "text": "...", "char": "alex", "choice": [
+		{ "text": "Я просто хочу понять, что происходит...", "id": 10 },
+		{ "text": "Боевая задача — устранить все цели.", "id": 11, "alwaysSelected": true },
+	  ] },
+	  
+	  { "text": "Нет... ты не агент! Ты пытаешься меня обмануть!", "char": "derrick", "goto": 15 },
+	  
+	  { "text": "Да, естественно. Надеюсь, <riley>Райли</riley> следующая в твоем списке.", "char": "derrick" },
+	  
+	  { "text": "...", "char": "alex", "choice": [
+		{ "text": "Эм... Кто такая <riley>Райли</riley> вообще?", "id": 10 },
+		{ "text": "Так точно. Мне нужна информация.", "id": 13, "alwaysSelected": true },
+	  ] },
+	  
+	  { "text": "Как только она появилась, все пошло под откос.", "char": "derrick" },
+	  { "text": "У нас мало времени... раны слишком глубокие...", "char": "derrick", "goto": 17 },
+	  
+	  { "text": "Как бы там ни было... я ничего тебе не расскажу!", "char": "derrick" },
+	  
+	  { "text": "Черт, надо попробовать еще раз.", "char": "alex", "goto": 2, "suicide": true },
+	  
+	  { "text": "Я знаю, где искать <riley>Райли</riley>... Слушай внимательно.", "char": "derrick" },
 	]
   },
   "english": {
     "meta": {
       "characters": {
-        "alex":      { "name": "Alex",     "color": "#F4A6B9" },
+        "alex":      { "name": "Alex",      "color": "#F4A6B9" },
+        "derrick":   { "name": "Derrick",   "color": "#66FF66" },
+        "riley":     { "name": "Riley",     "color": "#FF66CC" },
+        "tony":      { "name": "Tony",      "color": "#FF3333" },
+        "ethan":     { "name": "Ethan",     "color": "#6699FF" },
+        "victor":    { "name": "Victor",    "color": "#FFD700" },
+		"mike":      { "name": "Mike",      "color": "#996633" },
+		"steve":     { "name": "Steve",     "color": "#B03060" },
+        "howard":    { "name": "Howard",    "color": "#CCCCFF" },
 		
-        "derrick":   { "name": "Derrick",  "color": "#66FF66" },
-        "riley":     { "name": "Riley",    "color": "#FF66CC" },
-        "tony":      { "name": "Tony",     "color": "#FF3333" },
-        "ethan":     { "name": "Ethan",    "color": "#6699FF" },
-        "victor":    { "name": "Victor",   "color": "#FFD700" },
-		
-		"mike":      { "name": "Mike",     "color": "#996633" },
-		"steve":     { "name": "Steve",    "color": "#B03060" }, 
-		
-        "soldier":   { "name": "Soldier",  "color": "#228B22" },
-        "scientist": { "name": "Scientist","color": "#CCCCFF" },
-		
-        "bandit":    { "name": "Bandit",   "color": "#FFFFFF" },
-        "bandits":   { "name": "Bandits",  "color": "#FFFFFF" }
+        "soldier":   { "name": "Soldier",   "color": "#228B22" },
+        "mercenary": { "name": "Mercenary", "color": "#E5E5E5" }
       },
       "globals": {
         "continue":            "Continue",
@@ -447,8 +460,6 @@
 		"controls_left":       "Move left",
 		"controls_right":      "Move right",
 		
-        "big_end":             "The End",
-		
 		"new":                 "new",
 		
         "click_here":          "Click here to start",
@@ -477,7 +488,7 @@
 		"stat_grade":          "Grade",
 		
 		"no_ammo":             "out of ammo",
-		"no_dash":             "dash is recharging",
+		"no_perk":             "dash is recharging",
 		"no_slow":             "no slow charge",
 		
 		"demo_thanks":         "Thank you for completing the demo!",
@@ -496,160 +507,147 @@
         "start_level_02":      "Hard hat zone",
         "start_level_03":      "Fortress overkill",
 		
-		"synopsis_level_01":   "I was standing in the kitchen when suddenly the door burst open
-								and a man rushed in. Before I can even grasp what’s happening, he fires.
-								But in the very next moment, I’m back — as if nothing ever happened.
-								Same walls, same smell of coffee, same sunlight on the floor.
-								My hand reaches for the gun, my heart pounding like crazy,
-								and one thought won’t leave my mind — how is this even possible?",
-		"synopsis_level_02":   "In one of the bandits’ pockets, I found a business card — a construction company
-								with the loud name «Mile & Stone». On the back was a handwritten address.
-								I headed there — and it wasn’t a mistake. Amidst the wastelands on the outskirts
-								of the city stood a new high-rise, guarded more tightly than a jewelry store.
-								I have to get inside and finally figure out what’s going on.",
-		"synopsis_level_03":   "Victor is involved in all of this. His right-hand man, Derrick Miles,
-								is my next target and he might know more. Derrick’s mansion isn’t
-								a place for guests — it’s a fortress bristling with armed guards ready
-								to silence any curious eyes. As I approached I spotted snipers
-								on the rooftops — I’ll have to move quietly and precisely. 
-								I step inside, hoping to finally find the answers."
+		"synopsis_level_01":   "I was standing in the kitchen when suddenly the door burst open 
+								and a man rushed in. Before I could even process what was happening, he
+								fired a shot. But the next moment, I’m back here — as if nothing happened.
+								How is this possible? My hand reaches for the knife, my heart races.",
+		"synopsis_level_02":   "In the pocket of one of the thugs, I found a business card — a construction
+								company with a loud name, \"Mile & Stone\". On the back, an address written by hand. 
+								I headed there, and it paid off — on the outskirts of the city, among empty lots, 
+								stands a new high-rise that’s guarded better than a jewelry store.",
+		"synopsis_level_03":   "Victor is involved in all of this. His lackey, Derrick Miles, is my next target
+								and he might know more. Derrick’s mansion isn’t a place for guests, but a fortress 
+								with heavily armed security ready to shut down any curious eyes. As I approached, 
+								I spotted snipers on the rooftops — getting inside will require precision and care."
       }
     },
     "level_01_01_01": [
       { "text": "Ugh... my head is spinning...", "char": "alex" },
-      { "text": "Somehow... I suddenly felt sick...", "char": "alex" },
-      { "text": "I must be tired. Wish I could sleep... at least a couple hours...", "char": "alex" }
+	  { "text": "Probably just tired. I should sleep... at least a couple of hours...", "char": "alex" }
     ],
     "level_01_01_02": [
-      { "text": "What... happened?", "char": "alex" },
-      { "text": "Am I... dead... or what?", "char": "alex" }
-    ],
+	  { "text": "What... just happened?!", "char": "alex" },
+	  { "text": "Did I die?! Or...", "char": "alex" }
+	],
     "level_01_01_03": [
-      { "text": "Oh my God! How is this possible?!", "char": "alex" },
-      { "text": "Huh... Come on, Alex!", "char": "alex" }
-    ],
+	  { "text": "Oh God! How is this possible?!", "char": "alex" },
+	  { "text": "Jesus... Damn it, get it together, Alex!", "char": "alex" }
+	],
     "level_01_02_01": [
-      { "text": "They’ve been digging for way too long...", "char": "bandit" }
-    ],
-    "level_01_02_02": [
-      { "text": "Alright guys, let’s go see what’s up!", "char": "bandit" }
-    ],
+	  { "text": "What’s taking them so long in there...", "char": "mercenary" }
+	],
+	"level_01_02_02": [
+	  { "text": "Alright, boys! Let’s go check what’s going on in there!", "char": "mercenary" }
+	],
     "scene_01_01_01": [
-      { "text": "Hey boss! I still don’t get why we’re riding\nthese wrecks when we have our own bikes?", "char": "riley", "camera": [12, 16] },
-      { "text": "God, Riley, do I have to repeat the plan twenty times\nfor you to remember it?", "char": "tony", "camera": [10, 16] },
-      { "text": "Oh, Tony’s at it again!\nSure you understood any of it yourself!", "char": "riley", "camera": [12, 16] },
-      { "text": "Shut up! Those bikes are headed for scrap,\nDerrick grabbed whatever he could.", "char": "victor", "camera": [9, 12] },
-      { "text": "Excuse us, Your Highness,\ncomfort wasn’t promised! Haha!", "char": "derrick", "camera": [10, 8] },
-      { "text": "...", "char": "riley", "camera": [12, 16] },
-      { "text": "But father... we should have seen them by now, right?", "char": "ethan", "camera": [12, 8] },
-      { "text": "They’re in a hurry. Don’t want to lose the cargo.", "char": "victor", "camera": [9, 12] },
-      { "text": "They won’t get far. We’re on their tail.", "char": "victor", "camera": [9, 12] }
-    ],
-    "scene_01_02_01": [
-      { "text": "So, professor? What’s in the case?\nTruth serum? Or a zombie virus?", "char": "soldier" },
-      { "text": "Contents are classified. Better if you never know, for your own good.", "char": "scientist" },
-      { "text": "Wow! Is this really that serious?", "char": "soldier" },
-      { "text": "Trust me, this will change how we see the world.\nWe just need to see it through.", "char": "scientist" },
-      { "text": "Well, if you say so...", "char": "soldier" }
-    ],
-    "scene_01_02_02": [
-      { "text": "What was that?! The road should be blocked!", "char": "scientist" },
-      { "text": "...", "char": "soldier" },
-      { "text": "GET DOWN!!!", "char": "soldier" }
-    ],
-    "scene_01_02_03": [
-      { "text": "OH GOD!!!", "char": "scientist" },
-      { "text": "Sit still, professor. And don’t move.\nMy men shoot without warning.", "char": "victor" },
-      { "text": "I... I’m calm! Don’t shoot! I’m just a scientist!", "char": "scientist" }
-    ],
-    "scene_01_03_01": [
-      { "text": "Alright. Listen closely—here’s the plan.", "char": "victor" },
-      { "text": "We’ll move whatever fits from the truck into that car.\nRiley and Ethan will ride it to the base.", "char": "victor" },
-      { "text": "The rest of us will ditch the bikes and\nsend a false‑trail team after the truck.", "char": "victor" },
-      { "text": "They’ll chase an empty rig\nand find nothing but air.", "char": "victor" },
-      { "text": "Clever. I like it.", "char": "tony" },
-      { "text": "And what about this glasses guy?", "char": "derrick" },
-      { "text": "We’ll load him into the car.\nLucky he’s alive. May come in handy.", "char": "victor" },
-      { "text": "Oh, I’ll break him fast.\nHe’ll talk in no time.", "char": "derrick" },
-      { "text": "Enough talk. Let’s move!", "char": "victor" }
-    ],
+	  { "text": "Don’t fall behind! We’re right on their tail...", "char": "victor", "camera": [10.5, 12] },
+	  { "text": "That explosion was massive. The building’s gone without a trace.", "char": "derrick", "camera": [11.5, 8] },
+	  { "text": "I hope our little \"demolition crew\" is okay...", "char": "ethan", "camera": [13.5, 8] },
+	  { "text": "They should’ve caught up with us by now...", "char": "ethan", "camera": [13.5, 8] },
+	  { "text": "Either way, we stick to the plan.", "char": "victor", "camera": [10.5, 12] }
+	],
+	"scene_01_01_02": [
+	  { "text": "Damn! This shit moves slower than a funeral procession!", "char": "riley", "camera": [13.5, 16] },
+	  { "text": "The bikes are scrap anyway. We grabbed whatever we could.", "char": "tony", "camera": [11.5, 16] },
+	  { "text": "Whatever the case... our part of the operation is done.", "char": "riley", "camera": [13.5, 16] },
+	  { "text": "Yeah, that was hard to miss. Excellent work.", "char": "victor", "camera": [10.5, 12] },
+	  { "text": "Now get ready. We’re close. We move fast from here on out.", "char": "victor", "camera": [10.5, 12] }
+	],
+	"scene_01_02_01": [
+	  { "text": "Professor, is the case still secure? The boss is on edge.", "char": "soldier" },
+	  { "text": "Yes, it’s safe. Shame we couldn’t save more...", "char": "howard" },
+	  { "text": "If anything survived, that’s already a miracle.\nThat pink-haired maniac is insane!", "char": "soldier" }
+	],
+	"scene_01_02_02": [
+	  { "text": "What was that?!", "char": "howard" },
+	  { "text": "...", "char": "soldier" },
+	  { "text": "GET DOWN!!!", "char": "soldier" }
+	],
+	"scene_01_02_03": [
+	  { "text": "OH GOD!!!", "char": "howard" },
+	  { "text": "Sit still, professor. And don’t make any sudden moves.", "char": "victor" },
+	  { "text": "I... I’m calm! Don’t shoot!! I’m just a scientist!!", "char": "howard" }
+	],
+	"scene_01_03_01": [
+	  { "text": "Get rid of the bikes and the car. I’ll take the truck.", "char": "victor" },
+	  { "text": "The nerd survived by sheer luck... What do we do with him?", "char": "derrick" },
+	  { "text": "I’m taking him with me. We’ll extract everything we need.", "char": "victor" }
+	],
 	"level_02_01_01": [
-	  { "text": "What the hell is going on over there?!", "char": "mike" }
+	  { "text": "Those idiots! Did they start a firefight again?!", "char": "mike" }
 	],
 	"level_02_01_02": [
-	  { "text": "You...", "char": "mike" },
-	  { "text": "You?!", "char": "alex" },
-	  { "text": "So, we meet again...", "char": "mike" },
-	  { "text": "I... need to ask you a few questions...", "char": "alex" },
-	  { "text": "Oh? How interesting... Well then...", "char": "mike" }
+	  { "text": "You... here?", "char": "mike" },
+	  { "text": "You?! Here?!", "char": "alex" },
+	  { "text": "What a meeting... I knew from the start there was something off about you.", "char": "mike" },
+	  { "text": "I need to ask you a few questions... please...", "char": "alex" },
+	  { "text": "Oh? How intriguing... Well then...", "char": "mike" }
 	],
 	"level_02_01_03": [
 	  { "text": "Ha-ha! Good luck!", "char": "mike" }
 	],
 	"level_02_01_04": [
-	  { "text": "Damn! It's Mike! I need to chase him.", "char": "alex" }
+	  { "text": "Damn it! It’s Mike. I need to catch him!", "char": "alex" }
 	],
 	"level_02_02_01": [
-	  { "text": "I don't get it,\nwhat are you implying?!", "pos": [12, 39] },
-	  { "text": "Calm down! I'm just saying\nshe took out a bunch of our guys.", "pos": [9, 34] },
-	  { "text": "So you're saying I can't\nhandle some woman?!", "pos": [12, 39] },
-	  { "text": "You'd better lower your weapon,\nwe have a bigger problem.", "pos": [9, 34] },
-	  { "text": "DON'T YOU DARE TELL ME\nWHAT TO DO, SCUM", "pos": [12, 39] }
+	  { "text": "I don’t get it,\nwhat are you implying?!", "pos": [12, 39] },
+	  { "text": "Calm down! I’m just saying\nshe took out a bunch of our guys.", "pos": [9, 34] },
+	  { "text": "So you’re saying I can’t\nhandle some woman?!", "pos": [12, 39] },
+	  { "text": "You’d better lower your weapon,\nwe have a bigger problem.", "pos": [9, 34] },
+	  { "text": "DON’T YOU DARE TELL ME\nWHAT TO DO, SCUM", "pos": [12, 39] }
 	],
 	"level_02_03_01": [
-	  { "text": "Well, I'm on the roof. But there's no one here... Where's Mike?", "char": "alex" }
+	  { "text": "I’m on the roof. But no one’s here... Where’s Mike?", "char": "alex" }
 	],
 	"level_02_03_02": [
-	  { "text": "Alright, let's play!", "char": "mike" }
+	  { "text": "Well then, let’s play! Make yourself comfortable!", "char": "mike" }
 	],
 	"level_02_03_03": [
-	  { "text": "Holy shit! I need to move faster!!", "char": "mike" }
+	  { "text": "Unbelievable! I need to move faster!!", "char": "alex" }
 	],
 	"level_02_03_04": [
-	  { "text": "Fuck that! Why did everything stop?!", "char": "mike" },
+	  { "text": "What the hell?! Why did everything stop?!", "char": "mike" },
 	  { "text": "Oh no...", "char": "mike" }
 	],
 	"level_02_03_05": [
-	  { "text": "Well, shall we talk?", "char": "alex" },
 	  { "text": "How did you manage that?! The odds were impossible!", "char": "mike" },
-	  { "text": "Seems like you’re not in the position\nto ask questions. I am.", "char": "alex" },
-	  { "text": "You’ve come so far... That’s impressive.", "char": "mike" },
-	  { "text": "So I’ll answer one question. But only one.", "char": "mike" },
-	  { "text": "And you won’t get anything else from me. Even if you kill me.", "char": "mike" },
-	  
-	  { "text": "Well then...", "char": "alex", "choice": [
-		{ "text": "Why can’t I die?", "id": 8 },
-		{ "text": "What’s behind «Mile & Stone»?", "id": 11 },
-		{ "text": "Where is <victor>Victor</victor> right now?", "id": 14, "lockAfter": 19 },
-		{ "text": "So... where is <derrick>Derrick</derrick> right now?", "id": 22, "unlockAfter": 19 }
-	  ] },
-	  
-	  { "text": "What?! Are you serious? You’re unbelievable!", "char": "mike" },
-	  { "text": "You’re even crazier than I thought!", "char": "mike" },
-	  { "text": "Ha-ha! Looks like you really are on something...", "char": "mike", "goto": 20 },
-	  
-	  { "text": "You’re not so easily fooled... It’s not just a construction site.", "char": "mike" },
-	  { "text": "We’ve been stalling on purpose, to pull off some business.", "char": "mike" },
-	  { "text": "It’s money laundering... or it was, until you showed up.", "char": "mike", "goto": 20 },
+	  { "text": "You’re not exactly in a position to ask questions.", "char": "alex" },
+	  { "text": "You... got this far. That’s... impressive.", "char": "mike" },
+	  { "text": "I’ll answer one question. Only one.", "char": "mike" },
+	  { "text": "And you won’t get anything else out of me. Not even if you kill me.", "char": "mike" },
 
-	  { "text": "<victor>Crane</victor>? No idea. Do you think\nthey’d trust me with that info?", "char": "mike" },
-	  { "text": "I’ve only been in this crew a couple of days... and I already screwed up.", "char": "mike" },
-	  { "text": "Right now I’m not working for him, but for his lapdog — <derrick>Derrick Miles</derrick>.", "char": "mike" },
-	  { "text": "All I know is <victor>Victor</victor> disappeared recently.\nNo word, no trace.", "char": "mike" },
-	  
-	  { "text": "...", "char": "alex", "choice": [
-		{ "text": "Where is <derrick>Derrick</derrick> right now?", "id": 19 }
+	  { "text": "Well...", "char": "alex", "choice": [
+		{ "text": "Why did you break into my home?", "id": 7 },
+		{ "text": "What’s really behind \"Mile & Stone\"?", "id": 10 },
+		{ "text": "Where is <victor>Victor</victor> right now?", "id": 13, "lockAfter": 18, "alwaysSelected": true },
+		{ "text": "So... where is <derrick>Derrick</derrick> right now?", "id": 21, "unlockAfter": 18, "alwaysSelected": true }
 	  ] },
-	  
-	  { "text": "Got hearing problems? Only one question, sweetheart!", "char": "mike", "goto": 21 },
-	  
-	  { "text": "That’s really what you wanted to know?", "char": "mike" },
-	  { "text": "Alright... Let’s do it once more.", "char": "alex", "goto": 7, "suicide": true },
-	  
+
+	  { "text": "I wasn’t there. I only know the target was a dark-haired girl.", "char": "mike" },
+	  { "text": "So it was you... That explains a lot now.", "char": "mike" },
+	  { "text": "No wonder none of our guys came back...", "char": "mike", "goto": 19 },
+
+	  { "text": "You’re sharp... It’s really not just a construction site.", "char": "mike" },
+	  { "text": "We’re stalling on purpose while we handle certain things.", "char": "mike" },
+	  { "text": "There’s money laundering going on here... well, was. Until you showed up.", "char": "mike", "goto": 19 },
+
+	  { "text": "No idea. You think they’d trust me with that?", "char": "mike" },
+	  { "text": "I’ve only been in this crew for a couple of days...", "char": "mike" },
+	  { "text": "All I know is <victor>Victor</victor> vanished recently. No trace, no word.", "char": "mike" },
+	  { "text": "So now I’m working for his lapdog — <derrick>Derrick Miles</derrick>.", "char": "mike" },
+
+	  { "text": "...", "char": "alex", "choice": [
+		{ "text": "Where is <derrick>Derrick</derrick> now?", "id": 18 }
+	  ] },
+
+	  { "text": "Got hearing problems? Only one question, sweetheart!", "char": "mike", "goto": 20 },
+
+	  { "text": "You really wanted to know that?", "char": "mike" },
+	  { "text": "Alright... Let’s try once more.", "char": "alex", "goto": 6, "suicide": true },
+
 	  { "text": "...", "char": "mike" },
 	  { "text": "I don’t know how you’re so well-informed, but...", "char": "mike" },
-	  { "text": "<derrick>47, Blackwater Avenue, Old Harbor</derrick>.\nHuge mansion, you can’t miss it.", "char": "mike" },
-	  { "text": "But don’t expect a warm welcome. Especially\nafter what you’ve pulled here.", "char": "mike" }
+	  { "text": "I’ll give you the address. They’ll definitely take you out there.", "char": "mike" }
 	],
 	"scene_02_01_01": [
 	  { "text": "Hi, Steve!", "char": "alex" }
@@ -658,78 +656,109 @@
 	  { "text": "Alex! Wait, hold on!", "char": "steve" }
 	],
 	"scene_02_01_03": [
-	  { "text": "If you haven't noticed — there's a sign on the door: Closed.", "char": "steve" },
-	  { "text": "I noticed. I just didn't think much of it.", "char": "alex" },
-	  { "text": "Alex, listen — now's really not a good time...\nMaybe come back another day...", "char": "steve" },
-	  { "text": "Seriously?! I bought an annual pass from you\njust so I could come and look at you?", "char": "alex" }
+	  { "text": "If you didn’t notice — the sign on the door says \"closed\".", "char": "steve" },
+	  { "text": "I noticed. I just didn’t think it mattered.", "char": "alex" },
+	  { "text": "Alex, listen — now’s really not the best time...\nBetter come back some other day...", "char": "steve" },
+	  { "text": "Seriously?! I paid for a year-long membership\njust to come here and look at you?", "char": "alex" }
 	],
 	"scene_02_01_04": [
 	  { "text": "So you let some people in, but not me...", "char": "alex" },
-	  { "text": "Alex...", "char": "steve" },
-	  { "text": "Don't make me angry!", "char": "alex" }
+	  { "text": "Alex... I...", "char": "steve" },
+	  { "text": "Don’t make me angry.", "char": "alex" }
 	],
 	"scene_02_01_05": [
-	  { "text": "That's it, I'm out of ammo.", "char": "mike" },
+	  { "text": "That’s it, I’m out. No ammo left.", "char": "mike" },
 	  { "text": "Not bad. But keep your hand a little higher.", "char": "victor" }
 	],
 	"scene_02_01_06": [
 	  { "text": "I thought I asked not to be disturbed...", "char": "victor" },
-	  { "text": "Who are you?", "char": "victor" },
-	  { "text": "I'm the one who paid for this place at this time.", "char": "alex" },
-	  { "text": "Well... then... we won't object to your company.\nMy name is Victor, and this is Mike.", "char": "victor" },
-	  { "text": "Alex... Suit yourself...", "char": "alex" }
+	  { "text": "I don’t know what kind of party you’re having here, but I paid for this place.", "char": "alex" },
+	  { "text": "Well... we won’t object to the company. My name is Victor, and this is Mike.", "char": "victor" },
+	  { "text": "Alex... Never mind...", "char": "alex" }
 	],
 	"scene_02_01_07": [
-	  { "text": "We were all wondering who that nice little pistol belonged to.", "char": "victor" },
+	  { "text": "We’ve all been wondering who that lovely pistol belongs to.", "char": "victor" },
 	  { "text": "...", "char": "alex" },
-	  { "text": "Hey! Show some respect when someone's talking to you!", "char": "mike" }
+	  { "text": "Hey! Show some respect when someone’s talking to you!", "char": "mike" }
 	],
 	"scene_02_01_08": [
-	  { "text": "That's crazy!", "char": "mike" },
-	  { "text": "Are your pants even clean?", "char": "victor" }
+	  { "text": "Holy shit!", "char": "mike" },
+	  { "text": "Hope your pants are still clean.", "char": "victor" }
 	],
 	"scene_02_01_09": [
-	  { "text": "And we're just going to leave it like that?", "char": "mike" },
-	  { "text": "To be honest — I wasn't in the mood today\nto kill innocent people for fun. Idiot!", "char": "victor" },
+	  { "text": "And we’re just going to let that slide?", "char": "mike" },
+	  { "text": "Oh sure — let’s just shoot an innocent person right here.\nAre you even using your head?", "char": "victor" },
 	  { "text": "Sorry, boss...", "char": "mike" },
-	  { "text": "Yes, the lady has a difficult personality... but she shoots flawlessly.", "char": "victor" }
+	  { "text": "Yes, she’s got quite the temper... but her aim is flawless.", "char": "victor" }
 	],
     "level_03_04_01": [
-      { "text": "No, please!!! Don't shoot!!!", "char": "bandit" },
+      { "text": "No, please!!! Don’t shoot!!!", "char": "mercenary" },
       { "text": "...", "char": "alex" },
-      { "text": "Grant access.", "char": "alex" },
-      { "text": "Y-yes! I'll do it right now! See, I'm cooperating!!!", "char": "bandit" },
-      { "text": "Please, just don't kill me!!!", "char": "bandit" }
+      { "text": "Grant access. And no sudden moves.", "char": "alex" },
+      { "text": "Y-yes! I’ll do it right now! See, I’m cooperating!!!", "char": "mercenary" },
+      { "text": "Please, just don’t kill me!!!", "char": "mercenary" }
     ],
     "level_03_04_02": [
-      { "text": "Done! Please...", "char": "bandit" },
-      { "text": "If you don't interfere, you'll stay alive.", "char": "alex" }
+      { "text": "Done! Please...", "char": "mercenary" },
+      { "text": "If you don’t interfere, you’ll stay alive.", "char": "alex" }
     ]
 	"level_03_06_01": [
-      { "text": "Command! Why are the doors open? Close them immediately!", "char": "bandit" },
-      { "text": "Can anyone hear me?!", "char": "bandit" },
-      { "text": "Enough, you idiot! Get ready to shoot!", "char": "derrick" }
-    ],
-    "level_03_06_02": [
-      { "text": "You still don't understand that we're already dead...", "char": "derrick" },
-      { "text": "But that won't stop us from putting up one last fight!", "char": "derrick" }
-    ],
-    "level_03_06_03": [
-      { "text": "I have to admit, I couldn't have taken them all down here by myself...", "char": "derrick" },
-      { "text": "If you don't resist, we could just talk.", "char": "alex" }
-    ],
-    "level_03_06_04": [
-      { "text": "If...", "char": "derrick" }
-    ],
+	  { "text": "Copy! Why are the doors open?! Seal them immediately!", "char": "mercenary" },
+	  { "text": "Can anyone hear me?!", "char": "mercenary" },
+	  { "text": "Get ready. This is going to be a tough fight.", "char": "derrick" }
+	],
+	"level_03_06_02": [
+	  { "text": "I’ll admit it — even I couldn’t take everyone out here alone...", "char": "derrick" },
+	  { "text": "If you stop resisting, we could just talk.", "char": "alex" }
+	],
+	"level_03_06_03": [
+	  { "text": "I choose... to resist!", "char": "derrick" }
+	],
+	"level_03_06_04": [
+	  { "text": "Damn it! Start already, you piece of crap!", "char": "derrick" }
+	],
 	"level_03_06_05": [
-	  { "text": "Damn it! Start, you motherfucker!", "char": "derrick" }
+	  { "text": "Drop it! Or I’ll put a bullet right between your eyes!", "char": "alex" }
 	],
 	"level_03_06_06": [
-	  { "text": "Throw it! Or you'll get a bullet right between the eyes!", "char": "alex" }
-	],
-	"level_03_06_07": [
-	  { "text": "...", "char": "alex" },
-	  { "text": "...", "char": "derrick" }
+	  { "text": "That’s more like it.", "char": "alex" },
+	  { "text": "Hm... the mysterious <alex>Alex West</alex>, huh?", "char": "derrick" },
+	  { "text": "Who are you really? A mercenary? Former military?", "char": "derrick" },
+
+	  { "text": "...", "char": "alex", "choice": [
+		{ "text": "No-no, I’m just a regular woman!", "id": 5 },
+		{ "text": "What? No, I don’t want to kill anyone...", "id": 5, "lockAfter": 5 },
+		{ "text": "I’m... former CIA agent <alex>Alexia Westley</alex>.", "id": 6, "unlockAfter": 5, "alwaysSelected": true }
+	  ] },
+
+	  { "text": "Strange... I was sure you had secrets...", "char": "derrick", "goto": 15 },
+
+	  { "text": "Of course... That was obvious.", "char": "derrick" },
+	  { "text": "No wonder <victor>Victor</victor> chose you.", "char": "derrick" },
+	  { "text": "So what’s your objective? Kill all of us?", "char": "derrick" },
+
+	  { "text": "...", "char": "alex", "choice": [
+		{ "text": "I just want to understand what’s going on...", "id": 10 },
+		{ "text": "Mission goal — eliminate all targets.", "id": 11, "alwaysSelected": true }
+	  ] },
+
+	  { "text": "No... you’re not an agent! You’re trying to fool me!", "char": "derrick", "goto": 15 },
+
+	  { "text": "Naturally. I just hope <riley>Riley</riley> is next on your list.", "char": "derrick" },
+
+	  { "text": "...", "char": "alex", "choice": [
+		{ "text": "Uh... Who even is <riley>Riley</riley>?", "id": 10 },
+		{ "text": "Affirmative. I need information.", "id": 13, "alwaysSelected": true }
+	  ] },
+
+	  { "text": "Everything went to hell the moment she showed up.", "char": "derrick" },
+	  { "text": "We don’t have much time... the wounds are too deep...", "char": "derrick", "goto": 17 },
+
+	  { "text": "Doesn’t matter... I won’t tell you anything!", "char": "derrick" },
+
+	  { "text": "Damn, I need to try once more.", "char": "alex", "goto": 2, "suicide": true },
+
+	  { "text": "I know where to find <riley>Riley</riley>... Listen carefully.", "char": "derrick" }
 	]
   }
 }

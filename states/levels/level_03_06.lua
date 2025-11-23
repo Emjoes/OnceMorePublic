@@ -154,7 +154,7 @@ function level:loadScene1(wait)
 	
 	self:lockCamera(6.75, 30)
 	
-	wait(2)
+	wait(1.75)
 	
 	self:lockCamera(4, 30, 1.5, nil, wait)
 	
@@ -169,10 +169,6 @@ function level:loadScene1(wait)
 	wait(0.5)
 	
 	self.standEnemy1:setRotation(45)
-	
-	wait(0.5)
-	
-	self:createText("level_03_06_02", wait)
 	
 	wait(1)
 	
@@ -221,7 +217,7 @@ function level:loadScene1(wait)
 	
 	wait(0.5)
 	
-	self:createText("level_03_06_03", wait)
+	self:createText("level_03_06_02", wait)
 	
 	wait(0.5)
 	
@@ -249,7 +245,7 @@ function level:loadScene1(wait)
 	
 	wait(1)
 	
-	self:createText("level_03_06_04", wait)
+	self:createText("level_03_06_03", wait)
 	
 	wait(0.25)
 	
@@ -345,7 +341,7 @@ function level:loadScene2(wait)
 	
 	wait(1.5)
 	
-	self:createText("level_03_06_05", wait)
+	self:createText("level_03_06_04", wait)
 	
 	wait(0.5)
 	
@@ -353,7 +349,7 @@ function level:loadScene2(wait)
 	
 	wait(1.5)
 	
-	self:createText("level_03_06_06", wait)
+	self:createText("level_03_06_05", wait)
 	
 	wait(0.5)
 	
@@ -366,16 +362,20 @@ function level:loadScene2(wait)
 	
 	self.boss:setPosition(3.5, 30.5):setRotation(180)
 	self.player:setPosition(6.5, 30.5):setRotation(0)
-	self:lockCamera(6, 30)
+	self:lockCamera(3, 30)
 	
 	wait(0.1)
 	self:fadeCamera("out", 0.2, wait, true)
 	
 	wait(0.75)
 	
-	self:createText("level_03_06_07", wait)
+	self:createText("level_03_06_06", wait)
 	
 	wait(0.75)
+	
+	self:lockCamera(6, 30, 1, nil, wait)
+	
+	wait(0.25)
 	
 	self.boss:setFrozen(false):setChecking(false):setKilling(false):setWeapon(nil)
 	self.boss.bossName = nil

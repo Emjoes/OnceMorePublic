@@ -164,6 +164,7 @@ function level:loadScene1(wait)
 	self.crane:move(-4, 31, 0)
 	
 	self.player:setPosition(3, 5):setRotation(180)
+	
 	self:lockCamera(2.5, 7)
 	
 	wait(0.5)
@@ -402,6 +403,10 @@ function level:loadScene2(wait)
 	
 	self.player:stopMoving()
 	self.player:setPosition(17.5, 28):setRotation(-15)
+	
+	if not self.player.weapon then
+		self:getDroppedWeapon():pick(self.player, true)
+	end
 	
 	self.boss:setPosition(-3, 26.5):setRotation(180):setFrozen(false):setChecking(false)
 	self.boss.exclude = true
@@ -952,13 +957,13 @@ function level:makeAttackOnLevel0203()
 						isDashable = true,
 					})
 	
-					wait(0.25)
-					self.crane:lower(quickOpts.warnDuration - 0.25)
-					wait(quickOpts.warnDuration - 0.25)
+					self.crane:lower(quickOpts.warnDuration)
+					wait(quickOpts.warnDuration)
 					
-					wait(0.5)
-					self.crane:upper(quickOpts.warnDuration - 0.25)
-					wait(quickOpts.warnDuration - 0.25)
+					wait(0.75)
+					
+					self.crane:upper(quickOpts.warnDuration)
+					wait(quickOpts.warnDuration)
 						
 					self.holeTimer:after(1.2, function() if doneCallback then doneCallback() end end)
 				end)

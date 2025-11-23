@@ -27,10 +27,10 @@ ScoreManager.time = 0
 
 ScoreManager.deaths = 0
 
-ScoreManager.levelMax = {6900, 15000, 13500}
+ScoreManager.levelMax = {5000, 13000, 15000}
 
 ScoreManager.config = {
-    kill = {base = 100, step = 25, window = 4, boss = 10}
+    kill = {base = 100, step = 25, window = 4, boss = 50}
 }
 
 function ScoreManager:add(tag, enemy, weapon)
@@ -209,8 +209,7 @@ function ScoreManager:countDeath()
     self.deaths = (self.deaths or 0) + 1
 end
 
-function ScoreManager:getGrade()
-	local levelIdx = level
+function ScoreManager:getGrade(levelIdx)
     local maxForLevel = ScoreManager.levelMax[levelIdx] or ScoreManager.levelMax[1] or 1
     local ratio = 0
     if maxForLevel > 0 then

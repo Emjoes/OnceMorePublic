@@ -26,8 +26,8 @@ function SlowMotion:new(gm, opts)
 	self.regenFastDelay = tonumber(opts.regenFastDelay) or 3.0
     self.regenRateScale = tonumber(opts.regenRateScale) or 3.0
 
-    self.addBonus = 1.0
-    self.addBonusScale = 0.25
+    self.addBonus = 0.5
+    self.addBonusScale = 0.1
 
     self._tween = nil
     self._active = false

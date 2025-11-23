@@ -37,11 +37,11 @@ function scene:script()
 		{ 9, 21, 9, 4 },
 	}, 0.75, 0.04 }
 	
-	self:createEntity(BIKE_01, 11.5, 4)
+	self:createEntity(BIKE_01, 14.75, 4)
 	self:startShakeEntity(BIKE_01, "y", 0.03, 0.25)
-	self:createEntity(BIKE_02, 10.5, 8)
+	self:createEntity(BIKE_02, 13.75, 8)
 	self:startShakeEntity(BIKE_02, "y", 0.03, 0.25)
-	self:createEntity(BIKE_03, 11.5, 12)
+	self:createEntity(BIKE_03, 14.75, 12)
 	self:startShakeEntity(BIKE_03, "y", 0.03, 0.25)
 	
 	self:createEntity(TRUCK, -5, 8)
@@ -55,28 +55,33 @@ function scene:script()
 	self:createEnemy(3, 11.5, 4):setBodyType("bike")
 	self:createEnemy(5, 11.5, 12):setBodyType("bike")
 	
-	self:lockCamera(9, 12)
+	self:lockCamera(10, 12)
 	
 	self:setGlobalTimer(function(wait)
 		wait(3.25)
 		
-		self:moveEntity(BIKE_02, 5, 8, 1.25, "out-back")
+		self:moveEntity(BIKE_02, 6.5, 8, 1.25, "out-back")
 		self:playSound("entities/bike_start")
 		wait(1.75)
-		self:moveEntity(BIKE_01, 6, 4, 1.25, "out-back")
+		self:moveEntity(BIKE_01, 7.5, 4, 1.25, "out-back")
 		self:playSound("entities/bike_start")
-		wait(1.75)
-		self:moveEntity(BIKE_03, 6, 12, 1.25, "out-back")
-		self:playSound("entities/bike_start")
-		wait(3)
+		wait(2)
 	
 		self:createText("scene_01_01_01", wait)
 		
 		wait(1)
 		
-		self:moveEntity(BIKE_01, 11.5, 4, 1.25, "in-quad")
-		self:moveEntity(BIKE_02, 10.5, 8, 1.25, "in-quad")
-		self:moveEntity(BIKE_03, 11.5, 12, 1.25, "in-quad")
+		self:moveEntity(BIKE_03, 7.5, 12, 1.25, "out-back")
+		self:playSound("entities/bike_start")
+		wait(2)
+	
+		self:createText("scene_01_01_02", wait)
+		
+		wait(1)
+		
+		self:moveEntity(BIKE_01, 13.5, 4, 1.25, "in-quad")
+		self:moveEntity(BIKE_02, 12.5, 8, 1.25, "in-quad")
+		self:moveEntity(BIKE_03, 13.5, 12, 1.25, "in-quad")
 		
 		Timer.tween(3, self, {tileOffsetRowVel = 0.04}, "in-quad")
 		

@@ -352,7 +352,7 @@ function TextManager.update(dt)
 
             if TextManager.texts[nextIndex] and not prev["end"] then
                 TextManager.currentIndex = nextIndex
-                local next = TextManager.texts[TextManager.currentIndex]
+				local next = TextManager.texts[TextManager.currentIndex]
                 TextManager.currentText = next.text
                 TextManager.currentTextLength = TextManager._getPlainLength(TextManager.currentText or "")
                 TextManager.visibleLength = 0
@@ -409,7 +409,7 @@ function TextManager.update(dt)
                     })
 
                     if res.hit then
-                        TextManager.pressedChoices[key] = true
+                        TextManager.pressedChoices[key] = not ch.alwaysSelected
                         TextManager.currentIndex = ch.id
                         TextManager.currentText = TextManager.texts[TextManager.currentIndex].text
                         TextManager.currentTextLength = TextManager._getPlainLength(TextManager.currentText or "")

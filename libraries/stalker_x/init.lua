@@ -412,8 +412,8 @@ function Camera:setTo(x, y)
 	self.y = y
 	self.target_x = x
 	self.target_y = y
-	self.last_target_x = x
-    self.last_target_y = y
+	self.last_target_x = nil
+    self.last_target_y = nil
 	self.scroll_x = 0
 	self.scroll_y = 0
     self.mx, self.my = self:toWorldCoords(love.mouse.getPosition())

@@ -564,6 +564,8 @@ function Enemy:goToManual(dt)
 	else
 		self:stopMoving()
 		self.collider:setPosition(self.manualTarget.x, self.manualTarget.y)
+		self.x = self.manualTarget.x
+		self.y = self.manualTarget.y
 		
 		self.manualTarget = nil
 		self.manualSpeed = nil
@@ -1580,6 +1582,7 @@ function Enemy:drawMark()
     if not self.gm or not self.gm.player or not self.gm.player:isAlive() then return end
 	if not (self.triggerPos and not self.triggerReachedTime and self.goToTriggerDelay <= 0) and not self.alwaysShowMark then return end
 	if self.bossName then return end
+	if self.neverShowMark then return end
 	
     local camera = self.gm.params.camera
     local zoom = settings.ZOOM
@@ -1667,6 +1670,13 @@ end
 -- Sets if enemy mark should be drawn always or not
 function Enemy:setAlwaysShowMark(show)
 	self.alwaysShowMark = show
+	
+	return self
+end
+
+-- Sets if enemy mark should not be drawn never or not
+function Enemy:setNeverShowMark(show)
+	self.neverShowMark = show
 	
 	return self
 end

@@ -77,6 +77,7 @@ function level:script()
 	}):setFrozen(true)
 	self.buttonEnemy.rotation = math.pi / 2
 	self.buttonEnemy.unscored = true
+	self.buttonEnemy:setNeverShowMark(true)
 	
 	self:closeDoors(3, 6, true)
 	

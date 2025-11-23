@@ -246,7 +246,7 @@ function love.load()
 				state.update = function(...)
 					if love.window.hasFocus() then
 						return orig_update(...)
-					elseif state.state == "ui" then
+					else
 						state:loadUi()
 					end
 				end

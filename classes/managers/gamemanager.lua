@@ -364,7 +364,7 @@ function GameManager:defaultUpdate(dt)
     end
 	
 	if tm and tm.update and self.state ~= "ui" then
-		tm.update(realDT * timeScale)
+		tm.update(realDT)
 	end
 
     if steps >= self._max_steps then
@@ -376,13 +376,7 @@ function GameManager:defaultUpdate(dt)
         return self:switchToNextState()
     end
 
-    if self.state == "ui" then
-		self:loadUi()
-    end
-	
-	if self.state == "scene" then
-		self:loadSkipLabel()
-	end
+	self:loadUi()
 
     if self.spriteset and self.spriteset.update then
         self.spriteset:update(realDT)
@@ -681,7 +675,7 @@ function GameManager:defaultKeypressed(key, scancode)
 				self:playSound("perks/dash")
 				pm:usePerk(settings.PLAYER_DASH_COOLDOWN)
 			elseif self.selectedStartPerk and settings.LEVEL_PERKS[self.selectedStartPerk][1] == "dash" then
-				self:setWarningText("no_dash")
+				self:setWarningText("no_perk")
 			end
 		end
 		
@@ -690,9 +684,7 @@ function GameManager:defaultKeypressed(key, scancode)
 
 	if not self.isStartFading then
 		if not self.leaving then
-			if self.state == "level" and not self.startAlpha
-					and (key == "escape" or key == options.controls.slow) then
-				
+			if (key == "escape" or key == options.controls.slow) and self.state == "level" and not self.startAlpha then
 				if key == "escape" then
 					return Gamestate.push(self.params.gamestates.pause_menu, self.params)
 				elseif key == options.controls.slow
@@ -702,7 +694,7 @@ function GameManager:defaultKeypressed(key, scancode)
 					
 					self:setWarningText("no_slow")
 				end
-			elseif scancode == "`" and (not self.startAlpha or self.startAlpha == 1) then
+			elseif scancode == "`" then
 				return Gamestate.push(self.params.gamestates.console, self.params)
 			elseif key == "z" and settings.DEBUG ~= 0 and self.state == "level" and not self.startAlpha then
 				local countFrozen = 0
@@ -1813,7 +1805,7 @@ function GameManager:switchToNextState(skipped)
 			end
 			
 			local grade = self.identity:match("^(.-)_%d+$") .. "_grade"
-			local curGrade = scm:getGrade()
+			local curGrade = scm:getGrade(curLevel)
 			local maxGrade = sm:get(grade)
 			if not maxGrade or scm:gradeIsBetter(curGrade, maxGrade) then
 				sm:set(grade, curGrade)
@@ -3814,7 +3806,7 @@ function GameManager:isStairsCell(row, col)
 end
 
 function GameManager:loadSkipLabel()
-	if self.identity ~= "level_completed" then
+	if self.state == "scene" and self.identity ~= "level_completed" then
 		local text = tm.upper(string.format(tostring(self:getGlobal("skip")), options.controls.skip))
 		local font = self.params.fonts.pixel16
 
@@ -4279,6 +4271,7 @@ function GameManager:safeFastCameraFade(wait)
 end
 
 function GameManager:loadUi()
+	self:loadSkipLabel()
 	self:loadButtons()
 	self:loadLabels()
 	self:loadOptions()

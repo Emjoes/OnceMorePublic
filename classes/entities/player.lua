@@ -436,7 +436,7 @@ end
 function Player:manualMove(r, c, speed, legsSpeed, wait)
 	local tx = (c - 0.5) * self.tileWidth
 	local ty = (r - 0.5) * self.tileHeight
-
+	
 	self.manualTarget = { x = tx, y = ty, angle = math.atan2(self.y - ty, self.x - tx) - math.pi / 2 }
 	self.manualSpeed = speed == "walk" and settings.PLAYER_WALK_SPEED or speed
 	
@@ -459,6 +459,8 @@ function Player:manualMoving(dt)
 
 	if dist < 1 then
 		self.collider:setPosition(self.manualTarget.x, self.manualTarget.y)
+		self.x = self.manualTarget.x
+		self.y = self.manualTarget.y
 		self.manualTarget = nil
 		self:stopMoving()
 		self.legsAnimation.frameDuration = self.frameDurationWalk
