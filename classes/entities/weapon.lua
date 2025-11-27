@@ -124,7 +124,10 @@ function Weapon:update(dt, world, camera)
 			self.spinningUp = false
 			self.spinTimer = 0
 			self.spinDownTimer = 0
-			am:stopSounds("assets/sfx/sounds/weapons/minigun_start.ogg")
+			
+			if self.owner.gm.state == "level" then
+				am:stopSounds("assets/sfx/sounds/weapons/minigun_start.ogg")
+			end
 		end
 	end
 

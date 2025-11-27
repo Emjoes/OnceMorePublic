@@ -333,11 +333,11 @@ function level:loadScene2(wait)
 	
 	wait(0.75)
 	
-	self:playSound("weapons/minigun_start_")
+	self:playSound("weapons/minigun_start")
 	
 	wait(1.5)
 	
-	self:playSound("weapons/minigun_start_")
+	self:playSound("weapons/minigun_start")
 	
 	wait(1.5)
 	
@@ -345,7 +345,7 @@ function level:loadScene2(wait)
 	
 	wait(0.5)
 	
-	self:playSound("weapons/minigun_start_")
+	self:playSound("weapons/minigun_start")
 	
 	wait(1.5)
 	

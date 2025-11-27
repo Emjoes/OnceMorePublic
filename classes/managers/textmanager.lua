@@ -300,7 +300,7 @@ function TextManager.hasChoice()
 end
 
 function TextManager.hasCursor()
-	if not TextManager.hasChoice then return false end
+	if not TextManager.hasChoice() then return false end
 	
 	return TextManager.texts and TextManager.currentIndex and (TextManager.currentIndex > 1 or TextManager.visibleLength > 1)
 end
