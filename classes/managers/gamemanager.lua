@@ -571,7 +571,7 @@ function GameManager:defaultDraw()
 		if not self.isStartWaiting then
 			self:debugdraw()
 
-			if self.state ~= "scene" or tm.isChoice() then
+			if self.state ~= "scene" or tm.hasCursor() then
 				self.params.cursor:draw()
 			end
 		end
@@ -1756,7 +1756,7 @@ end
 function GameManager:switchToNextState(skipped)
 	self.leaving = true
 	
-	if self.musicStopOnLeave or skipped then
+	if self.musicStopOnLeave or (skipped and self.identity ~= "scene_end") then
 		self:stopMusic()
 	end
 	
@@ -1974,6 +1974,7 @@ end
 
 function GameManager:waitText(wait)
 	wait(function() return tm.isFinished() end)
+	tm.clear()
 end
 
 function GameManager:setFillColor(color)
@@ -3926,9 +3927,10 @@ function GameManager:drawHud()
 	self.hud:draw()
 end
 
-function GameManager:updateSkipAlpha()
-	if self.skipAlpha and self.skipAlpha ~= 0 and self.skipAlpha ~= 1 
-			or not self.skipDelay or self.leaving then return end
+function GameManager:updateSkipAlpha(force)
+	if not force and 
+			(self.skipAlpha and self.skipAlpha ~= 0 and self.skipAlpha ~= 1 
+			or not self.skipDelay or self.leaving) then return end
 	
 	self.skipAlpha = self.skipAlpha or 0
 	
@@ -3938,7 +3940,7 @@ function GameManager:updateSkipAlpha()
 	if self._skipAfterHandle then
 		self.timer:cancel(self._skipAfterHandle)
 	end
-
+	
 	if self.skipAlpha == 1 then
 		self._skipAfterHandle = self.timer:after(2, function()
 			self._skipTweenHandle = self.timer:tween(0.5, self, {skipAlpha = 0}, "in-out-quad", function()

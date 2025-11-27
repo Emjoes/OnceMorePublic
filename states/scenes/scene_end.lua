@@ -11,7 +11,7 @@ local SLOGAN_OFFSET       = 110
 function scene:load()
 	self:setIdentity("scene_end")
 	self:setNextState("main_menu")
-	self:setMusicContinue(false)
+	self:setMusicContinue(true)
 
 	self.END_STYLE = {
 		title = {
@@ -153,7 +153,7 @@ function scene:leave()
 end
 
 function scene:createLayout()
-	self:setMusic("scenes/scene_end")
+	self:setMusic("uis/main_menu")
 end
 
 return scene

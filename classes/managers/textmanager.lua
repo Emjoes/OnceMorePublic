@@ -45,7 +45,7 @@ TextManager.buttonPaddingVertical = 10
 
 TextManager.suicideTimers = nil
 TextManager.suicideActive = false
-TextManager._suicide_nextIndex = nil
+TextManager._suicide_nxtIndex = nil
 TextManager._suicide_prev = nil
 
 TextManager._choiceDrawItems = {}
@@ -89,8 +89,8 @@ function TextManager._buildVisibleLines(s, visibleChars)
         if ch == "<" then
             local endpos = s:find(">", bytePos, true)
             if not endpos then
-                local nextByte = utf8.offset(s, 2, bytePos) or (len + 1)
-                local uchar = s:sub(bytePos, nextByte - 1)
+                local nxtByte = utf8.offset(s, 2, bytePos) or (len + 1)
+                local uchar = s:sub(bytePos, nxtByte - 1)
                 if uchar == "\n" then
                     flushSeg()
                     pushLine()
@@ -98,7 +98,7 @@ function TextManager._buildVisibleLines(s, visibleChars)
                     currSegText = currSegText .. uchar
                     visibleLeft = visibleLeft - 1
                 end
-                bytePos = nextByte
+                bytePos = nxtByte
             else
                 local tagContent = s:sub(bytePos + 1, endpos - 1)
                 local isClosing = tagContent:sub(1,1) == "/"
@@ -112,8 +112,8 @@ function TextManager._buildVisibleLines(s, visibleChars)
                 bytePos = endpos + 1
             end
         else
-            local nextByte = utf8.offset(s, 2, bytePos) or (len + 1)
-            local uchar = s:sub(bytePos, nextByte - 1)
+            local nxtByte = utf8.offset(s, 2, bytePos) or (len + 1)
+            local uchar = s:sub(bytePos, nxtByte - 1)
             if uchar == "\n" then
                 flushSeg()
                 pushLine()
@@ -121,7 +121,7 @@ function TextManager._buildVisibleLines(s, visibleChars)
                 currSegText = currSegText .. uchar
                 visibleLeft = visibleLeft - 1
             end
-            bytePos = nextByte
+            bytePos = nxtByte
         end
     end
 
@@ -154,10 +154,10 @@ function TextManager._buildAllSegments(s)
         if ch == "<" then
             local endpos = s:find(">", bytePos, true)
             if not endpos then
-                local nextByte = utf8.offset(s, 2, bytePos) or (len + 1)
-                local uchar = s:sub(bytePos, nextByte - 1)
+                local nxtByte = utf8.offset(s, 2, bytePos) or (len + 1)
+                local uchar = s:sub(bytePos, nxtByte - 1)
                 currSegText = currSegText .. uchar
-                bytePos = nextByte
+                bytePos = nxtByte
             else
                 local tagContent = s:sub(bytePos + 1, endpos - 1)
                 local isClosing = tagContent:sub(1,1) == "/"
@@ -171,15 +171,15 @@ function TextManager._buildAllSegments(s)
                 bytePos = endpos + 1
             end
         else
-            local nextByte = utf8.offset(s, 2, bytePos) or (len + 1)
-            local uchar = s:sub(bytePos, nextByte - 1)
+            local nxtByte = utf8.offset(s, 2, bytePos) or (len + 1)
+            local uchar = s:sub(bytePos, nxtByte - 1)
             if uchar == "\n" then
                 flushSeg()
                 table.insert(segments, { text = "\n", color = nil })
             else
                 currSegText = currSegText .. uchar
             end
-            bytePos = nextByte
+            bytePos = nxtByte
         end
     end
 
@@ -213,6 +213,13 @@ function TextManager.load(sceneName, gamemanager)
     TextManager.buttonSkipped = false
     TextManager.shown = {}
     TextManager.shown[TextManager.currentIndex] = true
+	
+	if TextManager.hasChoice() then
+		local camera = TextManager.gamemanager.params.camera
+		local mx, my = camera:toCameraCoords(camera.x, camera.y)
+		local wx, wy = love.mouse.getPosition()
+		love.mouse.setPosition(mx - TextManager.gamemanager.screenW / 2 + 64, my + TextManager.gamemanager.screenH / 2 - 44)
+	end
 end
 
 function TextManager.loadDialog(sceneName, gamemanager)
@@ -281,6 +288,23 @@ function TextManager.isChoice()
     return current and current.choice
 end
 
+function TextManager.hasChoice()
+	if not TextManager.texts then return false end
+	
+	for _, txt in ipairs(TextManager.texts) do
+		if txt.choice then
+			return true
+		end
+	end
+	return false
+end
+
+function TextManager.hasCursor()
+	if not TextManager.hasChoice then return false end
+	
+	return TextManager.texts and TextManager.currentIndex and (TextManager.currentIndex > 1 or TextManager.visibleLength > 1)
+end
+
 function TextManager.update(dt)
     TextManager._choiceDrawItems = {}
 	
@@ -294,17 +318,17 @@ function TextManager.update(dt)
 
             local prev = TextManager.texts[TextManager.currentIndex]
 
-            local nextIndex = nil
+            local nxtIndex = nil
             if prev and prev["goto"] then
-                nextIndex = prev["goto"]
+                nxtIndex = prev["goto"]
             else
-                nextIndex = TextManager.currentIndex + 1
+                nxtIndex = TextManager.currentIndex + 1
             end
 
             if prev and prev.suicide and TextManager.gamemanager and not TextManager.suicideActive then
                 TextManager.suicideActive = true
                 TextManager._suicide_prev = prev
-                TextManager._suicide_nextIndex = nextIndex
+                TextManager._suicide_nxtIndex = nxtIndex
 
                 TextManager.suicideTimers = {
                     { time = 0.25, action = function()
@@ -328,14 +352,14 @@ function TextManager.update(dt)
                         end
 
                         TextManager.suicideActive = false
-                        local ni = TextManager._suicide_nextIndex
-                        TextManager._suicide_nextIndex = nil
+                        local ni = TextManager._suicide_nxtIndex
+                        TextManager._suicide_nxtIndex = nil
                         TextManager._suicide_prev = nil
 
                         if ni and TextManager.texts[ni] and not (prev and prev["end"]) then
                             TextManager.currentIndex = ni
-                            local next = TextManager.texts[TextManager.currentIndex]
-                            TextManager.currentText = next.text
+                            local nxt = TextManager.texts[TextManager.currentIndex]
+                            TextManager.currentText = nxt.text
                             TextManager.currentTextLength = TextManager._getPlainLength(TextManager.currentText or "")
                             TextManager.visibleLength = TextManager.currentTextLength
                             TextManager.timer = 0
@@ -350,10 +374,10 @@ function TextManager.update(dt)
                 return
             end
 
-            if TextManager.texts[nextIndex] and not prev["end"] then
-                TextManager.currentIndex = nextIndex
-				local next = TextManager.texts[TextManager.currentIndex]
-                TextManager.currentText = next.text
+            if TextManager.texts[nxtIndex] and not prev["end"] then
+                TextManager.currentIndex = nxtIndex
+				local nxt = TextManager.texts[TextManager.currentIndex]
+                TextManager.currentText = nxt.text
                 TextManager.currentTextLength = TextManager._getPlainLength(TextManager.currentText or "")
                 TextManager.visibleLength = 0
                 TextManager.timer = 0
@@ -788,7 +812,9 @@ function TextManager.mousereleased(x, y, button)
         return
     end
 
-    if button == 1 or button == 2 then
+    if button == 1 then
+		if TextManager.gamemanager and TextManager.hasChoice() and y < TextManager.gamemanager.screenH - 96 then return end 
+	
         if TextManager.visibleLength < TextManager.currentTextLength then
 			if not TextManager.speedUp then
 				TextManager.speedUp = true
@@ -798,17 +824,17 @@ function TextManager.mousereleased(x, y, button)
 
             local prev = TextManager.texts[TextManager.currentIndex]
 
-            local nextIndex = nil
+            local nxtIndex = nil
             if prev and prev["goto"] then
-                nextIndex = prev["goto"]
+                nxtIndex = prev["goto"]
             else
-                nextIndex = TextManager.currentIndex + 1
+                nxtIndex = TextManager.currentIndex + 1
             end
 
             if prev and prev.suicide and TextManager.gamemanager and not TextManager.suicideActive then
                 TextManager.suicideActive = true
                 TextManager._suicide_prev = prev
-                TextManager._suicide_nextIndex = nextIndex
+                TextManager._suicide_nxtIndex = nxtIndex
 
                 TextManager.suicideTimers = {
                     { time = 0.25, action = function()
@@ -832,14 +858,14 @@ function TextManager.mousereleased(x, y, button)
                         end
 
                         TextManager.suicideActive = false
-                        local ni = TextManager._suicide_nextIndex
-                        TextManager._suicide_nextIndex = nil
+                        local ni = TextManager._suicide_nxtIndex
+                        TextManager._suicide_nxtIndex = nil
                         TextManager._suicide_prev = nil
 
                         if ni and TextManager.texts[ni] and not (prev and prev["end"]) then
                             TextManager.currentIndex = ni
-                            local next = TextManager.texts[TextManager.currentIndex]
-                            TextManager.currentText = next.text
+                            local nxt = TextManager.texts[TextManager.currentIndex]
+                            TextManager.currentText = nxt.text
                             TextManager.currentTextLength = TextManager._getPlainLength(TextManager.currentText or "")
                             TextManager.visibleLength = TextManager.currentTextLength
                             TextManager.timer = 0
@@ -854,10 +880,10 @@ function TextManager.mousereleased(x, y, button)
                 return
             end
 
-            if TextManager.texts[nextIndex] and not prev["end"] then
-                TextManager.currentIndex = nextIndex
-                local next = TextManager.texts[TextManager.currentIndex]
-                TextManager.currentText = next.text
+            if TextManager.texts[nxtIndex] and not prev["end"] then
+                TextManager.currentIndex = nxtIndex
+                local nxt = TextManager.texts[TextManager.currentIndex]
+                TextManager.currentText = nxt.text
                 TextManager.currentTextLength = TextManager._getPlainLength(TextManager.currentText or "")
                 TextManager.visibleLength = 0
                 TextManager.timer = 0
@@ -897,7 +923,7 @@ function TextManager.clearText()
     TextManager.shown = {}
     TextManager.suicideTimers = nil
     TextManager.suicideActive = false
-    TextManager._suicide_nextIndex = nil
+    TextManager._suicide_nxtIndex = nil
     TextManager._suicide_prev = nil
     TextManager._choiceDrawItems = {}
     if TextManager.doneCallback then TextManager.doneCallback() end

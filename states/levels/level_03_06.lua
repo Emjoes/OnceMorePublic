@@ -362,7 +362,7 @@ function level:loadScene2(wait)
 	
 	self.boss:setPosition(3.5, 30.5):setRotation(180)
 	self.player:setPosition(6.5, 30.5):setRotation(0)
-	self:lockCamera(3, 30)
+	self:lockCamera(5, 30)
 	
 	wait(0.1)
 	self:fadeCamera("out", 0.2, wait, true)
@@ -373,7 +373,7 @@ function level:loadScene2(wait)
 	
 	wait(0.75)
 	
-	self:lockCamera(6, 30, 1, nil, wait)
+	self:lockCamera(6, 30, 0.5, nil, wait)
 	
 	wait(0.25)
 	

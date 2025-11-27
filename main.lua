@@ -341,6 +341,7 @@ function love.load()
 	function love.mouse.setPosition(gx, gy)
 		local mx = gx * screen_scale + screen_offset_x
 		local my = gy * screen_scale + screen_offset_y
+		cached_mouse_gx, cached_mouse_gy = screenToGame(mx, my)
 		return _orig_setPosition(mx, my)
 	end
 

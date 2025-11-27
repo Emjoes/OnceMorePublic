@@ -91,6 +91,10 @@ function level:script()
 			
 	self.enemyCooldown = nil
 	
+	self.timer:after(1.5, function()
+		self:updateSkipAlpha(true)
+	end)
+	
 	if self:isStartScene() then
 		self:setGlobalTimer(function(wait) self:loadScene1(wait) end)
 	end

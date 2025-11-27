@@ -16,7 +16,7 @@ function AudioManager:getTypeFromPath(path)
 end
 
 function AudioManager:calculateVolume(atype)
-    return options.audio.master * (atype == "music" and options.audio.music or options.audio.sound)
+    return options.audio.master * (atype == "music" and options.audio.music * 1.00 or options.audio.sound * 0.75)
 end
 
 function AudioManager:get(path)

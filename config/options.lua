@@ -23,9 +23,9 @@ local defaultSettings = {
 		showFps     = 0,             -- Shows FPS counter in corner
     },
     audio = {
-        master      = 0.3,           -- Master volume (0.0 - 1.0)
-        music       = 0.3,           -- Music volume (0.0 - 1.0)
-        sound       = 0.3,           -- Sound effects volume (0.0 - 1.0)
+        master      = 0.5,           -- Master volume (0.0 - 1.0)
+        music       = 0.5,           -- Music volume (0.0 - 1.0)
+        sound       = 0.5,           -- Sound effects volume (0.0 - 1.0)
     },
     game = {
 		language    = "english",     -- Translate language
