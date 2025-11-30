@@ -373,12 +373,6 @@ function Player:mousepressed(x, y, button, gm)
 					self:tryShoot(gm.params.camera, gm.params.world)
 				end
 			end 
-		elseif button == 2 and not gm.cantAimPlayer then
-			if gm.state == "level" and not gm.startName
-					and gm.player.weapon and gm.player.weapon.maxAmmo ~= -1 then
-				
-				self.isAiming = not self.isAiming
-			end
 		end
 	end
 end

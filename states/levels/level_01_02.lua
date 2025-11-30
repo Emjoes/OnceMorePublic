@@ -202,11 +202,6 @@ end
 
 function level:mousepressed(x, y, button)
 	if sm:get("level") == 1 and not self.wasTutorial then
-		if self:getHint() == "hint_aim" and self:getHintProgress() == 2 and button == 2 then
-			self:setHint("hint_shoot")
-			self:goHintProgress()
-		end
-		
 		if self:getHint() == "hint_shoot" and self:getHintProgress() == 3 and button == 1 then
 			self:setHint("hint_slow")
 			self:goHintProgress()
@@ -235,6 +230,13 @@ function level:keypressed(key, scancode)
 end
 
 function level:keyreleased(key)
+	if sm:get("level") == 1 and not self.wasTutorial then
+		if self:getHint() == "hint_aim" and self:getHintProgress() == 2 and key == options.controls.aim then
+			self:setHint("hint_shoot")
+			self:goHintProgress()
+		end
+	end
+	
 	self:defaultKeyreleased(key)
 end
 

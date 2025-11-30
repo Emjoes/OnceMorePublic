@@ -193,7 +193,7 @@ function GameManager:defaultUpdate(dt)
 				and timeDelay == 1 and self.state == "level" and not self.startAlpha
 				and not self.leaving and not self.isStartFading and not self.cantSlowPlayer then
 				
-			if love.keyboard.isDown(options.controls.slow) 
+			if love.mouse.isDown(2) 
 					and ((self.slow._regenActiveTimer or 0) <= 0 or self.slow.timeLeft > 0.25) then
 				
 				self.slow:applyChange(1)
@@ -760,6 +760,13 @@ function GameManager:defaultKeyreleased(key)
 			and self.linesActive and not self.bossKillScreen then
 			
 		self:updateSkipAlpha()
+	elseif key == options.controls.aim and not self.cantAimPlayer then
+		if self.state == "level" and not self.startName
+				and self.player and self.player:isAlive()
+				and self.player.weapon and self.player.weapon.maxAmmo ~= -1 then
+			
+			self.player.isAiming = not self.player.isAiming
+		end
 	end
 end
 

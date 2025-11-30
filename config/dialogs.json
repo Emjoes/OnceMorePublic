@@ -94,7 +94,7 @@
 		"hint_pick":           "<pick> - взять",
 		"hint_throw":          "<b1> - кинуть",
 		"hint_shoot":          "<b1> - стрелять",
-		"hint_aim":            "<b2> - прицелиться",
+		"hint_aim":            "<aim> - прицелиться или отменить",
 		"hint_perk":           "<perk> - использовать рывок",
 		"hint_slow":           "Удерживать <slow> - замедление",
 		
@@ -475,7 +475,7 @@
 		"hint_pick":           "<pick> - pick",
 		"hint_throw":          "<b1> - throw",
 		"hint_shoot":          "<b1> - shoot",
-		"hint_aim":            "<b2> - take aim",
+		"hint_aim":            "<aim> - take or cancel aim",
 		"hint_perk":           "<perk> - use dash",
 		"hint_slow":           "Hold <slow> - slow motion",
 		

@@ -8,10 +8,10 @@ local defaultSettings = {
         left        = "a",           -- Move left
         right       = "d",           -- Move right
 		shoot       = "lmb",         -- Shoot with weapon
-		aim         = "rmb",         -- Weapon aim
+		aim         = "lshift",      -- Weapon aim
 		pick        = "e",           -- Pick/drop weapon
-		slow        = "space",       -- Use slowmotion
-		perk        = "lshift",      -- Use perk
+		slow        = "rmb",         -- Use slowmotion
+		perk        = "space",       -- Use perk
         restart     = "r",           -- Restart level
         skip        = "space",       -- Skip scene
     },
@@ -30,8 +30,8 @@ local defaultSettings = {
     game = {
 		language    = "english",     -- Translate language
         skipSeen    = 1,             -- Cutscene in levels skip mode
-		aimOnSwitch = 0,             -- Aim on switching stages if has weapon
-		aimOnPick   = 0,             -- Aim on picking weapon
+		aimOnSwitch = 1,             -- Aim on switching stages if has weapon
+		aimOnPick   = 1,             -- Aim on picking weapon
     }
 }
 
@@ -39,11 +39,11 @@ local description = {
     controls = {
         { "move", { type = "Control" } },
         { "shoot", { type = "Control" } },
-        { "aim", { type = "Control" } },
+        { "slow", { type = "Control" } },
         { "pick", { type = "Control" } },
         { "restart", { type = "Control" } },
+        { "aim", { type = "Control" } },
         { "perk", { type = "Control" } },
-        { "slow", { type = "Control" } },
         { "skip", { type = "Control" } },
     },
     video = {
@@ -255,8 +255,7 @@ function options.getDescription(cat)
         local newDesc = {}
         for i = 1, #desc do
             local key = desc[i][1]
-            if not (cat == "video" and (key == "window" or key == "mode")
-					or cat == "game" and key == "aimOnSwitch") then
+            if not (cat == "video" and (key == "window" or key == "mode")) then
 				
                 table.insert(newDesc, desc[i])
             end
