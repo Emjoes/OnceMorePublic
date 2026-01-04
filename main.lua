@@ -55,7 +55,15 @@ local cached_mouse_gx, cached_mouse_gy = 0, 0
 local screen_scale, screen_offset_x, screen_offset_y = 1, 0, 0
 
 local function recomputeScreenTransform()
-    local screenW, screenH = love.graphics.getDimensions()
+	if settings.WEB_BUILD == 1 then
+        screen_scale = 1
+        screen_offset_x = 0
+        screen_offset_y = 0
+        return
+    end
+	
+	local screenW, screenH = love.graphics.getDimensions()
+	
     screen_scale = math.min(screenW / settings.BASE_WIDTH, screenH / settings.BASE_HEIGHT)
     screen_offset_x = (screenW - settings.BASE_WIDTH * screen_scale) / 2
     screen_offset_y = (screenH - settings.BASE_HEIGHT * screen_scale) / 2
@@ -92,7 +100,9 @@ function love.load()
 		h = tonumber(h)
 	end
 	
-	if options.video.mode == 1 then
+	if settings.WEB_BUILD == 1 then
+		display.applyMode("windowed", { width = settings.BASE_WIDTH, height = settings.BASE_HEIGHT, resizable = false })
+	elseif options.video.mode == 1 then
 		display.applyMode("desktop", { width = w, height = h, resizable = false })
 	elseif options.video.mode == 0 then
 		display.applyMode("windowed", { width = w, height = h, resizable = true })
@@ -312,6 +322,8 @@ function love.load()
 		
 		love.graphics.setCanvas()
 
+		recomputeScreenTransform()
+		
 		love.graphics.setBlendMode("alpha", "premultiplied")
 		love.graphics.draw(canvas, offsetX, offsetY, 0, scale)
 		love.graphics.setBlendMode("alpha")

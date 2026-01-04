@@ -2246,8 +2246,6 @@ function GameManager:setMouseToPlayer()
 			local dy = math.sin(rot) * step
 			local mx, my = self.params.camera:toCameraCoords((self.player.x or 0) + dx, (self.player.y or 0) + dy)
 			love.mouse.setPosition(mx, my)
-		else
-			self.player.isAiming = false
 		end
     end
 end

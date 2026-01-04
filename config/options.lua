@@ -222,20 +222,22 @@ function options.reset(manual)
 	if manual then
 		merged.game.language = options.game.language
 		
-		if merged.video.mode ~= options.video.mode or merged.video.window ~= options.video.window then
-			local w, h = tostring(merged.video.window):match("^(%d+)%s*[xX]%s*(%d+)$")
-			if w and h then
-				w = tonumber(w)
-				h = tonumber(h)
-			end
-		
-			if merged.video.mode == 0 then
-				display.applyMode("windowed", { width = w, height = h, resizable = true })
-			elseif merged.video.mode == 1 then
-				display.applyMode("desktop", { width = w, height = h, resizable = false })
-			end
+		if settings.WEB_BUILD == 0 then
+			if merged.video.mode ~= options.video.mode or merged.video.window ~= options.video.window then
+				local w, h = tostring(merged.video.window):match("^(%d+)%s*[xX]%s*(%d+)$")
+				if w and h then
+					w = tonumber(w)
+					h = tonumber(h)
+				end
 			
-			getHF().clearOutlineCache()
+				if merged.video.mode == 0 then
+					display.applyMode("windowed", { width = w, height = h, resizable = true })
+				elseif merged.video.mode == 1 then
+					display.applyMode("desktop", { width = w, height = h, resizable = false })
+				end
+				
+				getHF().clearOutlineCache()
+			end
 		end
 	end
 	
