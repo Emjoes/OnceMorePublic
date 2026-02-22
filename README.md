@@ -1,3 +1,3 @@
-# Once More
+# OnceMore
 
-Топ-даун шутер с динамичным геймплеем и неординарным сюжетом, похожий на Hotline Miami
+Brutal top-down shooter with fast-paced, dynamic gameplay and a unique storyline, inspired by the style and intensity of Hotline Miami
